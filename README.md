@@ -1,6 +1,13 @@
 Magic Lantern
 =============
 
+> **Video OS settings redesign — `muen-collective` fork**
+>
+> This branch (`video-os-ui`) starts from anibarro's `lvgl_ui` renderer branch.
+> The goal is a friendlier video-settings surface over ML's existing menu model.
+> The first visual pass moves the selection accent to blue and warnings to
+> orange. See [VIDEOOS.md](VIDEOOS.md). The actual settings IA redesign is next.
+
 Magic Lantern (ML) is a software enhancement that offers increased
 functionality to the excellent Canon DSLR cameras.
   

@@ -103,10 +103,10 @@ static void layout_init(const lv_font_t *font)
 #define THEME_ROW_SEL     0x404040
 #define THEME_TEXT        0xebebeb // COLOR_WHITE
 #define THEME_TEXT_DIM    0x8a8a8a
-#define THEME_ACCENT      0xe76d00 // COLOR_ORANGE
+#define THEME_ACCENT      0x0042d4 // COLOR_LIGHT_BLUE: one cool selection accent
 #define THEME_ON          0x01ad01 // COLOR_GREEN2
 #define THEME_OFF         0x525252
-#define THEME_WARN        0xd1c000 // COLOR_YELLOW
+#define THEME_WARN        0xe76d00 // COLOR_ORANGE: warm warning / risk text
 #define THEME_INFO        0x009900 // COLOR_GREEN1
 // Not a colour: palette index 0, LiveView shows through (transparent mode)
 #define THEME_CLEAR       0x1000000
@@ -754,7 +754,7 @@ static uint32_t warning_colour(struct menu_display_info *info)
     if (info->warning_level == MENU_WARN_ADVICE)
         return THEME_WARN;
     if (info->warning_level == MENU_WARN_NOT_WORKING)
-        return THEME_ACCENT;
+        return THEME_WARN;
     return THEME_TEXT;
 }
 
