@@ -53,7 +53,7 @@ LV_FONT_DECLARE(ml_font_sans_28)
 /* FontAwesome angle-right (LV_SYMBOL_RIGHT, U+F054), a plain right chevron. */
 #define CHEVRON_RIGHT "\xEF\x81\x94"
 
-#define CANON_TAB_SLOTS      7
+#define CANON_TAB_SLOTS      6
 #define CANON_PAGE_SLOTS     5
 #define CANON_ROW_SLOTS      7
 #define CANON_OPTION_SLOTS   6
@@ -87,7 +87,6 @@ static const char *const tab_icon[CANON_TAB_SLOTS] =
     "CP",
     "\xEF\x80\x88",  /* film */
     "\xEF\x80\xA8",  /* volume-up */
-    "\xEF\x89\xAC",  /* tv */
     "\xEF\x9F\x82",  /* sd-card */
     "\xEF\x80\x85",  /* star */
 };

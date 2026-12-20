@@ -1205,7 +1205,7 @@ int main(int argc, char **argv)
     renderer->open();
     set_view(m_movie, NULL, 0);
     for (int i = 0; i < 5; i++) renderer->key(MENU_RENDERER_KEY_LEFT); // My Menu tab
-    for (int i = 0; i < 9; i++) renderer->key(MENU_RENDERER_KEY_DOWN); // Language row
+    for (int i = 0; i < 8; i++) renderer->key(MENU_RENDERER_KEY_DOWN); // Language row (9-row My Menu now)
     frame(dir, "35_canon_language_focus", 0, 0);
     renderer->key(MENU_RENDERER_KEY_SET);          // open language list (English current)
     for (int i = 0; i < 24; i++) renderer->key(MENU_RENDERER_KEY_DOWN); // 日本語 is last
@@ -1231,51 +1231,7 @@ int main(int argc, char **argv)
     canon_i18n_set_language("English");
     renderer->close();
 
-    // Screen -> GUIDES: three aspect guides each OFF/Red/Yellow/Green/Blue,
-    //3x3 grid toggle, preview, and the display-only preview layer.
-    renderer->open();
-    set_view(m_movie, NULL, 0);
-    for (int i = 0; i < 6; i++) renderer->key(MENU_RENDERER_KEY_RIGHT); // Screen tab, Guides page
-    frame(dir, "39_canon_guides_page", 0, 0);
-    renderer->key(MENU_RENDERER_KEY_SET);          // open4:3 guide colors
-    frame(dir, "40_canon_guide_color_options", 0, 0);
-    renderer->key(MENU_RENDERER_KEY_DOWN);         // OFF -> Red
-    renderer->key(MENU_RENDERER_KEY_SET);          // apply Red
-    renderer->key(MENU_RENDERER_KEY_DOWN);         // 16:9 guide (default Yellow)
-    renderer->key(MENU_RENDERER_KEY_DOWN);         // 2.39:1 guide (OFF)
-    renderer->key(MENU_RENDERER_KEY_SET);          // open colors
-    renderer->key(MENU_RENDERER_KEY_DOWN);         // Red
-    renderer->key(MENU_RENDERER_KEY_DOWN);         // Yellow
-    renderer->key(MENU_RENDERER_KEY_DOWN);         // Green
-    renderer->key(MENU_RENDERER_KEY_SET);          // apply Green
-    frame(dir, "41_canon_guides_colored", 0, 0);
-    renderer->key(MENU_RENDERER_KEY_DOWN);         //3x3 grid
-    renderer->key(MENU_RENDERER_KEY_DOWN);         // Preview guides
-    renderer->key(MENU_RENDERER_KEY_SET);          // show transparent cropmark overlay
-    view.lv_transparent_mode = 1;                  // host has no LiveView: allow index0
-    frame(dir, "42_canon_guides_preview", 1, 0);
-    view.lv_transparent_mode = 0;
-    renderer->key(MENU_RENDERER_KEY_SET);          // close preview
-    frame(dir, "43_canon_guides_page_after_preview", 0, 0);
-    renderer->key(MENU_RENDERER_KEY_RIGHT);         // Screen page2: OVERLAYS
-    frame(dir, "44_canon_overlays_default", 0, 0);
-    renderer->key(MENU_RENDERER_KEY_DOWN);          // Zebras
-    renderer->key(MENU_RENDERER_KEY_SET);           // toggle ON -> children appear below
-    frame(dir, "45_canon_zebras_expanded", 0, 0);
-    for (int i = 0; i < 5; i++) renderer->key(MENU_RENDERER_KEY_DOWN); // 4 zebra children -> Focus peaking
-    renderer->key(MENU_RENDERER_KEY_SET);           // Focus peaking ON -> threshold appears
-    frame(dir, "46_canon_peaking_expanded", 0, 0);
-    renderer->key(MENU_RENDERER_KEY_DOWN);          // Peaking threshold child row
-    frame(dir, "47_canon_peaking_threshold", 0, 0);
-    renderer->key(MENU_RENDERER_KEY_RIGHT);         // Screen page3: SCOPES
-    renderer->key(MENU_RENDERER_KEY_DOWN);          // Histogram
-    renderer->key(MENU_RENDERER_KEY_SET);           // Histogram ON -> Histogram type appears
-    frame(dir, "48_canon_histogram_expanded", 0, 0);
-    renderer->key(MENU_RENDERER_KEY_DOWN);          // Histogram type
-    renderer->key(MENU_RENDERER_KEY_DOWN);          // Waveform
-    renderer->key(MENU_RENDERER_KEY_SET);           // Waveform ON -> Waveform size appears
-    frame(dir, "49_canon_scopes_expanded", 0, 0);
-    renderer->close();
+    /* Screen/overlay tab was removed from the camera build; the React study keeps it. */
 
     // close() appends one stats line per menu session
     char log_path[512];

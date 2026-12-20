@@ -4403,7 +4403,10 @@ static int raw_rec_should_preview(void)
     }
     else if (PREVIEW_CANON)
     {
-        return long_halfshutter_press;
+        /* Video OS 70D: Real-time really means Canon LiveView.  Never swap to
+         * ML's slow Framing preview on half-shutter -- focus acquisition is
+         * exactly when the slow redraw hurt most. */
+        return 0;
     }
     else if (PREVIEW_ML)
     {

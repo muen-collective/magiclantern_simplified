@@ -311,7 +311,6 @@ const canon_row_t canon_rows[CANON_ROW_COUNT] = {
     { "recKey", "REC key", "Start recording from a wired remote's half-shutter.", 36, 153, 2, 0xffff, 1 },
     { "recNotify", "REC/STBY notify", "Visual recording / standby notification.", 40, 158, 4, 0xffff, 1 },
     { "shutterFineTune", "Shutter fine-tuning", "Sub-frame shutter timing fine-tuning.", 18, 0, 0, 0xffff, 0 },
-    { "globalDraw", "Global Draw", "Master ML overlay switch. OFF hides all ML graphics.", 48, 181, 4, 0xffff, 1 },
     { "sdFrequency", "SD Frequency", "SD overclock. Restart the camera to apply.", 68, 212, 4, 0xffff, 1 },
     { "language", "Language", "Menu language. English and Japanese are loaded; more 70D stock languages can be added.", 74, 218, 2, 0xffff, 1 },
     { "guide43", "4:3 cropmark", "Display a 4:3 cropmark. Pick Red, Yellow, Green or Blue, or turn it OFF. Never recorded.", 76, 220, 5, 0xffff, 1 },
@@ -332,11 +331,11 @@ const canon_page_t canon_pages[CANON_PAGE_COUNT] = {
     { "", 32, 6 },
     { "", 38, 9 },
     { "", 47, 3 },
-    { "", 85, 5 },
+    { "", 84, 5 },
     { "", 50, 11 },
     { "", 61, 7 },
     { "", 68, 7 },
-    { "", 75, 10 },
+    { "", 75, 9 },
 };
 
 const canon_tab_t canon_tabs[CANON_TAB_COUNT] = {
@@ -344,7 +343,6 @@ const canon_tab_t canon_tabs[CANON_TAB_COUNT] = {
     { "Look", 3, 1 },
     { "Recording / Media Setup", 4, 5 },
     { "Audio", 9, 1 },
-    { "Screen", 10, 3 },
     { "Media & Playback", 13, 1 },
     { "My Menu", 14, 1 },
 };

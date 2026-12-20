@@ -6,7 +6,7 @@ This branch draws the VIDEO MENU React design with LVGL so it can be tried on
 the 70D. It is a **presentation / interaction prototype**, not yet wired to
 the camera's real settings:
 
-- all 7 tabs, 15 pages and 90 rows are present — the Recording tab now has a
+- the camera build exposes **6 tabs** after removing the unusable Screen/overlay tab — the Recording tab now has a
   simplified RAW page plus ADVANCED RAW, Screen has a CROPMARKS page (page1), White
   Balance includes Auto, and My Menu has a Language row; the 3 card benchmark
   actions appear once Benchmarks is ON;
@@ -49,6 +49,27 @@ still need a separate cached overlay implementation/validation; the external
 monitor's own OSD remains the zero-camera-cost solution. Also, on70D set
 `RAW video → Preview → Real-time` (not Auto/Framing) for open gate3:2: Auto
 selects ML's slow Framing preview because `res_x*9 < res_y*16`.
+
+### Latest camera-build trim
+
+The **Screen tab and its overlays were removed from the camera menu**: the
+Zebra/peaking/scope toggles were only updating our mock state, not real ML
+settings, and the cropmark preview depended on the menu being open. The React
+prototype keeps those screens for future monitor/HDMI work. The dormant screen
+rows remain in `canon_menu_data.c`, unreachable from the six-tab camera UI.
+
+The remaining camera tabs are Exposure, Look, Recording / Media Setup, Audio,
+Media & Playback, and My Menu. My Menu no longer carries a Global Draw
+shortcut. Host test frames after38 (the old Screen/Guide checks) were removed;
+RAW/30p/WB/language checks still pass.
+
+**Half-shutter fix (mlv_lite.mo):** `raw_rec_should_preview()` previously made
+`Preview=Real-time` return to ML Framing preview whenever a long half-shutter
+press was detected. That is the slow redraw seen while acquiring focus. In the
+70D branch the `PREVIEW_CANON` branch now always returns0: Real-time stays
+Canon LiveView through half-shutter/autofocus. This is a source change to
+`modules/raw_video/mlv_lite/mlv_lite.c`; rebuild `mlv_lite.mo` as well as
+`lvgl_ui.mo`. It requires on-camera confirmation.
 
 ## Files
 
