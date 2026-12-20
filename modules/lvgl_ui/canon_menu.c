@@ -398,8 +398,7 @@ static void fill_row(int slot, int row_index, int y, int focused)
 
     int on = row->kind == CANON_KIND_TOGGLE && strcmp(value, "ON") == 0;
     set_text(v.row_value[slot], value ? value : "");
-    set_text_colour(v.row_value[slot],
-                    on ? (focused ? C_ORANGE_LIGHT : C_ORANGE_LIGHT) : C_TEXT);
+    set_text_colour(v.row_value[slot], on ? C_GREEN : C_TEXT);
 
     set_hidden(v.row_chevron[slot], row->kind == CANON_KIND_TOGGLE);
     set_text(v.row_chevron[slot], CHEVRON_RIGHT);
@@ -409,10 +408,14 @@ static void fill_row(int slot, int row_index, int y, int focused)
     set_hidden(v.row_knob[slot], row->kind != CANON_KIND_TOGGLE);
     if (row->kind == CANON_KIND_TOGGLE)
     {
-        set_bg(v.row_track[slot], on ? C_ORANGE : C_TRACK_OFF);
-        lv_obj_set_style_border_color(v.row_track[slot], canon_colour(on ? C_ORANGE : C_BORDER), LV_PART_MAIN);
+        /* Lucide-style toggle-left / toggle-right: an outlined pill with a
+         * filled dot on the left when OFF and on the right when ON.  The ON
+         * dot and the ON value label are green. */
+        lv_obj_set_style_bg_opa(v.row_track[slot], LV_OPA_TRANSP, LV_PART_MAIN);
+        lv_obj_set_style_border_color(v.row_track[slot], canon_colour(on ? C_DIM : C_FAINT), LV_PART_MAIN);
+        lv_obj_set_style_border_width(v.row_track[slot], 2, LV_PART_MAIN);
         lv_obj_set_pos(v.row_knob[slot], on ? 23 : 3, 3);
-        set_bg(v.row_knob[slot], on ? 0x151515 : 0xc0c0c0);
+        set_bg(v.row_knob[slot], on ? C_GREEN : C_DIM);
     }
 }
 
@@ -610,11 +613,12 @@ void canon_menu_build(lv_obj_t *screen)
         v.row_value[i] = make_label(row, &ml_font_sans_28, C_TEXT, "", ROW_VALUE_X, 7, ROW_VALUE_W);
         v.row_chevron[i] = make_label(row, f20, C_FAINT, CHEVRON_RIGHT, ROW_ICON_X, 13, 24);
         lv_obj_set_style_text_align(v.row_chevron[i], LV_TEXT_ALIGN_CENTER, LV_PART_MAIN);
-        v.row_track[i] = make_box(row, C_TRACK_OFF, 664, 13, 42, 22);
-        lv_obj_set_style_radius(v.row_track[i], 11, LV_PART_MAIN);
-        lv_obj_set_style_border_width(v.row_track[i], 1, LV_PART_MAIN);
-        lv_obj_set_style_border_color(v.row_track[i], canon_colour(C_BORDER), LV_PART_MAIN);
-        v.row_knob[i] = make_box(v.row_track[i], 0xc0c0c0, 3, 3, 16, 16);
+        v.row_track[i] = make_box(row, C_TRACK_OFF, 664, 12, 42, 24);
+        lv_obj_set_style_bg_opa(v.row_track[i], LV_OPA_TRANSP, LV_PART_MAIN);
+        lv_obj_set_style_radius(v.row_track[i], 12, LV_PART_MAIN);
+        lv_obj_set_style_border_width(v.row_track[i], 2, LV_PART_MAIN);
+        lv_obj_set_style_border_color(v.row_track[i], canon_colour(C_FAINT), LV_PART_MAIN);
+        v.row_knob[i] = make_box(v.row_track[i], C_DIM, 3, 3, 16, 16);
         lv_obj_set_style_radius(v.row_knob[i], 8, LV_PART_MAIN);
         set_hidden(v.row_track[i], 1);
         set_hidden(v.row_knob[i], 1);
