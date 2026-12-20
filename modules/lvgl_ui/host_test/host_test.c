@@ -24,6 +24,7 @@
 #include <module.h>
 #include "../lvgl_prof.h"
 #include "canon_menu_data.h"
+#include "canon_i18n.h"
 
 #define SCREEN_W 720
 #define SCREEN_H 480
@@ -1181,6 +1182,41 @@ int main(int argc, char **argv)
     renderer->key(MENU_RENDERER_KEY_UP);           // 5600 K -> Auto
     renderer->key(MENU_RENDERER_KEY_SET);          // apply Auto
     frame(dir, "34_canon_wb_auto", 0, 0);
+    renderer->close();
+
+    // Japanese localization: My Menu -> Language -> 日本語.
+    if (strcmp(canon_i18n("Resolution"), "Resolution") != 0)
+    {
+        printf("FAIL: English should be the default/fallback\n");
+        failures++;
+    }
+    renderer->open();
+    set_view(m_movie, NULL, 0);
+    for (int i = 0; i < 5; i++) renderer->key(MENU_RENDERER_KEY_LEFT); // My Menu tab
+    for (int i = 0; i < 9; i++) renderer->key(MENU_RENDERER_KEY_DOWN); // Language row
+    frame(dir, "35_canon_language_focus", 0, 0);
+    renderer->key(MENU_RENDERER_KEY_SET);          // open language list (English current)
+    for (int i = 0; i < 24; i++) renderer->key(MENU_RENDERER_KEY_DOWN); // 日本語 is last
+    frame(dir, "36_canon_language_list_jp", 0, 0);
+    renderer->key(MENU_RENDERER_KEY_SET);          // apply 日本語
+    frame(dir, "37_canon_japanese_mymenu", 0, 0);
+    if (strcmp(canon_i18n("Resolution"), "解像度") != 0
+        || strcmp(canon_i18n("Aspect ratio"), "アスペクト比") != 0)
+    {
+        printf("FAIL: Japanese lookup\n");
+        failures++;
+    }
+    renderer->close();
+    renderer->open();
+    set_view(m_movie, NULL, 0);
+    frame(dir, "38_canon_japanese_record", 1, 0);
+    canon_i18n_set_language("Deutsch");             // unsupported -> English fallback
+    if (strcmp(canon_i18n("Resolution"), "Resolution") != 0)
+    {
+        printf("FAIL: English fallback for an untranslated language\n");
+        failures++;
+    }
+    canon_i18n_set_language("English");
     renderer->close();
 
 

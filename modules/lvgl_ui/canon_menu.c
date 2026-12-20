@@ -20,6 +20,7 @@
 #include "lvgl_font.h"
 #include "canon_menu.h"
 #include "canon_menu_data.h"
+#include "canon_i18n.h"
 
 LV_FONT_DECLARE(ml_font_sans_14)
 LV_FONT_DECLARE(ml_font_sans_16)
@@ -363,14 +364,27 @@ static void apply_option(const canon_option_t *option)
     const canon_row_t *row = &canon_rows[v.open];
     if (option->locked)
     {
-        snprintf(v.note, sizeof(v.note), "Not verified in this build - %s",
-                 option->detail[0] ? option->detail : "requires crop_new");
+        snprintf(v.note, sizeof(v.note), canon_i18n("Not verified in this build - %s"),
+                 canon_i18n(option->detail[0] ? option->detail : "requires crop_new"));
         v.note_warning = 1;
         return;
     }
     values[row->value_id] = option->label;
     if (strcmp(row->id, "resolution") == 0 || strcmp(row->id, "aspect") == 0)
         refresh_resolution_text();
+    if (strcmp(row->id, "language") == 0)
+    {
+        canon_i18n_set_language(option->label);
+        close_options();
+        v.focus = (int)(row - canon_rows);
+        if (!canon_i18n_supported(option->label))
+        {
+            snprintf(v.note, sizeof(v.note), "%s",
+                     "Translation not loaded for this language - showing English.");
+            v.note_warning = 1;
+        }
+        return;
+    }
     close_options();
     v.focus = (int)(row - canon_rows);
 }
@@ -394,11 +408,11 @@ static void fill_row(int slot, int row_index, int y, int focused)
     lv_obj_set_style_text_font(v.row_label[slot],
                                strlen(row->label) > 24 ? &ml_font_sans_22 : &ml_font_sans_28,
                                LV_PART_MAIN);
-    set_text(v.row_label[slot], row->label);
+    set_text(v.row_label[slot], canon_i18n(row->label));
     set_text_colour(v.row_label[slot], focused ? C_TEXT_ACTIVE : C_TEXT);
 
     int on = row->kind == CANON_KIND_TOGGLE && strcmp(value, "ON") == 0;
-    set_text(v.row_value[slot], value ? value : "");
+    set_text(v.row_value[slot], canon_i18n(value ? value : ""));
     set_text_colour(v.row_value[slot], on ? C_GREEN : C_TEXT);
 
     set_hidden(v.row_chevron[slot], row->kind == CANON_KIND_TOGGLE);
@@ -441,7 +455,7 @@ static void update_standard_page(void)
         set_hidden(v.page_line[i], !exists || i != v.page);
         if (exists) set_text_colour(v.page_text[i], i == v.page ? 0xffffff : 0xa4a4a4);
     }
-    set_text(v.title, tab->title);
+    set_text(v.title, canon_i18n(tab->title));
 
     set_hidden(v.panel, 1);
     set_hidden(v.marker, 1);
@@ -475,7 +489,7 @@ static void update_open_choice(void)
     const canon_page_t *page = &canon_pages[tab->page_start + v.page];
     const canon_option_t *options = &canon_options[row->option_start];
 
-    set_text(v.title, tab->title);
+    set_text(v.title, canon_i18n(tab->title));
 
     fill_row(0, v.open, ROW_Y, 1);
     for (int i = 1; i < CANON_ROW_SLOTS; i++)
@@ -510,7 +524,7 @@ static void update_open_choice(void)
         int oy = OPTION_Y + i * OPTION_H;
         lv_obj_set_pos(v.option_box[i], OPTION_X, oy);
         set_bg(v.option_box[i], cursor ? C_OPTION_ON : C_OPTION);
-        set_text(v.option_label[i], option->label);
+        set_text(v.option_label[i], canon_i18n(option->label));
         lv_obj_set_pos(v.option_label[i], 24, 6);
         set_text_colour(v.option_label[i], option->locked ? C_FAINT : (cursor ? 0xffffff : C_TEXT));
 
@@ -518,7 +532,7 @@ static void update_open_choice(void)
         {
             lv_obj_update_layout(v.option_label[i]);
             int label_w = lv_obj_get_width(v.option_label[i]);
-            set_text(v.option_detail[i], option->detail);
+            set_text(v.option_detail[i], canon_i18n(option->detail));
             set_text_colour(v.option_detail[i], option->locked ? C_FAINT : C_DIM);
             int detail_x = 24 + label_w + 10;
             int detail_w = OPTION_W - detail_x - 8;
@@ -554,7 +568,7 @@ static void update_text_and_help(void)
     else if (v.focus >= page->row_start && v.focus < page->row_start + page->row_count)
         help = canon_rows[v.focus].help;
     else help = tab->title;
-    set_text(v.hint, help);
+    set_text(v.hint, canon_i18n(help));
     set_text_colour(v.hint, v.note_warning ? C_ORANGE : 0xa3a3a3);
 
     int rid = find_value_id("resolution");
@@ -790,7 +804,8 @@ int canon_menu_key(enum menu_renderer_key key)
             }
             else if (row->kind == CANON_KIND_ACTION)
             {
-                snprintf(v.note, sizeof(v.note), "%s", "LVGL preview - action is not wired to the camera yet.");
+                snprintf(v.note, sizeof(v.note), "%s",
+                         canon_i18n("LVGL preview - action is not wired to the camera yet."));
                 v.note_warning = 1;
             }
             return 1;

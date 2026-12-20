@@ -48,9 +48,9 @@ typedef struct
 
 #define CANON_TAB_COUNT 7
 #define CANON_PAGE_COUNT 14
-#define CANON_ROW_COUNT 83
-#define CANON_OPTION_COUNT 218
-#define CANON_VALUE_COUNT 74
+#define CANON_ROW_COUNT 84
+#define CANON_OPTION_COUNT 220
+#define CANON_VALUE_COUNT 75
 
 extern const canon_option_t canon_options[CANON_OPTION_COUNT];
 extern const canon_row_t canon_rows[CANON_ROW_COUNT];

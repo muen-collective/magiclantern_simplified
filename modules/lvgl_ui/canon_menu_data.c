@@ -219,6 +219,8 @@ const canon_option_t canon_options[CANON_OPTION_COUNT] = {
     { "240MHz", "", 0 },
     { "SDR50", "", 0 },
     { "SDR104", "", 0 },
+    { "English", "", 0 },
+    { "日本語", "", 0 },
 };
 
 const canon_row_t canon_rows[CANON_ROW_COUNT] = {
@@ -305,6 +307,7 @@ const canon_row_t canon_rows[CANON_ROW_COUNT] = {
     { "shutterFineTune", "Shutter fine-tuning", "Sub-frame shutter timing fine-tuning.", 18, 0, 0, 0xffff, 0 },
     { "globalDraw", "Global Draw", "Master ML overlay switch. OFF hides all ML graphics.", 48, 181, 4, 0xffff, 1 },
     { "sdFrequency", "SD Frequency", "SD overclock. Restart the camera to apply.", 68, 212, 4, 0xffff, 1 },
+    { "language", "Language", "Menu language. English and Japanese are loaded; more 70D stock languages can be added.", 74, 218, 2, 0xffff, 1 },
 };
 
 const canon_page_t canon_pages[CANON_PAGE_COUNT] = {
@@ -321,7 +324,7 @@ const canon_page_t canon_pages[CANON_PAGE_COUNT] = {
     { "", 54, 6 },
     { "", 60, 7 },
     { "", 67, 7 },
-    { "", 74, 9 },
+    { "", 74, 10 },
 };
 
 const canon_tab_t canon_tabs[CANON_TAB_COUNT] = {
@@ -409,4 +412,5 @@ const char *const canon_value_initial[CANON_VALUE_COUNT] = {
     "",
     "",
     "",
+    "English",
 };

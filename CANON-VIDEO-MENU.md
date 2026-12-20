@@ -6,8 +6,9 @@ This branch draws the VIDEO MENU React design with LVGL so it can be tried on
 the 70D. It is a **presentation / interaction prototype**, not yet wired to
 the camera's real settings:
 
-- all 7 tabs, 14 pages and 83 rows are present — White Balance includes Auto;
-  the 3 card benchmark actions appear once Benchmarks is ON;
+- all 7 tabs, 14 pages and 84 rows are present — White Balance includes Auto and
+  My Menu has a Language row; the 3 card benchmark actions appear once
+  Benchmarks is ON;
 - values and choices are the React prototype's mock state, kept in RAM for
   the module session;
 - toggling a row, moving the choice cursor, applying a choice and the
@@ -69,8 +70,34 @@ checks the enlarged seven-row window scrolling on the 9-row Movie Tools page
 heap peak is about 77.6 kB on the 64-bit host. The 70D build uses a 96 kB
 LVGL pool. The 70D ARM build also completes.
 
-Known limits: mock settings only, no real callbacks; no touch hit-testing for
-the Canon rows yet (only the existing close-X touch remains); rows/options
+## Japanese localization framework
+
+My Menu → Language offers the languages that currently have both a
+translation table and glyphs: **English** and **日本語**. Selecting 日本語
+immediately re-renders the whole Canon screen in Japanese at runtime. An
+unsupported language (if added to the picker later) falls back to English.
+
+- `canon_i18n.c/h` — English-keyed table with binary lookup + `canon_i18n()`;
+  English is the fallback. The table is sorted and must stay sorted.
+- `canon_menu.c` translates at display time only; the mock state and choice
+  matching stay in English.
+- `fonts/japanese-chars.txt` + `fonts/NotoSansJP-subset.ttf` — only the 351
+  glyphs used by the Japanese table, generated into the 18/22/28px fonts
+  (the sizes the Canon menu uses). Font is Noto Sans JP, OFL; see
+  `fonts/NotoSansJP-OFL.txt`.
+- Japanese strings are a **provisional machine translation** with common
+  camera terms hand-corrected; native review is still worthwhile.
+- The other 23 stock 70D language names aren't shown in the picker yet:
+  each needs its own reviewed table and script-specific font subset. The
+  framework itself is language-agnostic.
+
+Host test frames 35–38 cover My Menu → Language → 日本語 and the English
+fallback. They pass (`PASS`) alongside the existing frames.
+
+## Known limits
+
+Mock settings only, no real callbacks; no touch hit-testing for the Canon rows
+yet (only the existing close-X touch remains); rows/options
 that exceed their width ellipsize.  Closed-choice and action rows use the
 right-chevron glyph (FontAwesome angle-right, already in the ML symbol font).
 Toggle rows use a hand-rolled shadcn-style switch: a filled 44×26 rounded

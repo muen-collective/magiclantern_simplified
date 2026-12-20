@@ -24,10 +24,10 @@ LVGL_OBJS = $(patsubst $(LVGL_DIR)/%.c,$(BUILD)/lvgl/%.o,$(LVGL_SRCS))
 FONT_SIZES = 14 16 18 20 22 24 28
 FONT_BPP = 2
 TTF_DIR = $(LVGL_DIR)/scripts/generators/built_in_font
-TTFS = ../fonts/RobotoCondensed-Medium.ttf $(TTF_DIR)/DejaVuSans.ttf        $(TTF_DIR)/FontAwesome5-Solid+Brands+Regular.woff
+TTFS = ../fonts/RobotoCondensed-Medium.ttf $(TTF_DIR)/DejaVuSans.ttf        $(TTF_DIR)/FontAwesome5-Solid+Brands+Regular.woff ../fonts/NotoSansJP-subset.ttf
 FONT_OBJS = $(patsubst %,$(BUILD)/ml_font_sans_%.o,$(FONT_SIZES))
 
-OBJS = $(BUILD)/host_test.o $(BUILD)/lvgl_menu.o $(BUILD)/canon_menu.o $(BUILD)/canon_menu_data.o $(BUILD)/lvgl_port.o \
+OBJS = $(BUILD)/host_test.o $(BUILD)/lvgl_menu.o $(BUILD)/canon_menu.o $(BUILD)/canon_menu_data.o $(BUILD)/canon_i18n.o $(BUILD)/lvgl_port.o \
        $(BUILD)/lvgl_font.o $(BUILD)/lvgl_trim.o $(FONT_OBJS) $(LVGL_OBJS)
 
 # the same draw types cut as in ../Makefile, so the test sees if one is used
@@ -51,7 +51,7 @@ $(BUILD)/host_test: $(OBJS)
 # all of LVGL is configured by lv_conf.h, which no .d file lists for it
 $(OBJS): ../lv_conf.h
 
-$(FONT_OBJS:.o=.c): $(BUILD)/ml_font_sans_%.c: ../fonts/ttf_font.py $(TTFS)
+$(FONT_OBJS:.o=.c): $(BUILD)/ml_font_sans_%.c: ../fonts/ttf_font.py $(TTFS) ../fonts/japanese-chars.txt
 	@mkdir -p $(dir $@)
 	python3 ../fonts/ttf_font.py ml_font_sans_$* $* $(FONT_BPP) $(TTFS) > $@.tmp
 	mv $@.tmp $@
