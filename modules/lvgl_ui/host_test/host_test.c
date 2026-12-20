@@ -567,17 +567,67 @@ void select_menu_by_name(char *name, const char *entry_name)
     }
 }
 
-/* Host-only stand-in for menu.c's real value setter.  Records the actual
- * RAW settings our Canon UI pushes through the supported ML API. */
+/* Host-only stand-ins for menu.c's script value API.  They record the real
+ * RAW and Overlay settings our Canon UI pushes through the supported API. */
 static int host_real_aspect = -1, host_real_format = -1, host_real_preview = -1, host_real_raw = -1;
+static int host_overlay_global_draw = 3, host_overlay_zebras = 0;
+static int host_overlay_zebra_over = 99, host_overlay_zebra_under = 0;
+static int host_overlay_zebra_space = 0, host_overlay_zebra_rec = 0;
+static int host_overlay_focus_peak = 0, host_overlay_focus_threshold = 5;
+static int host_overlay_magic_zoom = 0, host_overlay_ghost = 0, host_overlay_level = 0;
+static int host_overlay_false_color = 0, host_overlay_histogram = 0, host_overlay_histogram_type = 0;
+static int host_overlay_waveform = 0, host_overlay_waveform_size = 0;
+static int host_overlay_vectorscope = 0, host_overlay_spotmeter = 0;
+
 int menu_set_value_from_script(const char *menu, const char *entry, int value)
 {
     if (strcmp(menu, "RAW video") == 0 && strcmp(entry, "Aspect ratio") == 0) host_real_aspect = value;
     else if (strcmp(menu, "RAW video") == 0 && strcmp(entry, "Data format") == 0) host_real_format = value;
     else if (strcmp(menu, "RAW video") == 0 && strcmp(entry, "Preview") == 0) host_real_preview = value;
     else if (strcmp(menu, "Movie") == 0 && strcmp(entry, "RAW video") == 0) host_real_raw = value;
+    else if (strcmp(menu, "Overlay") == 0 && strcmp(entry, "Global Draw") == 0) host_overlay_global_draw = value;
+    else if (strcmp(menu, "Overlay") == 0 && strcmp(entry, "Zebras") == 0) host_overlay_zebras = value;
+    else if (strcmp(menu, "Overlay") == 0 && strcmp(entry, "Focus Peak") == 0) host_overlay_focus_peak = value;
+    else if (strcmp(menu, "Overlay") == 0 && strcmp(entry, "Magic Zoom") == 0) host_overlay_magic_zoom = value;
+    else if (strcmp(menu, "Overlay") == 0 && strcmp(entry, "Ghost image") == 0) host_overlay_ghost = value;
+    else if (strcmp(menu, "Overlay") == 0 && strcmp(entry, "Level Indicator") == 0) host_overlay_level = value;
+    else if (strcmp(menu, "Overlay") == 0 && strcmp(entry, "False color") == 0) host_overlay_false_color = value;
+    else if (strcmp(menu, "Overlay") == 0 && strcmp(entry, "Histogram") == 0) host_overlay_histogram = value;
+    else if (strcmp(menu, "Overlay") == 0 && strcmp(entry, "Waveform") == 0) host_overlay_waveform = value;
+    else if (strcmp(menu, "Overlay") == 0 && strcmp(entry, "Vectorscope") == 0) host_overlay_vectorscope = value;
+    else if (strcmp(menu, "Overlay") == 0 && strcmp(entry, "Spotmeter") == 0) host_overlay_spotmeter = value;
+    else if (strcmp(menu, "Zebras") == 0 && strcmp(entry, "Overexposure") == 0) host_overlay_zebra_over = value;
+    else if (strcmp(menu, "Zebras") == 0 && strcmp(entry, "Underexposure") == 0) host_overlay_zebra_under = value;
+    else if (strcmp(menu, "Zebras") == 0 && strcmp(entry, "Color Space") == 0) host_overlay_zebra_space = value;
+    else if (strcmp(menu, "Zebras") == 0 && strcmp(entry, "When recording") == 0) host_overlay_zebra_rec = value;
+    else if (strcmp(menu, "Focus Peak") == 0 && strcmp(entry, "Threshold") == 0) host_overlay_focus_threshold = value;
+    else if (strcmp(menu, "Histogram") == 0 && strcmp(entry, "Histogram type") == 0) host_overlay_histogram_type = value;
+    else if (strcmp(menu, "Waveform") == 0 && strcmp(entry, "Waveform Size") == 0) host_overlay_waveform_size = value;
     printf("  real menu.set(%s -> %s) = %d\n", menu, entry, value);
     return 1;
+}
+
+int menu_get_value_from_script(const char *menu, const char *entry)
+{
+    if (strcmp(menu, "Overlay") == 0 && strcmp(entry, "Global Draw") == 0) return host_overlay_global_draw;
+    if (strcmp(menu, "Overlay") == 0 && strcmp(entry, "Zebras") == 0) return host_overlay_zebras;
+    if (strcmp(menu, "Overlay") == 0 && strcmp(entry, "Focus Peak") == 0) return host_overlay_focus_peak;
+    if (strcmp(menu, "Overlay") == 0 && strcmp(entry, "Magic Zoom") == 0) return host_overlay_magic_zoom;
+    if (strcmp(menu, "Overlay") == 0 && strcmp(entry, "Ghost image") == 0) return host_overlay_ghost;
+    if (strcmp(menu, "Overlay") == 0 && strcmp(entry, "Level Indicator") == 0) return host_overlay_level;
+    if (strcmp(menu, "Overlay") == 0 && strcmp(entry, "False color") == 0) return host_overlay_false_color;
+    if (strcmp(menu, "Overlay") == 0 && strcmp(entry, "Histogram") == 0) return host_overlay_histogram;
+    if (strcmp(menu, "Overlay") == 0 && strcmp(entry, "Waveform") == 0) return host_overlay_waveform;
+    if (strcmp(menu, "Overlay") == 0 && strcmp(entry, "Vectorscope") == 0) return host_overlay_vectorscope;
+    if (strcmp(menu, "Overlay") == 0 && strcmp(entry, "Spotmeter") == 0) return host_overlay_spotmeter;
+    if (strcmp(menu, "Zebras") == 0 && strcmp(entry, "Overexposure") == 0) return host_overlay_zebra_over;
+    if (strcmp(menu, "Zebras") == 0 && strcmp(entry, "Underexposure") == 0) return host_overlay_zebra_under;
+    if (strcmp(menu, "Zebras") == 0 && strcmp(entry, "Color Space") == 0) return host_overlay_zebra_space;
+    if (strcmp(menu, "Zebras") == 0 && strcmp(entry, "When recording") == 0) return host_overlay_zebra_rec;
+    if (strcmp(menu, "Focus Peak") == 0 && strcmp(entry, "Threshold") == 0) return host_overlay_focus_threshold;
+    if (strcmp(menu, "Histogram") == 0 && strcmp(entry, "Histogram type") == 0) return host_overlay_histogram_type;
+    if (strcmp(menu, "Waveform") == 0 && strcmp(entry, "Waveform Size") == 0) return host_overlay_waveform_size;
+    return -1;
 }
 
 // ---- checks and output ----
@@ -1231,8 +1281,6 @@ int main(int argc, char **argv)
     canon_i18n_set_language("English");
     renderer->close();
 
-    /* Screen/overlay tab was removed from the camera build; the React study keeps it. */
-
     // Shutter fine-tuning: D-pad Left/Right adjusts the numeric value, it is
     // no longer a toggle. Values are mock units (-500...+500);0 displays OFF.
     renderer->open();
@@ -1247,6 +1295,186 @@ int main(int argc, char **argv)
     renderer->key(MENU_RENDERER_KEY_LEFT);         // +2 -> +1
     renderer->key(MENU_RENDERER_KEY_LEFT);          // +1 -> 0 (OFF)
     frame(dir, "42_canon_shutter_finetune_back_off", 0, 0);
+    renderer->close();
+
+    // Screen is back as the 7th tab.  Its Overlay and Scope rows drive the
+    // real stock ML menu entries rather than only changing local mock text.
+    renderer->open();
+    set_view(m_movie, NULL, 0);
+    for (int i = 0; i < 7; i++) renderer->key(MENU_RENDERER_KEY_LEFT); // Screen, last page
+    frame(dir, "43_canon_screen_scopes", 0, 0);
+    renderer->key(MENU_RENDERER_KEY_LEFT);         // Overlays
+    frame(dir, "44_canon_screen_overlays", 0, 0);
+    renderer->key(MENU_RENDERER_KEY_LEFT);         // Cropmarks
+    frame(dir, "45_canon_screen_cropmarks", 0, 0);
+    renderer->key(MENU_RENDERER_KEY_RIGHT);        // back to Overlays
+
+    // The prototype lists Global Draw as ON/LV/QR/OFF; ML's own enum is
+    // OFF/LV/QR/all-modes.  Check both directions of the mapping.
+    renderer->key(MENU_RENDERER_KEY_SET);          // open Global Draw
+    renderer->key(MENU_RENDERER_KEY_DOWN);         // ON, all modes -> LiveView
+    renderer->key(MENU_RENDERER_KEY_SET);
+    frame(dir, "46_canon_global_draw_liveview", 0, 0);
+    if (host_overlay_global_draw != 1)
+    {
+        printf("FAIL: Global Draw LiveView mapped to %d, expected real enum 1\n",
+               host_overlay_global_draw);
+        failures++;
+    }
+    renderer->key(MENU_RENDERER_KEY_SET);          // open again (LiveView current)
+    renderer->key(MENU_RENDERER_KEY_UP);           // back to ON, all modes
+    renderer->key(MENU_RENDERER_KEY_SET);
+    if (host_overlay_global_draw != 3)
+    {
+        printf("FAIL: Global Draw all-modes mapped to %d, expected real enum 3\n",
+               host_overlay_global_draw);
+        failures++;
+    }
+
+    renderer->key(MENU_RENDERER_KEY_DOWN);         // Zebras
+    renderer->key(MENU_RENDERER_KEY_SET);          // turn ON
+    frame(dir, "47_canon_zebras_expanded", 0, 0);
+    if (host_overlay_zebras != 1)
+    {
+        printf("FAIL: Zebras toggle did not drive the real Overlay/Zebras value\n");
+        failures++;
+    }
+    renderer->key(MENU_RENDERER_KEY_DOWN);         // Zebra overexposure (ML default 99%)
+    renderer->key(MENU_RENDERER_KEY_SET);          // open (99% is selected)
+    renderer->key(MENU_RENDERER_KEY_UP);           // 99% -> 95%
+    renderer->key(MENU_RENDERER_KEY_SET);
+    frame(dir, "48_canon_zebra_over_95", 0, 0);
+    if (host_overlay_zebra_over != 95)
+    {
+        printf("FAIL: Zebra overexposure stored %d, expected 95\n", host_overlay_zebra_over);
+        failures++;
+    }
+    renderer->key(MENU_RENDERER_KEY_DOWN);         // Zebra underexposure
+    renderer->key(MENU_RENDERER_KEY_SET);
+    renderer->key(MENU_RENDERER_KEY_DOWN);         // OFF -> 5%
+    renderer->key(MENU_RENDERER_KEY_SET);
+    if (host_overlay_zebra_under != 5)
+    {
+        printf("FAIL: Zebra underexposure stored %d, expected 5\n", host_overlay_zebra_under);
+        failures++;
+    }
+    renderer->key(MENU_RENDERER_KEY_DOWN);         // Zebra Color Space
+    renderer->key(MENU_RENDERER_KEY_SET);
+    renderer->key(MENU_RENDERER_KEY_DOWN);         // Luma -> RGB
+    renderer->key(MENU_RENDERER_KEY_SET);
+    if (host_overlay_zebra_space != 1)
+    {
+        printf("FAIL: Zebra Color Space stored %d, expected RGB index 1\n",
+               host_overlay_zebra_space);
+        failures++;
+    }
+    renderer->key(MENU_RENDERER_KEY_DOWN);         // When recording
+    renderer->key(MENU_RENDERER_KEY_SET);
+    renderer->key(MENU_RENDERER_KEY_DOWN);         // Hide -> Show
+    renderer->key(MENU_RENDERER_KEY_SET);
+    if (host_overlay_zebra_rec != 1)
+    {
+        printf("FAIL: Zebra when recording stored %d, expected Show index 1\n",
+               host_overlay_zebra_rec);
+        failures++;
+    }
+
+    renderer->key(MENU_RENDERER_KEY_DOWN);         // Focus peaking
+    renderer->key(MENU_RENDERER_KEY_SET);          // ON -> threshold appears below
+    frame(dir, "49_canon_peaking_expanded", 0, 0);
+    if (host_overlay_focus_peak != 1)
+    {
+        printf("FAIL: Focus Peak toggle did not drive the real Overlay/Focus Peak value\n");
+        failures++;
+    }
+    renderer->key(MENU_RENDERER_KEY_DOWN);         // Peaking threshold (ML 0.5%)
+    renderer->key(MENU_RENDERER_KEY_SET);          // open choice
+    renderer->key(MENU_RENDERER_KEY_DOWN);         // 0.5% -> 1.0%
+    renderer->key(MENU_RENDERER_KEY_DOWN);         // 1.0% -> 2.0%
+    renderer->key(MENU_RENDERER_KEY_SET);
+    frame(dir, "50_canon_peaking_threshold_2pct", 0, 0);
+    if (host_overlay_focus_threshold != 20)
+    {
+        printf("FAIL: Focus Peak threshold stored %d, expected 2.0%% (ML unit 20)\n",
+               host_overlay_focus_threshold);
+        failures++;
+    }
+
+    renderer->key(MENU_RENDERER_KEY_DOWN);         // Magic Zoom
+    renderer->key(MENU_RENDERER_KEY_SET);
+    if (host_overlay_magic_zoom != 1)
+    {
+        printf("FAIL: Magic Zoom toggle did not drive the real Overlay/Magic Zoom value\n");
+        failures++;
+    }
+    renderer->key(MENU_RENDERER_KEY_DOWN);         // Ghost image
+    renderer->key(MENU_RENDERER_KEY_SET);
+    if (host_overlay_ghost != 1)
+    {
+        printf("FAIL: Ghost image toggle did not drive the real Overlay/Ghost image value\n");
+        failures++;
+    }
+    renderer->key(MENU_RENDERER_KEY_DOWN);         // Level Indicator
+    renderer->key(MENU_RENDERER_KEY_SET);
+    if (host_overlay_level != 1)
+    {
+        printf("FAIL: Level Indicator toggle did not drive the real Overlay/Level Indicator value\n");
+        failures++;
+    }
+
+    renderer->key(MENU_RENDERER_KEY_RIGHT);        // Screen page3: Scopes
+    frame(dir, "51_canon_scopes_initial", 0, 0);
+    renderer->key(MENU_RENDERER_KEY_DOWN);         // Histogram
+    renderer->key(MENU_RENDERER_KEY_SET);          // ON -> type appears below
+    frame(dir, "52_canon_histogram_expanded", 0, 0);
+    if (host_overlay_histogram != 1)
+    {
+        printf("FAIL: Histogram toggle did not drive the real Overlay/Histogram value\n");
+        failures++;
+    }
+    renderer->key(MENU_RENDERER_KEY_DOWN);         // Histogram type
+    renderer->key(MENU_RENDERER_KEY_SET);
+    renderer->key(MENU_RENDERER_KEY_DOWN);         // Luma -> RGB
+    renderer->key(MENU_RENDERER_KEY_SET);
+    frame(dir, "53_canon_histogram_type_rgb", 0, 0);
+    if (host_overlay_histogram_type != 1)
+    {
+        printf("FAIL: Histogram type stored %d, expected RGB index 1\n",
+               host_overlay_histogram_type);
+        failures++;
+    }
+    renderer->key(MENU_RENDERER_KEY_DOWN);         // Waveform
+    renderer->key(MENU_RENDERER_KEY_SET);          // ON -> size appears below
+    if (host_overlay_waveform != 1)
+    {
+        printf("FAIL: Waveform toggle did not drive the real Overlay/Waveform value\n");
+        failures++;
+    }
+    renderer->key(MENU_RENDERER_KEY_DOWN);         // Waveform size
+    renderer->key(MENU_RENDERER_KEY_SET);
+    renderer->key(MENU_RENDERER_KEY_DOWN);         // Small -> Large
+    renderer->key(MENU_RENDERER_KEY_SET);
+    if (host_overlay_waveform_size != 1)
+    {
+        printf("FAIL: Waveform size stored %d, expected Large index 1\n",
+               host_overlay_waveform_size);
+        failures++;
+    }
+    renderer->key(MENU_RENDERER_KEY_DOWN);         // Vectorscope
+    renderer->key(MENU_RENDERER_KEY_SET);
+    frame(dir, "54_canon_vectorscope_on", 0, 0);
+    if (host_overlay_vectorscope != 1)
+    {
+        printf("FAIL: Vectorscope toggle did not drive the real Overlay/Vectorscope value\n");
+        failures++;
+    }
+    renderer->key(MENU_RENDERER_KEY_DOWN);         // Spotmeter
+    renderer->key(MENU_RENDERER_KEY_SET);
+    if (host_overlay_spotmeter != 1)
+    {
+        printf("FAIL: Spotmeter toggle did not drive the real Overlay/Spotmeter value\n");
+        failures++;
+    }
     renderer->close();
 
     // close() appends one stats line per menu session

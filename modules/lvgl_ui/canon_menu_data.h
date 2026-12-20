@@ -48,7 +48,7 @@ typedef struct
     uint8_t page_count;
 } canon_tab_t;
 
-#define CANON_TAB_COUNT 6
+#define CANON_TAB_COUNT 7
 #define CANON_PAGE_COUNT 15
 #define CANON_ROW_COUNT 82
 #define CANON_OPTION_COUNT 225

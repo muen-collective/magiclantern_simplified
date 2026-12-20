@@ -24,61 +24,6 @@ static CONFIG_INT( "vectorscope.gain", vectorscope_gain, 0);
 
 static uint8_t *vectorscope = NULL;
 
-/* helper to draw <count> pixels at given position. no wrap checks when <count> is greater 1 */
-static void 
-vectorscope_putpixels(uint8_t *bmp_buf, int x_pos, int y_pos, uint8_t color, uint8_t count)
-{
-    int pos = x_pos + y_pos * vectorscope_width;
-
-    while(count--)
-    {
-        bmp_buf[pos++] = 255 - color;
-    }
-}
-
-/* another helper that draws a color dot at given position.
-   <xc> and <yc> specify the center of our scope graphic.
-   <frac_x> and <frac_y> are in 1/2048th units and specify the relative dot position.
- */
-static void 
-vectorscope_putblock(uint8_t *bmp_buf, int xc, int yc, uint8_t color, int32_t frac_x, int32_t frac_y)
-{
-    int x_pos = xc + (((int32_t)vectorscope_width * frac_x) >> 12);
-    int y_pos = yc + ((-(int32_t)vectorscope_height * frac_y) >> 12);
-
-    vectorscope_putpixels(bmp_buf, x_pos + 0, y_pos - 4, color, 1);
-    vectorscope_putpixels(bmp_buf, x_pos + 0, y_pos + 4, color, 1);
-
-    vectorscope_putpixels(bmp_buf, x_pos - 3, y_pos - 3, color, 7);
-    vectorscope_putpixels(bmp_buf, x_pos - 3, y_pos - 2, color, 7);
-    vectorscope_putpixels(bmp_buf, x_pos - 3, y_pos - 1, color, 7);
-    vectorscope_putpixels(bmp_buf, x_pos - 4, y_pos + 0, color, 9);
-    vectorscope_putpixels(bmp_buf, x_pos - 3, y_pos + 1, color, 7);
-    vectorscope_putpixels(bmp_buf, x_pos - 3, y_pos + 2, color, 7);
-    vectorscope_putpixels(bmp_buf, x_pos - 3, y_pos + 3, color, 7);
-}
-
-/* draws the overlay: circle with color dots. */
-static void vectorscope_paint(uint8_t *bmp_buf, uint32_t x_origin, uint32_t y_origin)
-{    
-    //int r = vectorscope_height/2 - 1;
-    int xc = x_origin + (vectorscope_width >> 1);
-    int yc = y_origin + (vectorscope_height >> 1);
-
-    /* red block at U=-14.7% V=61.5% => U=-304/2048th V=1259/2048th */
-    vectorscope_putblock(bmp_buf, xc, yc, 8, -302, 1259);
-    /* green block */
-    vectorscope_putblock(bmp_buf, xc, yc, 7, -593, -1055);
-    /* blue block */
-    vectorscope_putblock(bmp_buf, xc, yc, 9, 895, -204);
-    /* cyan block */
-    vectorscope_putblock(bmp_buf, xc, yc, 5, 301, -1259);
-    /* magenta block */
-    vectorscope_putblock(bmp_buf, xc, yc, 14, 592, 1055);
-    /* yellow block */
-    vectorscope_putblock(bmp_buf, xc, yc, 15, -893, 204);
-}
-
 static void
 vectorscope_clear()
 {
@@ -156,7 +101,175 @@ void vectorscope_addpixel(uint8_t y, int8_t u, int8_t v)
     }
 }
 
-/* memcpy the second part of vectorscope buffer. uses only few resources */
+/*
+ * Transparent, DaVinci-Resolve-style reference: orange line art only.
+ * Untouched LiveView pixels stay visible inside and outside the ring.
+ * The six positions are the stock 70D vectorscope targets (R, G, B, C, M, Y);
+ * the diagonal is the 663/1024 skin-tone (I) line.  All reference pixels are
+ * written last so data or an out-of-gamut warning cannot hide the graticule.
+ */
+#define VECTORSCOPE_RING_RADIUS 126
+
+static void vectorscope_overlay_pixel(
+    uint8_t *bvram, uint32_t x_origin, uint32_t y_origin,
+    int x, int y, uint8_t colour)
+{
+    if (x < 0 || y < 0 || x >= vectorscope_width || y >= vectorscope_height)
+        return;
+
+#ifdef CONFIG_4_3_SCREEN
+    y_origin += EXT_MONITOR_CONNECTED ? y : y * 8 / 9;
+#else
+    y_origin += y;
+#endif
+    bvram[BM(x_origin + x, y_origin)] = colour;
+}
+
+static void vectorscope_overlay_line(
+    uint8_t *bvram, uint32_t x_origin, uint32_t y_origin,
+    int x0, int y0, int x1, int y1, uint8_t colour)
+{
+    int dx = x1 > x0 ? x1 - x0 : x0 - x1;
+    int sx = x0 < x1 ? 1 : -1;
+    int dy = y1 > y0 ? y0 - y1 : y1 - y0;
+    int sy = y0 < y1 ? 1 : -1;
+    int err = dx + dy;
+
+    for (;;)
+    {
+        vectorscope_overlay_pixel(bvram, x_origin, y_origin, x0, y0, colour);
+        if (x0 == x1 && y0 == y1) break;
+        int e2 = err * 2;
+        if (e2 >= dy) { err += dy; x0 += sx; }
+        if (e2 <= dx) { err += dx; y0 += sy; }
+    }
+}
+
+static void vectorscope_overlay_circle(
+    uint8_t *bvram, uint32_t x_origin, uint32_t y_origin,
+    int cx, int cy, int radius, uint8_t colour)
+{
+    int x = radius;
+    int y = 0;
+    int err = 1 - radius;
+
+    while (x >= y)
+    {
+        int px[8] = { cx + x, cx + y, cx - y, cx - x,
+                      cx - x, cx - y, cx + y, cx + x };
+        int py[8] = { cy + y, cy + x, cy + x, cy + y,
+                      cy - y, cy - x, cy - x, cy - y };
+        for (int i = 0; i < 8; i++)
+            vectorscope_overlay_pixel(bvram, x_origin, y_origin,
+                                      px[i], py[i], colour);
+        y++;
+        if (err < 0)
+        {
+            err += 2 * y + 1;
+        }
+        else
+        {
+            x--;
+            err += 2 * (y - x) + 1;
+        }
+    }
+}
+
+static void vectorscope_overlay_glyph(
+    uint8_t *bvram, uint32_t x_origin, uint32_t y_origin,
+    int x, int y, const uint8_t glyph[7], uint8_t colour)
+{
+    for (int row = 0; row < 7; row++)
+        for (int col = 0; col < 5; col++)
+            if (glyph[row] & (1 << (4 - col)))
+                vectorscope_overlay_pixel(bvram, x_origin, y_origin,
+                                          x + col, y + row, colour);
+}
+
+static void vectorscope_overlay_target(
+    uint8_t *bvram, uint32_t x_origin, uint32_t y_origin,
+    int cx, int cy, const uint8_t glyph[7])
+{
+    const int half = 10;
+    const int arm = 4;
+
+    /* Four corner brackets, like the Resolve vector targets. */
+    vectorscope_overlay_line(bvram, x_origin, y_origin,
+        cx - half, cy - half, cx - half + arm, cy - half, COLOR_ORANGE);
+    vectorscope_overlay_line(bvram, x_origin, y_origin,
+        cx - half, cy - half, cx - half, cy - half + arm, COLOR_ORANGE);
+    vectorscope_overlay_line(bvram, x_origin, y_origin,
+        cx + half, cy - half, cx + half - arm, cy - half, COLOR_ORANGE);
+    vectorscope_overlay_line(bvram, x_origin, y_origin,
+        cx + half, cy - half, cx + half, cy - half + arm, COLOR_ORANGE);
+    vectorscope_overlay_line(bvram, x_origin, y_origin,
+        cx - half, cy + half, cx - half + arm, cy + half, COLOR_ORANGE);
+    vectorscope_overlay_line(bvram, x_origin, y_origin,
+        cx - half, cy + half, cx - half, cy + half - arm, COLOR_ORANGE);
+    vectorscope_overlay_line(bvram, x_origin, y_origin,
+        cx + half, cy + half, cx + half - arm, cy + half, COLOR_ORANGE);
+    vectorscope_overlay_line(bvram, x_origin, y_origin,
+        cx + half, cy + half, cx + half, cy + half - arm, COLOR_ORANGE);
+
+    vectorscope_overlay_glyph(bvram, x_origin, y_origin,
+                              cx - 2, cy - 3, glyph, COLOR_ORANGE);
+}
+
+static void vectorscope_draw_reference(
+    uint8_t *bvram, uint32_t x_origin, uint32_t y_origin)
+{
+    static const int16_t tick_x[12] =
+        { 126, 109, 63, 0, -63, -109, -126, -109, -63, 0, 63, 109 };
+    static const int16_t tick_y[12] =
+        { 0, 63, 109, 126, 109, 63, 0, -63, -109, -126, -109, -63 };
+    static const uint8_t glyph_r[7] = { 0x1e, 0x11, 0x11, 0x1e, 0x14, 0x12, 0x11 };
+    static const uint8_t glyph_m[7] = { 0x11, 0x1b, 0x15, 0x15, 0x11, 0x11, 0x11 };
+    static const uint8_t glyph_b[7] = { 0x1e, 0x11, 0x11, 0x1e, 0x11, 0x11, 0x1e };
+    static const uint8_t glyph_c[7] = { 0x0e, 0x11, 0x10, 0x10, 0x10, 0x11, 0x0e };
+    static const uint8_t glyph_g[7] = { 0x0e, 0x11, 0x10, 0x17, 0x11, 0x11, 0x0e };
+    static const uint8_t glyph_y[7] = { 0x11, 0x11, 0x0a, 0x04, 0x04, 0x04, 0x04 };
+    static const struct { int8_t x, y; const uint8_t *glyph; } targets[6] = {
+        { -19, -79, glyph_r },   /* red */
+        { -38,  65, glyph_g },   /* green */
+        {  55,  12, glyph_b },   /* blue */
+        {  18,  78, glyph_c },   /* cyan */
+        {  37, -66, glyph_m },   /* magenta */
+        { -56, -13, glyph_y },   /* yellow */
+    };
+    const int cx = vectorscope_width >> 1;
+    const int cy = vectorscope_height >> 1;
+
+    vectorscope_overlay_circle(bvram, x_origin, y_origin,
+                               cx, cy, VECTORSCOPE_RING_RADIUS, COLOR_ORANGE);
+
+    /* Fine degree ticks, with longer cardinal marks. */
+    for (int i = 0; i < 12; i++)
+    {
+        int inner = (i % 3 == 0) ? 118 : 121;
+        vectorscope_overlay_line(bvram, x_origin, y_origin,
+            cx + tick_x[i], cy + tick_y[i],
+            cx + tick_x[i] * inner / VECTORSCOPE_RING_RADIUS,
+            cy + tick_y[i] * inner / VECTORSCOPE_RING_RADIUS,
+            COLOR_ORANGE);
+    }
+
+    /* Centered graticule and the I (skin-tone) axis, slope 663/1024. */
+    vectorscope_overlay_line(bvram, x_origin, y_origin,
+        cx - VECTORSCOPE_RING_RADIUS, cy,
+        cx + VECTORSCOPE_RING_RADIUS, cy, COLOR_ORANGE);
+    vectorscope_overlay_line(bvram, x_origin, y_origin,
+        cx, cy - VECTORSCOPE_RING_RADIUS,
+        cx, cy + VECTORSCOPE_RING_RADIUS, COLOR_ORANGE);
+    vectorscope_overlay_line(bvram, x_origin, y_origin,
+        cx, cy, cx - 67, cy - 104, COLOR_ORANGE);
+
+    for (int i = 0; i < 6; i++)
+        vectorscope_overlay_target(bvram, x_origin, y_origin,
+                                   cx + targets[i].x, cy + targets[i].y,
+                                   targets[i].glyph);
+}
+
+/* Render only sampled pixels, then the orange reference line art. */
 static void
 vectorscope_draw_image(uint32_t x_origin, uint32_t y_origin)
 {    
@@ -171,13 +284,6 @@ vectorscope_draw_image(uint32_t x_origin, uint32_t y_origin)
         return;
     }
 
-    vectorscope_paint(vectorscope, 0, 0);
-
-    const uint32_t vsh2 = vectorscope_height >> 1;
-    const int r = vsh2 - 1;
-    const int r_plus1_square = (r+1)*(r+1);
-    const int r_minus1_square = (r-1)*(r-1);
-
     for(uint32_t y = 0; y < vectorscope_height; y++)
     {
         #ifdef CONFIG_4_3_SCREEN
@@ -186,69 +292,31 @@ vectorscope_draw_image(uint32_t x_origin, uint32_t y_origin)
         uint8_t *bmp_buf = &(bvram[BM(x_origin, y_origin+y)]);
         #endif
 
-        const int yc = y - vsh2;
-        const int yc_square = yc * yc;
-        const int yc_663div1024 = (yc * 663) >> 10;
-
         for(uint32_t x = 0; x < vectorscope_width; x++)
         {
             uint8_t brightness = vectorscope[x + y*vectorscope_width];
-
-            int xc = x - vsh2;
-            int xc_square = xc * xc;
-            int xc_plus_yc_square = xc_square + yc_square;
-            int inside_circle = xc_plus_yc_square < r_minus1_square;
-            int on_circle = !inside_circle && xc_plus_yc_square <= r_plus1_square;
-            // kdenlive vectorscope:
-            // center: 175,180
-            // I: 83,38   => dx=-92, dy=142
-            // Q: 320,87  => dx=145, dy=93
-            // let's say 660/1024 is a good approximation of the slope
-
-            // wikipedia image:
-            // center: 318, 294
-            // I: 171, 68  => 147,226
-            // Q: 545, 147 => 227,147
-            // => 663/1024 is a better approximation
-
-            int on_axis = (x==vectorscope_width/2) || (y==vsh2) || (inside_circle && (xc==yc_663div1024 || -xc*663/1024==yc));
-
-            if (on_circle || (on_axis && brightness==0))
+            if (brightness == 0)
             {
-                //#ifdef CONFIG_4_3_SCREEN
-                bmp_buf[x] = 60;
-                //#else
-                //bmp_buf[x] = COLOR_BLACK;
-                //#endif
+                continue; /* leave LiveView untouched: transparent scope */
             }
-            else if (inside_circle)
+            else if (brightness > (0x2A << 2))
             {
-                /* paint (semi)transparent when no pixels in this color range */
-                if (brightness == 0)
-                {
-                    //#ifdef CONFIG_4_3_SCREEN
-                    bmp_buf[x] = COLOR_WHITE; // semitransparent looks bad
-                    //#else
-                    //bmp_buf[x] = (x+y)%2 ? COLOR_WHITE : 0;
-                    //#endif
-                }
-                else if (brightness > (0x2A << 2))
-                {
-                    /* some fake fixed color, for overlays */
-                    bmp_buf[x] = 255 - brightness;
-                }
-                else if (brightness <= (0x29 << 2))
-                {
-                    /* 0x26 is the palette color for black plus max 0x29 until white */
-                    bmp_buf[x] = 0x26 + (brightness >> 2);
-                }
-                else
-                {   /* overflow */
-                    bmp_buf[x] = COLOR_YELLOW;
-                }
+                /* Out-of-gamut marker: addpixel stored 255 - COLOR_RED. */
+                bmp_buf[x] = 255 - brightness;
+            }
+            else if (brightness <= (0x29 << 2))
+            {
+                /* 0x26 is palette black plus max 0x29 until white. */
+                bmp_buf[x] = 0x26 + (brightness >> 2);
+            }
+            else
+            {
+                bmp_buf[x] = COLOR_YELLOW;
             }
         }
     }
+
+    vectorscope_draw_reference(bvram, x_origin, y_origin);
 }
 
 static MENU_UPDATE_FUNC(vectorscope_update)

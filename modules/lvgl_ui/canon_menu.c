@@ -5,10 +5,10 @@
  * pages, two-column rows, an inline choice list, the outside-border green
  * cursor and the bottom help bar.
  *
- * IMPORTANT: this pass is a presentation/interaction prototype.  Its
- * values and callbacks are the React prototype's mock state; they do NOT
- * yet read or write the camera's real ML settings.  The existing ML menu
- * callbacks remain the route to real recording settings for now.
+ * RAW capture and the Screen tab's live overlays/scopes are wired through
+ * ML's menu API.  The remaining rows still carry the React prototype's
+ * presentation state; the stock ML menus remain the fallback for real
+ * settings that have not been wired here yet.
  */
 #include <dryos.h>
 #include <menu.h>
@@ -53,7 +53,7 @@ LV_FONT_DECLARE(ml_font_sans_28)
 /* FontAwesome angle-right (LV_SYMBOL_RIGHT, U+F054), a plain right chevron. */
 #define CHEVRON_RIGHT "\xEF\x81\x94"
 
-#define CANON_TAB_SLOTS      6
+#define CANON_TAB_SLOTS      7
 #define CANON_PAGE_SLOTS     5
 #define CANON_ROW_SLOTS      7
 #define CANON_OPTION_SLOTS   6
@@ -87,6 +87,7 @@ static const char *const tab_icon[CANON_TAB_SLOTS] =
     "CP",
     "\xEF\x80\x88",  /* film */
     "\xEF\x80\xA8",  /* volume-up */
+    "\xEF\x89\xAC",  /* tv: Screen */
     "\xEF\x9F\x82",  /* sd-card */
     "\xEF\x80\x85",  /* star */
 };
@@ -318,6 +319,195 @@ static int apply_real_open_gate_defaults(void)
     return ok;
 }
 
+/* -------------------------------------------------------------------------
+ * Screen > Overlays / Scopes are real 70D ML settings.
+ *
+ * The stock 70D build proved these feature callbacks work; the previous
+ * Canon-screen version updated only its local mock state.  Keep that mock
+ * state as the row's display string, but mirror every change into ML and
+ * seed it from ML when the menu is built.  Menu/submenu names and numeric
+ * values below come from src/zebra.c, src/histogram.c and
+ * src/vectorscope.c.
+ * ---------------------------------------------------------------------- */
+
+static char zebra_over_text[16];
+static char zebra_under_text[16];
+static char focus_peak_thr_text[16];
+
+static void overlay_set_value(const char *id, const char *text)
+{
+    int vid = find_value_id(id);
+    if (vid >= 0) values[vid] = text;
+}
+
+static int overlay_toggle_write(const char *id, int on)
+{
+    const char *entry = NULL;
+
+    if (strcmp(id, "zebras") == 0) entry = "Zebras";
+    else if (strcmp(id, "focusPeak") == 0) entry = "Focus Peak";
+    else if (strcmp(id, "magicZoom") == 0) entry = "Magic Zoom";
+    else if (strcmp(id, "ghostImage") == 0) entry = "Ghost image";
+    else if (strcmp(id, "levelIndicator") == 0) entry = "Level Indicator";
+    else if (strcmp(id, "falseColor") == 0) entry = "False color";
+    else if (strcmp(id, "histogram") == 0) entry = "Histogram";
+    else if (strcmp(id, "waveform") == 0) entry = "Waveform";
+    else if (strcmp(id, "vectorscope") == 0) entry = "Vectorscope";
+    else if (strcmp(id, "spotmeter") == 0) entry = "Spotmeter";
+    else return -1;
+
+    return menu_set_value_from_script("Overlay", entry, on ? 1 : 0) == 1 ? 1 : 0;
+}
+
+/* Returns 1 when written, 0 when the row is ours but the write failed,
+ * and -1 when the row is not one of the Screen choices below. */
+static int overlay_choice_write(const char *id, const char *label, int option_index)
+{
+    const char *menu = "Overlay";
+    const char *entry = NULL;
+    int value = option_index;
+
+    if (strcmp(id, "globalDraw") == 0)
+    {
+        entry = "Global Draw";
+        if (strcmp(label, "OFF") == 0) value = 0;
+        else if (strcmp(label, "LiveView") == 0) value = 1;
+        else if (strcmp(label, "QuickReview") == 0) value = 2;
+        else if (strcmp(label, "ON, all modes") == 0) value = 3;
+        else return 0;
+    }
+    else if (strcmp(id, "zebraOver") == 0)
+    {
+        menu = "Zebras";
+        entry = "Overexposure";
+        value = parse_int_prefix(label);
+        if (value < 70 || value > 100) return 0;
+    }
+    else if (strcmp(id, "zebraUnder") == 0)
+    {
+        menu = "Zebras";
+        entry = "Underexposure";
+        value = strcmp(label, "OFF") == 0 ? 0 : parse_int_prefix(label);
+        if (value < 0 || value > 20) return 0;
+    }
+    else if (strcmp(id, "zebraColorSpace") == 0)
+    {
+        menu = "Zebras";
+        entry = "Color Space";
+        if (strcmp(label, "Luma") == 0) value = 0;
+        else if (strcmp(label, "RGB") == 0) value = 1;
+        else if (strcmp(label, "Luma Fast") == 0) value = 2;
+        else return 0;
+    }
+    else if (strcmp(id, "zebraWhenRecording") == 0)
+    {
+        menu = "Zebras";
+        entry = "When recording";
+        if (strcmp(label, "Hide") == 0) value = 0;
+        else if (strcmp(label, "Show") == 0) value = 1;
+        else return 0;
+    }
+    else if (strcmp(id, "focusPeakThreshold") == 0)
+    {
+        menu = "Focus Peak";
+        entry = "Threshold";
+        if (strcmp(label, "0.5%") == 0) value = 5;
+        else if (strcmp(label, "1.0%") == 0) value = 10;
+        else if (strcmp(label, "2.0%") == 0) value = 20;
+        else if (strcmp(label, "3.0%") == 0) value = 30;
+        else if (strcmp(label, "5.0%") == 0) value = 50;
+        else return 0;
+    }
+    else if (strcmp(id, "histogramType") == 0)
+    {
+        menu = "Histogram";
+        entry = "Histogram type";
+        if (option_index < 0 || option_index > 3) return 0;
+    }
+    else if (strcmp(id, "waveformSize") == 0)
+    {
+        menu = "Waveform";
+        entry = "Waveform Size";
+        if (option_index < 0 || option_index > 2) return 0;
+    }
+    else
+    {
+        return -1;
+    }
+
+    return menu_set_value_from_script(menu, entry, value) == 1 ? 1 : 0;
+}
+
+/* Seed our rows from the live ML values so the menu reports the saved
+ * configuration rather than the prototype defaults. */
+static void sync_overlay_values_from_camera(void)
+{
+    static const char *const global_draw_text[] =
+        { "OFF", "LiveView", "QuickReview", "ON, all modes" };
+    static const char *const zebra_colorspace_text[] = { "Luma", "RGB", "Luma Fast" };
+    static const char *const histogram_type_text[] =
+        { "YUV-based, Luma", "YUV-based, RGB", "RAW-based (RGB)", "RAW HistoBar (MAX)" };
+    static const char *const waveform_size_text[] = { "Small", "Large", "FullScreen" };
+    int n;
+
+    n = menu_get_value_from_script("Overlay", "Global Draw");
+    if (n >= 0 && n <= 3) overlay_set_value("globalDraw", global_draw_text[n]);
+
+    n = menu_get_value_from_script("Overlay", "Zebras");
+    if (n == 0 || n == 1) overlay_set_value("zebras", n ? "ON" : "OFF");
+    n = menu_get_value_from_script("Zebras", "Overexposure");
+    if (n >= 0)
+    {
+        if (n == 0 || n > 100)
+            snprintf(zebra_over_text, sizeof(zebra_over_text), "%s", "Disabled");
+        else
+            snprintf(zebra_over_text, sizeof(zebra_over_text), "%d%%", n);
+        overlay_set_value("zebraOver", zebra_over_text);
+    }
+    n = menu_get_value_from_script("Zebras", "Underexposure");
+    if (n >= 0)
+    {
+        if (n == 0)
+            snprintf(zebra_under_text, sizeof(zebra_under_text), "%s", "OFF");
+        else
+            snprintf(zebra_under_text, sizeof(zebra_under_text), "%d%%", n);
+        overlay_set_value("zebraUnder", zebra_under_text);
+    }
+    n = menu_get_value_from_script("Zebras", "Color Space");
+    if (n >= 0 && n <= 2) overlay_set_value("zebraColorSpace", zebra_colorspace_text[n]);
+    n = menu_get_value_from_script("Zebras", "When recording");
+    if (n == 0 || n == 1) overlay_set_value("zebraWhenRecording", n ? "Show" : "Hide");
+
+    n = menu_get_value_from_script("Overlay", "Focus Peak");
+    if (n == 0 || n == 1) overlay_set_value("focusPeak", n ? "ON" : "OFF");
+    n = menu_get_value_from_script("Focus Peak", "Threshold");
+    if (n >= 0 && n <= 50)
+    {
+        snprintf(focus_peak_thr_text, sizeof(focus_peak_thr_text), "%d.%d%%", n / 10, n % 10);
+        overlay_set_value("focusPeakThreshold", focus_peak_thr_text);
+    }
+    n = menu_get_value_from_script("Overlay", "Magic Zoom");
+    if (n == 0 || n == 1) overlay_set_value("magicZoom", n ? "ON" : "OFF");
+    n = menu_get_value_from_script("Overlay", "Ghost image");
+    if (n == 0 || n == 1) overlay_set_value("ghostImage", n ? "ON" : "OFF");
+    n = menu_get_value_from_script("Overlay", "Level Indicator");
+    if (n == 0 || n == 1) overlay_set_value("levelIndicator", n ? "ON" : "OFF");
+    n = menu_get_value_from_script("Overlay", "False color");
+    if (n == 0 || n == 1) overlay_set_value("falseColor", n ? "ON" : "OFF");
+    n = menu_get_value_from_script("Overlay", "Histogram");
+    if (n == 0 || n == 1) overlay_set_value("histogram", n ? "ON" : "OFF");
+    n = menu_get_value_from_script("Histogram", "Histogram type");
+    if (n >= 0 && n <= 3) overlay_set_value("histogramType", histogram_type_text[n]);
+    n = menu_get_value_from_script("Overlay", "Waveform");
+    if (n == 0 || n == 1) overlay_set_value("waveform", n ? "ON" : "OFF");
+    n = menu_get_value_from_script("Waveform", "Waveform Size");
+    if (n >= 0 && n <= 2) overlay_set_value("waveformSize", waveform_size_text[n]);
+    n = menu_get_value_from_script("Overlay", "Vectorscope");
+    if (n == 0 || n == 1) overlay_set_value("vectorscope", n ? "ON" : "OFF");
+    n = menu_get_value_from_script("Overlay", "Spotmeter");
+    if (n == 0 || n == 1) overlay_set_value("spotmeter", n ? "ON" : "OFF");
+}
+
 static int row_visible(int row_index)
 {
     const canon_row_t *row = &canon_rows[row_index];
@@ -440,9 +630,11 @@ static void apply_option(const canon_option_t *option)
         v.note_warning = 1;
         return;
     }
+    const char *previous_value = values[row->value_id];
     values[row->value_id] = option->label;
     int option_index = (int)(option - &canon_options[0]) - row->option_start;
     const char *apply_warning = NULL;
+    char overlay_warning[128];
     if (strcmp(row->id, "aspect") == 0)
     {
         if (real_raw_set("Aspect ratio", option_index) != 1)
@@ -460,6 +652,17 @@ static void apply_option(const canon_option_t *option)
                      strcmp(option->label, "Framing") == 0 ? 2 : 3;
         if (real_raw_set("Preview", actual) != 1)
             apply_warning = "Could not apply Preview mode to the camera.";
+    }
+    else
+    {
+        int overlay_result = overlay_choice_write(row->id, option->label, option_index);
+        if (overlay_result == 0)
+        {
+            values[row->value_id] = previous_value;
+            snprintf(overlay_warning, sizeof(overlay_warning),
+                     "Could not apply %s to the camera.", row->label);
+            apply_warning = overlay_warning;
+        }
     }
     if (strcmp(row->id, "resolution") == 0 || strcmp(row->id, "aspect") == 0)
         refresh_resolution_text();
@@ -823,6 +1026,7 @@ void canon_menu_build(lv_obj_t *screen)
         values[sid] = shutterbuf;
     }
     apply_real_open_gate_defaults();
+    sync_overlay_values_from_camera();
 
     const lv_font_t *f20 = &ml_font_sans_20;
     const lv_font_t *f18 = &ml_font_sans_18;
@@ -1085,6 +1289,7 @@ int canon_menu_key(enum menu_renderer_key key)
             const canon_row_t *row = &canon_rows[v.focus];
             if (row->kind == CANON_KIND_TOGGLE)
             {
+                int was_on = strcmp(values[row->value_id], "ON") == 0;
                 values[row->value_id] = strcmp(values[row->value_id], "ON") == 0 ? "OFF" : "ON";
                 v.note[0] = 0;
                 v.note_warning = 0;
@@ -1094,6 +1299,17 @@ int canon_menu_key(enum menu_renderer_key key)
                     if (menu_set_value_from_script("Movie", "RAW video", on ? 1 : 0) != 1)
                     {
                         snprintf(v.note, sizeof(v.note), "%s", "Could not change RAW video on the camera.");
+                        v.note_warning = 1;
+                    }
+                }
+                else
+                {
+                    int overlay_result = overlay_toggle_write(row->id, !was_on);
+                    if (overlay_result == 0)
+                    {
+                        values[row->value_id] = was_on ? "ON" : "OFF";
+                        snprintf(v.note, sizeof(v.note), "%s%s%s",
+                                 "Could not apply ", row->label, " to the camera.");
                         v.note_warning = 1;
                     }
                 }

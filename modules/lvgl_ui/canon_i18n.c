@@ -244,6 +244,7 @@ static const struct { const char *en; const char *ja; } ja_table[] = {
     { "SET / BACK to return", "SET / BACK で戻る" },
     { "Sampling rate", "サンプリングレート" },
     { "Save per-clip metadata in an .LOG file.", "クリップごとのメタデータを .LOG ファイルに保存します。" },
+    { "Screen", "画面" },
     { "Screen only - never recorded", "画面表示のみ - 録画されません" },
     { "Second exposure of the HDR pair.", "HDR ペアの 2 番目の露出。" },
     { "Sensor Mode", "センサーモード" },

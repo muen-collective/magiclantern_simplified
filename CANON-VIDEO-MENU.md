@@ -3,19 +3,14 @@
 Branch: `video-os-canon-menu` (based on `video-os-ui` at `e112954af`).
 
 This branch draws the VIDEO MENU React design with LVGL so it can be tried on
-the 70D. It is a **presentation / interaction prototype**, not yet wired to
-the camera's real settings:
+the 70D. The camera build has **7 tabs**, including the restored Screen tab:
+Exposure, Look, Recording / Media Setup, Audio, Screen, Media & Playback and
+My Menu.
 
-- the camera build exposes **6 tabs** after removing the unusable Screen/overlay tab — the Recording tab now has a
-  simplified RAW page plus ADVANCED RAW, Screen has a CROPMARKS page (page1), White
-  Balance includes Auto, and My Menu has a Language row; the 3 card benchmark
-  actions appear once Benchmarks is ON;
-- values and choices are the React prototype's mock state, kept in RAM for
-  the module session;
-- toggling a row, moving the choice cursor, applying a choice and the
-  Benchmarks gate all work visually;
-- nothing here changes resolution, sensor mode, exposure or any other actual
-  ML setting. Use the stock ML menus for real camera tests.
+RAW capture, shutter fine-tuning and the Screen tab's **Overlays** and
+**Scopes** pages now write real ML settings. The remaining rows (exposure,
+look, audio, media and Movie Tools) still carry the React prototype's
+presentation state. Use the stock ML menus for those unwired settings.
 
 ## Simplified RAW + Screen Cropmarks (latest iteration)
 
@@ -29,10 +24,10 @@ Recording tab is unchanged: AUX, MLV Advanced, Movie Tools.
 
 **Screen** (monitor icon; previously titled Monitoring) has three pages.
 Page1 is **CROPMARKS**:4:3 cropmark,16:9 cropmark,2.39:1 cropmark each have
-`OFF / Red / Yellow / Green / Blue`; **3×3 grid** is an ON/OFF toggle. The
-selected colour names are tinted in the list and option picker. **Preview
-cropmarks** opens a full-screen, dark-backing layout preview of the rectangles,
-labels and3×3 grid; SET or BACK returns.
+`OFF / Red / Yellow / Green / Blue`. The selected colour names are tinted in
+the list and option picker. **Preview cropmarks** opens a full-screen,
+dark-backing layout preview of the rectangles and labels; SET or BACK returns.
+These cropmark rows remain visual-only.
 
 Page2 **OVERLAYS** puts each advanced row directly under its master, indented
 and visible only while the master toggle is ON: Zebras → Zebra overexposure,
@@ -50,18 +45,39 @@ monitor's own OSD remains the zero-camera-cost solution. Also, on70D set
 `RAW video → Preview → Real-time` (not Auto/Framing) for open gate3:2: Auto
 selects ML's slow Framing preview because `res_x*9 < res_y*16`.
 
-### Latest camera-build trim
+### Screen returned: working overlays and scopes
 
-The **Screen tab and its overlays were removed from the camera menu**: the
-Zebra/peaking/scope toggles were only updating our mock state, not real ML
-settings, and the cropmark preview depended on the menu being open. The React
-prototype keeps those screens for future monitor/HDMI work. The dormant screen
-rows remain in `canon_menu_data.c`, unreachable from the six-tab camera UI.
+The official **Magic Lantern 2025-06-20 70D.112 dev** build was tested on this
+camera with its stock menu; zebras, Focus Peak, histogram, waveform,
+vectorscope, level, Magic Zoom and the other Overlay entries drew correctly.
+That ruled out a 70D feature-callback problem. Our earlier Screen rows only
+changed RAM, which is why they did nothing.
 
-The remaining camera tabs are Exposure, Look, Recording / Media Setup, Audio,
-Media & Playback, and My Menu. My Menu no longer carries a Global Draw
-shortcut. Host test frames after38 (the old Screen/Guide checks) were removed;
-RAW/30p/WB/language checks still pass.
+Screen is back as the fifth tab. Its **Overlays** and **Scopes** rows now:
+
+- write the stock callback with `menu_set_value_from_script(...)` on every
+  toggle/choice change;
+- seed the displayed ON/OFF or value from `menu_get_value_from_script(...)`
+  when the Canon menu is built, so saved ML settings are what you see;
+- report an amber note and keep the old value if a write fails.
+
+The real menu paths are `Overlay` (Global Draw, Zebras, Focus Peak, Magic
+Zoom, Ghost image, Level Indicator, False color, Histogram, Waveform,
+Vectorscope, Spotmeter), `Zebras` / `Focus Peak` / `Histogram` / `Waveform`
+for their children. The mappings account for the camera's actual enums rather
+than assuming the prototype order:
+
+- Global Draw UI list is `ON, all modes / LiveView / QuickReview / OFF`; ML's
+  integer enum is `OFF=0 / LiveView=1 / QuickReview=2 / all modes=3`.
+- Zebra overexposure uses the real 70–100 integers (including ML's default
+  99%); underexposure is 0 (OFF) or 5–20%.
+- Focus Peak's Threshold is stored in tenths of a percent: ML values
+  5/10/20/30/50 display as 0.5/1.0/2.0/3.0/5.0%.
+- Histogram type and Waveform size use the stock choice indices. Other real
+  toggle values (`Magic Zoom`, `Ghost image`, `Level Indicator`, `False
+  color`, `Spotmeter`, `Vectorscope`) are all driven by the same switch path.
+
+The cropmark page is still a menu-local preview, not a live overlay.
 
 **Half-shutter fix (mlv_lite.mo):** `raw_rec_should_preview()` previously made
 `Preview=Real-time` return to ML Framing preview whenever a long half-shutter
@@ -144,17 +160,17 @@ make -C modules/lvgl_ui -j$(nproc)      # build/lvgl_ui.mo
 make -C modules/lvgl_ui/host_test && modules/lvgl_ui/host_test/build/host_test out
 ```
 
-The host test now drives the redesigned Canon screen: frames20–27 cover RAW
+The host test drives the Canon screen: frames20–27 cover RAW
 VIDEO, the24p/25p/30p picker, selected30p, ADVANCED RAW, AUX, MLV Advanced and
 scrolling Movie Tools; frames28–34 cover the retained Media benchmark and
-White Balance Auto flows;35–38 cover Japanese/fallback. Frames39–43 cover the
-CROPMARKS page, colour options, Red/Yellow/Green selection, full-screen cropmark
-preview and return. Frames44–49 cover the grouped Overlays/Scopes pages and
-verify Zebras/Zebra thresholds, Focus peaking/Peaking threshold, Histogram/type
-and Waveform/size appear directly beneath each parent while it is ON. It passes
-(`PASS`) with `l8 unhandled 0, unused draws 0`;
-the LVGL heap peak is about79.8 kB on the64-bit host. The70D build uses a96 kB
-LVGL pool. The70D ARM build completes.
+White Balance Auto flows;35–38 cover Japanese/fallback;39–42 cover Shutter
+fine-tuning. Frames43–54 are the restored Screen tab: Scopes, Overlays and
+Cropmarks, Global Draw enum round-trip, Zebras plus its thresholds/colour/record
+choice, Focus Peak plus threshold, Magic Zoom/Ghost/Level, Histogram/type and
+Waveform/size expansion and Vectorscope/Spotmeter toggles. The host stub
+asserts that those rows reached the real menu paths with the right integer
+values. It passes (`PASS`) with `l8 unhandled 0, unused draws 0`; the LVGL heap
+peak is about79.8 kB on the64-bit host. The70D build uses a96 kB LVGL pool.
 
 ## Functional wiring + transparent cropmark overlay (latest iteration)
 
@@ -178,12 +194,29 @@ The RAW video choices are no longer all mock:
 
 **Transparent cropmark preview:** Entering Preview cropmarks now hides the
 menu chrome and sets the LVGL root background to palette index0 (transparent)
-while drawing only the cropmark rectangles/labels,3×3 grid and footer. It uses
+while drawing only the cropmark rectangles/labels and footer. It uses
 the existing LVGL BMP-overlay/transparent path, **not**
 `raw_rec_update_preview()`. The host test confirms the frame uses transparent
 index0; on-camera persistence while shooting still needs verification. This is
 a transparent preview mode inside the open ML menu, not yet a background
 overlay after the menu closes.
+
+### Vectorscope: transparent orange reference
+
+`src/vectorscope.c` now draws a transparent, DaVinci-Resolve-style reference
+instead of the old opaque white-filled disc. Untouched frame pixels are left
+alone; only sampled pixels and 1px orange line art are written:
+
+- outer ring, 12 degree ticks, centre axes and the 663/1024 skin-tone (I) line;
+- six corner-bracket targets with bitmap labels R, M, B, C, G, Y at the stock
+  70D target positions;
+- sample density remains palette black-to-white, with the existing out-of-gamut
+  red ring still visible.
+
+The React LiveView scope uses the same idea (transparent box, orange circle /
+axes / bracket targets / labels) so design and camera match. This is built;
+the exact line weight and legibility on the 70D LCD still need an on-camera
+look.
 
 ## Japanese localization framework
 
@@ -212,8 +245,9 @@ Host test frames35–38 cover My Menu → Language → 日本語 and the English
 
 ## Known limits
 
-Mock settings only, no real callbacks; no touch hit-testing for the Canon rows
-yet (only the existing close-X touch remains); rows/options
+Exposure, Look, Audio, Media, Movie Tools and cropmark rows remain mock; no
+touch hit-testing for the Canon rows yet (only the existing close-X touch
+remains); rows/options
 that exceed their width ellipsize.  Closed-choice and action rows use the
 right-chevron glyph (FontAwesome angle-right, already in the ML symbol font).
 Toggle rows use a hand-rolled shadcn-style switch: a filled 44×26 rounded
