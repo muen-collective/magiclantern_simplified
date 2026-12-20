@@ -12,6 +12,7 @@ enum
     CANON_KIND_CHOICE = 1,
     CANON_KIND_ACTION = 2,
     CANON_KIND_INFO = 3,
+    CANON_KIND_STEPPER = 4,
 };
 
 typedef struct
@@ -49,7 +50,7 @@ typedef struct
 
 #define CANON_TAB_COUNT 6
 #define CANON_PAGE_COUNT 15
-#define CANON_ROW_COUNT 89
+#define CANON_ROW_COUNT 87
 #define CANON_OPTION_COUNT 225
 #define CANON_VALUE_COUNT 81
 

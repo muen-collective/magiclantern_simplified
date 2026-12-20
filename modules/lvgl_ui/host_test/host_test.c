@@ -1233,6 +1233,22 @@ int main(int argc, char **argv)
 
     /* Screen/overlay tab was removed from the camera build; the React study keeps it. */
 
+    // Shutter fine-tuning: D-pad Left/Right adjusts the numeric value, it is
+    // no longer a toggle. Values are mock units (-500...+500);0 displays OFF.
+    renderer->open();
+    set_view(m_movie, NULL, 0);
+    renderer->key(MENU_RENDERER_KEY_LEFT);         // Look tab
+    for (int i = 0; i < 3; i++) renderer->key(MENU_RENDERER_KEY_DOWN); // Shutter fine-tuning
+    frame(dir, "39_canon_shutter_finetune_off", 0, 0);
+    renderer->key(MENU_RENDERER_KEY_RIGHT);        // 0 -> +1
+    frame(dir, "40_canon_shutter_finetune_plus1", 0, 0);
+    renderer->key(MENU_RENDERER_KEY_RIGHT);        // +1 -> +2
+    frame(dir, "41_canon_shutter_finetune_plus2", 0, 0);
+    renderer->key(MENU_RENDERER_KEY_LEFT);         // +2 -> +1
+    renderer->key(MENU_RENDERER_KEY_LEFT);          // +1 -> 0 (OFF)
+    frame(dir, "42_canon_shutter_finetune_back_off", 0, 0);
+    renderer->close();
+
     // close() appends one stats line per menu session
     char log_path[512];
     snprintf(log_path, sizeof(log_path), "%s/LVGL_UI.LOG", dir);

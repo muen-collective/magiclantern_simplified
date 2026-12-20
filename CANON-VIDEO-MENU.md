@@ -77,6 +77,19 @@ ML's `hdr.c`, not Dual ISO. Dual ISO is the separate `dual_iso` module
 (`Dual ISO`, `Recovery ISO`), which alternates ISO by sensor scanline and is a
 stills/CR2 processing workflow.
 
+### Later camera trims: Shutter fine-tuning stepper, remove proxy/dolly
+
+- **Look → Shutter fine-tuning** is a numeric stepper, not a toggle. Left/Right
+  changes the value in ±1 unit steps over −500…+500;0 displays OFF. Each press
+  calls `menu_set_value_from_script("Image Fine-tuning", "Shutter fine-tuning",
+  value)` so the real ML shutter-timing trim moves. The help text tells the
+  shooter to trim until the shutter reads180°. This is timer fine-tuning, not
+  an angle readout: check the shutter speed on the Canon HUD while adjusting.
+- **H.264 proxy** and **Digital dolly** were removed from Recording → AUX.
+  Proxy is mainly a dual-card workflow (70D has one SD slot); Digital Dolly's
+  joystick-window control is not part of the simple open-gate flow. AUX is now
+  Preview, Pre-record, Rec trigger.
+
 ## Files
 
 | File | Role |

@@ -93,6 +93,7 @@ static const char *const tab_icon[CANON_TAB_SLOTS] =
 
 static const char *values[CANON_VALUE_COUNT];
 static char resbuf[48];
+static char shutterbuf[24];
 
 struct canon_ui
 {
@@ -231,6 +232,15 @@ static int parse_int_prefix(const char *s)
     while (*s >= '0' && *s <= '9')
         n = n * 10 + (*s++ - '0');
     return n;
+}
+
+static int parse_signed_int(const char *s)
+{
+    while (*s == ' ') s++;
+    int sign = 1;
+    if (*s == '-') { sign = -1; s++; }
+    else if (*s == '+') s++;
+    return sign * parse_int_prefix(s);
 }
 
 static int parse_hundredths(const char *s)
@@ -518,7 +528,22 @@ static void fill_row(int slot, int row_index, int y, int focused)
     set_text_colour(v.row_label[slot], focused ? C_TEXT_ACTIVE : (child ? 0xb9b9b9 : C_TEXT));
 
     int on = row->kind == CANON_KIND_TOGGLE && strcmp(value, "ON") == 0;
-    set_text(v.row_value[slot], canon_i18n(value ? value : ""));
+    const char *shown_value = value ? value : "";
+    char shutter_display[32];
+    if (row->kind == CANON_KIND_STEPPER)
+    {
+        int n = parse_signed_int(value);
+        if (n == 0)
+        {
+            shown_value = "OFF";
+        }
+        else
+        {
+            snprintf(shutter_display, sizeof(shutter_display), "%s%d units", n > 0 ? "+" : "-", n < 0 ? -n : n);
+            shown_value = shutter_display;
+        }
+    }
+    set_text(v.row_value[slot], canon_i18n(shown_value));
     uint32_t value_colour = on ? C_GREEN : C_TEXT;
     if (is_aspect_guide(row) && !focused)
     {
@@ -795,6 +820,12 @@ void canon_menu_build(lv_obj_t *screen)
     v.page = 0;
     for (int i = 0; i < CANON_VALUE_COUNT; i++) values[i] = canon_value_initial[i];
     refresh_resolution_text();
+    int sid = find_value_id("shutterFineTune");
+    if (sid >= 0)
+    {
+        snprintf(shutterbuf, sizeof(shutterbuf), "%d", parse_signed_int(values[sid]));
+        values[sid] = shutterbuf;
+    }
     apply_real_open_gate_defaults();
 
     const lv_font_t *f20 = &ml_font_sans_20;
@@ -1014,6 +1045,26 @@ int canon_menu_key(enum menu_renderer_key key)
         case MENU_RENDERER_KEY_LEFT:
         case MENU_RENDERER_KEY_RIGHT:
         {
+            const canon_row_t *focused_row = &canon_rows[v.focus];
+            if (focused_row->kind == CANON_KIND_STEPPER)
+            {
+                int old_value = parse_signed_int(values[focused_row->value_id]);
+                int value = old_value + (key == MENU_RENDERER_KEY_RIGHT ? 1 : -1);
+                if (value < -500) value = -500;
+                if (value > 500) value = 500;
+                if (value != old_value &&
+                    menu_set_value_from_script("Image Fine-tuning", "Shutter fine-tuning", value) != 1)
+                {
+                    snprintf(v.note, sizeof(v.note), "%s", "Could not apply Shutter fine-tuning to the camera.");
+                    v.note_warning = 1;
+                    return 1;
+                }
+                snprintf(shutterbuf, sizeof(shutterbuf), "%d", value);
+                values[focused_row->value_id] = shutterbuf;
+                v.note[0] = 0;
+                v.note_warning = 0;
+                return 1;
+            }
             int tab_count = CANON_TAB_COUNT;
             int step = key == MENU_RENDERER_KEY_RIGHT ? 1 : -1;
             if (step > 0 && v.page + 1 < tab->page_count)
