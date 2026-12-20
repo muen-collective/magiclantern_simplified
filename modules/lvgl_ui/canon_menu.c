@@ -796,7 +796,12 @@ int canon_menu_key(enum menu_renderer_key key)
         }
 
         case MENU_RENDERER_KEY_BACK:
-            gui_stop_menu();
+            /* Hand the screen back to ML's own menu.  Selecting Expo makes
+             * canon_menu_is_active() false, so the stock LVGL/ML settings are
+             * drawn; the real RAW Video rows there carry ML's crop-factor
+             * readout (e.g. 1.60x).  The Movie top-level tab returns here. */
+            close_options();
+            select_menu_by_name("Expo", NULL);
             return 1;
 
         default:

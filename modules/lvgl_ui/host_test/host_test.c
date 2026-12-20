@@ -1157,6 +1157,11 @@ int main(int argc, char **argv)
     renderer->key(MENU_RENDERER_KEY_DOWN);          // Quick R/W benchmark
     renderer->key(MENU_RENDERER_KEY_SET);           // action note
     frame(dir, "28_canon_benchmark_action", 0, 0);
+    renderer->key(MENU_RENDERER_KEY_BACK);          // close choice -> benchmarks list
+    renderer->key(MENU_RENDERER_KEY_BACK);          // leave Canon -> stock ML (Expo)
+    frame(dir, "31_stock_ml_menu", 0, 0);
+    select_menu_by_name("Movie", NULL);             // Movie tab returns to Canon
+    frame(dir, "32_canon_returned", 1, 0);
     renderer->close();
 
 

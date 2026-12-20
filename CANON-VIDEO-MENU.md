@@ -40,7 +40,10 @@ actions were folded in during generation.
   action note. Locked prototype modes show an amber note and do not apply.
 - **Left / Right**: previous / next page. At the first/last page of a tab it
   wraps to the previous/next tab (so all 7 tabs are reachable without touch).
-- **Q / Back** closes an open choice; with no choice open it closes the menu.
+- **Q / Back** closes an open choice; with no choice open it hands the screen
+  back to the stock ML menu (Expo tab). Navigate to the Movie top-level tab
+  to come back to the Canon screen. The stock RAW video rows carry ML's real
+  crop-factor readout (e.g. `1.60x`) and actual camera settings.
 - Rows: 28px primary type (was 20), 48px tall, 7 visible at a time.  Nine-row
   pages (Movie Tools) scroll vertically to keep the focused row visible.
   Long benchmark labels fall to 22px so the full names fit; details are 18px.
