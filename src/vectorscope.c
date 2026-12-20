@@ -104,10 +104,10 @@ void vectorscope_addpixel(uint8_t y, int8_t u, int8_t v)
 /*
  * Transparent, DaVinci-Resolve-style reference: an orange graticule and six
  * solid color targets.  Untouched LiveView pixels stay visible inside and
- * outside the ring.  There is deliberately no skin-tone line: compare the
- * trace against the R/G/B/C/M/Y squares themselves to see which hue it hits.
- * Targets go down before the trace (so a hit stays visible); the orange
- * graticule goes down last.
+ * outside the ring.  A salmon/skin-tone line runs between the R and Y targets
+ * so you can see whether the skin trace follows that selection.  Targets go
+ * down before the trace (so a hit stays visible); the orange graticule and
+ * skin-tone guide go down last.
  */
 #define VECTORSCOPE_RING_RADIUS 126
 
@@ -238,6 +238,10 @@ static void vectorscope_draw_graticule(
     vectorscope_overlay_line(bvram, x_origin, y_origin,
         cx, cy - VECTORSCOPE_RING_RADIUS,
         cx, cy + VECTORSCOPE_RING_RADIUS, COLOR_ORANGE);
+
+    /* Warm skin-tone guide: midway in angle between the R and Y targets. */
+    vectorscope_overlay_line(bvram, x_origin, y_origin,
+        cx, cy, cx - 89, cy - 89, 0x11);
 }
 
 /* Render targets first, sampled pixels over them, then the orange graticule. */

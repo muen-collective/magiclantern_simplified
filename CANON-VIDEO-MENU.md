@@ -207,17 +207,19 @@ overlay after the menu closes.
 instead of the old opaque white-filled disc. Untouched frame pixels are left
 alone; only target squares, sampled pixels and 1px orange graticule are written:
 
-- outer ring, 12 degree ticks and centre axes — **no skin-tone line**;
+- outer ring, 12 degree ticks and centre axes;
 - six solid 13×13 color targets at the stock 70D positions: red, magenta,
   blue, cyan, green and yellow. The trace is drawn over the targets so a hit
   stays visible, then the orange graticule is drawn last;
+- a warm salmon skin-tone guide from the centre toward the gap between the
+  R and Y targets. It uses palette index `0x11` and is drawn under the trace;
 - sample density remains palette black-to-white, with the existing out-of-gamut
   red ring still visible.
 
 The accepted **CAMERA 1:1 / MlNativeHud** React view uses the same idea. Its
 `ML OVERLAY → VECTORSCOPE` preview toggle shows a transparent 256×256 scope
 at the native overlay position (32,64), with orange circle/axes, six filled
-color targets and no `VEC` label or skin-tone guide line. The older concept
+color targets and a salmon skin-tone guide between R and Y, with no `VEC` label. The older concept
 LiveView is left unchanged. The purpose is to compare the skin-tone trace
 against the target colors themselves. This is built; exact line weight and
 legibility on the 70D LCD still need an on-camera look.
