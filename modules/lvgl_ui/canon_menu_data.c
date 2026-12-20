@@ -290,7 +290,6 @@ const canon_row_t canon_rows[CANON_ROW_COUNT] = {
     { "waveform", "Waveform", "Overall brightness waveform (video monitoring).", 56, 0, 0, 0xffff, 0 },
     { "vectorscope", "Vectorscope", "Chroma and saturation scope.", 57, 0, 0, 0xffff, 0 },
     { "spotmeter", "Spotmeter", "Meter a small spot against middle grey.", 58, 0, 0, 0xffff, 0 },
-    { "cropmarks", "Cropmarks", "Framing guides for the chosen delivery ratio.", 59, 0, 0, 0xffff, 0 },
     { "zebraOver", "Overexposure", "Zebra overexposure threshold.", 60, 185, 5, 0xffff, 1 },
     { "zebraUnder", "Underexposure", "Zebra underexposure threshold.", 61, 190, 5, 0xffff, 1 },
     { "zebraColorSpace", "Zebra Color Space", "Luma stripes or channel-aware RGB stripes.", 62, 195, 3, 0xffff, 1 },
@@ -315,11 +314,11 @@ const canon_row_t canon_rows[CANON_ROW_COUNT] = {
     { "globalDraw", "Global Draw", "Master ML overlay switch. OFF hides all ML graphics.", 48, 181, 4, 0xffff, 1 },
     { "sdFrequency", "SD Frequency", "SD overclock. Restart the camera to apply.", 68, 212, 4, 0xffff, 1 },
     { "language", "Language", "Menu language. English and Japanese are loaded; more 70D stock languages can be added.", 74, 218, 2, 0xffff, 1 },
-    { "guide43", "4:3 guide", "Display a 4:3 framing rectangle. Pick Red, Yellow, Green or Blue, or turn it OFF. Never recorded.", 76, 220, 5, 0xffff, 1 },
-    { "guide169", "16:9 guide", "Display a 16:9 framing rectangle. Pick Red, Yellow, Green or Blue, or turn it OFF. Never recorded.", 77, 220, 5, 0xffff, 1 },
-    { "guide239", "2.39:1 guide", "Display a 2.39:1 cinema framing rectangle. Pick Red, Yellow, Green or Blue, or turn it OFF. Never recorded.", 78, 220, 5, 0xffff, 1 },
+    { "guide43", "4:3 cropmark", "Display a 4:3 cropmark. Pick Red, Yellow, Green or Blue, or turn it OFF. Never recorded.", 76, 220, 5, 0xffff, 1 },
+    { "guide169", "16:9 cropmark", "Display a 16:9 cropmark. Pick Red, Yellow, Green or Blue, or turn it OFF. Never recorded.", 77, 220, 5, 0xffff, 1 },
+    { "guide239", "2.39:1 cropmark", "Display a 2.39:1 cinema cropmark. Pick Red, Yellow, Green or Blue, or turn it OFF. Never recorded.", 78, 220, 5, 0xffff, 1 },
     { "grid3x3", "3×3 grid", "Rule-of-thirds grid across the full open-gate frame. Display-only; never recorded.", 79, 0, 0, 0xffff, 0 },
-    { "previewGuides", "Preview guides", "Open the full-screen guide preview. This is a display aid only; none of the guide lines are recorded.", 80, 0, 0, 0xffff, 2 },
+    { "previewGuides", "Preview cropmarks", "Open the full-screen cropmark preview. This is a display aid only; none of the cropmark lines are recorded.", 80, 0, 0, 0xffff, 2 },
 };
 
 const canon_page_t canon_pages[CANON_PAGE_COUNT] = {
@@ -333,12 +332,12 @@ const canon_page_t canon_pages[CANON_PAGE_COUNT] = {
     { "", 32, 6 },
     { "", 38, 9 },
     { "", 47, 3 },
-    { "", 86, 5 },
+    { "", 85, 5 },
     { "", 50, 6 },
-    { "", 56, 6 },
-    { "", 62, 7 },
-    { "", 69, 7 },
-    { "", 76, 10 },
+    { "", 56, 5 },
+    { "", 61, 7 },
+    { "", 68, 7 },
+    { "", 75, 10 },
 };
 
 const canon_tab_t canon_tabs[CANON_TAB_COUNT] = {

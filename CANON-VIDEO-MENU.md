@@ -6,8 +6,8 @@ This branch draws the VIDEO MENU React design with LVGL so it can be tried on
 the 70D. It is a **presentation / interaction prototype**, not yet wired to
 the camera's real settings:
 
-- all 7 tabs, 16 pages and 91 rows are present — the Recording tab now has a
-  simplified RAW page plus ADVANCED RAW, Screen has a GUIDES page, White
+- all 7 tabs, 16 pages and 90 rows are present — the Recording tab now has a
+  simplified RAW page plus ADVANCED RAW, Screen has a CROPMARKS page (page1), White
   Balance includes Auto, and My Menu has a Language row; the 3 card benchmark
   actions appear once Benchmarks is ON;
 - values and choices are the React prototype's mock state, kept in RAM for
@@ -17,7 +17,7 @@ the camera's real settings:
 - nothing here changes resolution, sensor mode, exposure or any other actual
   ML setting. Use the stock ML menus for real camera tests.
 
-## Simplified RAW + Screen guides (latest iteration)
+## Simplified RAW + Screen Cropmarks (latest iteration)
 
 **Recording → RAW VIDEO** is four rows: RAW video toggle; **Frame rate**
 24p/25p/30p; read-only **Frame = Open gate 3:2** with the dimensions
@@ -27,13 +27,13 @@ alignment. **ADVANCED RAW** (page2) keeps the old Sensor Mode, Resolution,
 Aspect ratio and Data format controls as mock overrides. The rest of the
 Recording tab is unchanged: AUX, MLV Advanced, Movie Tools.
 
-**Screen** (monitor icon; previously titled Monitoring) page1 is **GUIDES**:
-4:3 guide,16:9 guide,2.39:1 guide each have `OFF / Red / Yellow / Green / Blue`;
+**Screen** (monitor icon; previously titled Monitoring) page1 is **CROPMARKS**:
+4:3 cropmark,16:9 cropmark,2.39:1 cropmark each have `OFF / Red / Yellow / Green / Blue`;
 **3×3 grid** is an ON/OFF toggle. The selected colour names are tinted in the
-list and option picker. **Preview guides** opens a full-screen, dark-backing
+list and option picker. **Preview cropmarks** opens a full-screen, dark-backing
 layout preview of the rectangles, labels and3×3 grid; SET or BACK returns.
 
-The guide preview is a **static layout preview**, not a live image and not an
+The legacy generic `Cropmarks` toggle has been removed from Scopes; this page is now the single Cropmarks control. The cropmark preview is a **static layout preview**, not a live image and not an
 actual camera overlay yet. It proves the controls and colours. It intentionally
 does not touch the slow `raw_rec_update_preview` path. Real camera-side guides
 still need a separate cached overlay implementation/validation; the external
@@ -91,7 +91,7 @@ The host test now drives the redesigned Canon screen: frames20–27 cover RAW
 VIDEO, the24p/25p/30p picker, selected30p, ADVANCED RAW, AUX, MLV Advanced and
 scrolling Movie Tools; frames28–34 cover the retained Media benchmark and
 White Balance Auto flows;35–38 cover Japanese/fallback. Frames39–43 cover the
-GUIDES page, colour options, Red/Yellow/Green selection, full-screen guide
+CROPMARKS page, colour options, Red/Yellow/Green selection, full-screen cropmark
 preview and return. It passes (`PASS`) with `l8 unhandled 0, unused draws 0`;
 the LVGL heap peak is about79.8 kB on the64-bit host. The70D build uses a96 kB
 LVGL pool. The70D ARM build completes.

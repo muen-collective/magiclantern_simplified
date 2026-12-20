@@ -807,7 +807,7 @@ void canon_menu_build(lv_obj_t *screen)
     v.grid[2] = make_box(v.preview, 0xd8d8d8, 0, 160, 720, 1);
     v.grid[3] = make_box(v.preview, 0xd8d8d8, 0, 320, 720, 1);
     make_box(v.preview, C_TOPBAR, 0, 438, 720, 1);
-    make_label(v.preview, f18, 0xc8c8c8, "Framing guides", 16, 450, 145);
+    make_label(v.preview, f18, 0xc8c8c8, "Cropmarks preview", 16, 450, 145);
     make_label(v.preview, f18, 0xa3a3a3, "Screen only - never recorded", 170, 450, 300);
     make_label(v.preview, f18, 0xd2d2d2, "SET / BACK to return", 530, 450, 180);
     set_hidden(v.g43, 1);
