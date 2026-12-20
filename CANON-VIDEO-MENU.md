@@ -6,7 +6,7 @@ This branch draws the VIDEO MENU React design with LVGL so it can be tried on
 the 70D. It is a **presentation / interaction prototype**, not yet wired to
 the camera's real settings:
 
-- all 7 tabs, 16 pages and 90 rows are present — the Recording tab now has a
+- all 7 tabs, 15 pages and 90 rows are present — the Recording tab now has a
   simplified RAW page plus ADVANCED RAW, Screen has a CROPMARKS page (page1), White
   Balance includes Auto, and My Menu has a Language row; the 3 card benchmark
   actions appear once Benchmarks is ON;
@@ -27,11 +27,20 @@ alignment. **ADVANCED RAW** (page2) keeps the old Sensor Mode, Resolution,
 Aspect ratio and Data format controls as mock overrides. The rest of the
 Recording tab is unchanged: AUX, MLV Advanced, Movie Tools.
 
-**Screen** (monitor icon; previously titled Monitoring) page1 is **CROPMARKS**:
-4:3 cropmark,16:9 cropmark,2.39:1 cropmark each have `OFF / Red / Yellow / Green / Blue`;
-**3×3 grid** is an ON/OFF toggle. The selected colour names are tinted in the
-list and option picker. **Preview cropmarks** opens a full-screen, dark-backing
-layout preview of the rectangles, labels and3×3 grid; SET or BACK returns.
+**Screen** (monitor icon; previously titled Monitoring) has three pages.
+Page1 is **CROPMARKS**:4:3 cropmark,16:9 cropmark,2.39:1 cropmark each have
+`OFF / Red / Yellow / Green / Blue`; **3×3 grid** is an ON/OFF toggle. The
+selected colour names are tinted in the list and option picker. **Preview
+cropmarks** opens a full-screen, dark-backing layout preview of the rectangles,
+labels and3×3 grid; SET or BACK returns.
+
+Page2 **OVERLAYS** puts each advanced row directly under its master, indented
+and visible only while the master toggle is ON: Zebras → Zebra overexposure,
+Zebra underexposure, Zebra Color Space, When recording; Focus peaking →
+Peaking threshold. Magic Zoom, Ghost image and Level Indicator follow.
+Page3 **SCOPES** does the same: Histogram → Histogram type, Waveform → Waveform
+size, plus False color, Vectorscope and Spotmeter. The old separate Detail
+Tuning page is gone.
 
 The legacy generic `Cropmarks` toggle has been removed from Scopes; this page is now the single Cropmarks control. The cropmark preview is a **static layout preview**, not a live image and not an
 actual camera overlay yet. It proves the controls and colours. It intentionally
@@ -92,7 +101,10 @@ VIDEO, the24p/25p/30p picker, selected30p, ADVANCED RAW, AUX, MLV Advanced and
 scrolling Movie Tools; frames28–34 cover the retained Media benchmark and
 White Balance Auto flows;35–38 cover Japanese/fallback. Frames39–43 cover the
 CROPMARKS page, colour options, Red/Yellow/Green selection, full-screen cropmark
-preview and return. It passes (`PASS`) with `l8 unhandled 0, unused draws 0`;
+preview and return. Frames44–49 cover the grouped Overlays/Scopes pages and
+verify Zebras/Zebra thresholds, Focus peaking/Peaking threshold, Histogram/type
+and Waveform/size appear directly beneath each parent while it is ON. It passes
+(`PASS`) with `l8 unhandled 0, unused draws 0`;
 the LVGL heap peak is about79.8 kB on the64-bit host. The70D build uses a96 kB
 LVGL pool. The70D ARM build completes.
 

@@ -48,7 +48,7 @@ typedef struct
 } canon_tab_t;
 
 #define CANON_TAB_COUNT 7
-#define CANON_PAGE_COUNT 16
+#define CANON_PAGE_COUNT 15
 #define CANON_ROW_COUNT 90
 #define CANON_OPTION_COUNT 225
 #define CANON_VALUE_COUNT 81

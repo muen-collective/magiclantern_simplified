@@ -1236,10 +1236,24 @@ int main(int argc, char **argv)
     frame(dir, "42_canon_guides_preview", 1, 0);
     renderer->key(MENU_RENDERER_KEY_SET);          // close preview
     frame(dir, "43_canon_guides_page_after_preview", 0, 0);
-    renderer->key(MENU_RENDERER_KEY_RIGHT);         // Screen page2: Exposure aids
-    renderer->key(MENU_RENDERER_KEY_RIGHT);         // Screen page3: Scopes
-    renderer->key(MENU_RENDERER_KEY_RIGHT);         // Screen page4: Detail tuning
-    frame(dir, "44_canon_screen_detail_zebra", 0, 0);
+    renderer->key(MENU_RENDERER_KEY_RIGHT);         // Screen page2: OVERLAYS
+    frame(dir, "44_canon_overlays_default", 0, 0);
+    renderer->key(MENU_RENDERER_KEY_DOWN);          // Zebras
+    renderer->key(MENU_RENDERER_KEY_SET);           // toggle ON -> children appear below
+    frame(dir, "45_canon_zebras_expanded", 0, 0);
+    for (int i = 0; i < 5; i++) renderer->key(MENU_RENDERER_KEY_DOWN); // 4 zebra children -> Focus peaking
+    renderer->key(MENU_RENDERER_KEY_SET);           // Focus peaking ON -> threshold appears
+    frame(dir, "46_canon_peaking_expanded", 0, 0);
+    renderer->key(MENU_RENDERER_KEY_DOWN);          // Peaking threshold child row
+    frame(dir, "47_canon_peaking_threshold", 0, 0);
+    renderer->key(MENU_RENDERER_KEY_RIGHT);         // Screen page3: SCOPES
+    renderer->key(MENU_RENDERER_KEY_DOWN);          // Histogram
+    renderer->key(MENU_RENDERER_KEY_SET);           // Histogram ON -> Histogram type appears
+    frame(dir, "48_canon_histogram_expanded", 0, 0);
+    renderer->key(MENU_RENDERER_KEY_DOWN);          // Histogram type
+    renderer->key(MENU_RENDERER_KEY_DOWN);          // Waveform
+    renderer->key(MENU_RENDERER_KEY_SET);           // Waveform ON -> Waveform size appears
+    frame(dir, "49_canon_scopes_expanded", 0, 0);
     renderer->close();
 
     // close() appends one stats line per menu session
