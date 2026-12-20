@@ -48,6 +48,9 @@ LV_FONT_DECLARE(ml_font_sans_28)
 #define C_OPTION_ON   0x24272a
 #define C_TRACK_OFF   0x222426
 
+/* FontAwesome angle-right (LV_SYMBOL_RIGHT, U+F054), a plain right chevron. */
+#define CHEVRON_RIGHT "\xEF\x81\x94"
+
 #define CANON_TAB_SLOTS      7
 #define CANON_PAGE_SLOTS     4
 #define CANON_ROW_SLOTS      7
@@ -399,7 +402,7 @@ static void fill_row(int slot, int row_index, int y, int focused)
                     on ? (focused ? C_ORANGE_LIGHT : C_ORANGE_LIGHT) : C_TEXT);
 
     set_hidden(v.row_chevron[slot], row->kind == CANON_KIND_TOGGLE);
-    set_text(v.row_chevron[slot], row->kind == CANON_KIND_ACTION ? ">" : "v");
+    set_text(v.row_chevron[slot], CHEVRON_RIGHT);
     set_text_colour(v.row_chevron[slot], C_FAINT);
 
     set_hidden(v.row_track[slot], row->kind != CANON_KIND_TOGGLE);
@@ -605,7 +608,8 @@ void canon_menu_build(lv_obj_t *screen)
         v.row_line[i] = make_box(row, C_LINE, 0, ROW_H - 2, ROW_W, 1);
         v.row_label[i] = make_label(row, &ml_font_sans_28, C_TEXT, "", ROW_LABEL_X, 7, ROW_LABEL_W);
         v.row_value[i] = make_label(row, &ml_font_sans_28, C_TEXT, "", ROW_VALUE_X, 7, ROW_VALUE_W);
-        v.row_chevron[i] = make_label(row, f20, C_FAINT, "v", ROW_ICON_X, 13, 24);
+        v.row_chevron[i] = make_label(row, f20, C_FAINT, CHEVRON_RIGHT, ROW_ICON_X, 13, 24);
+        lv_obj_set_style_text_align(v.row_chevron[i], LV_TEXT_ALIGN_CENTER, LV_PART_MAIN);
         v.row_track[i] = make_box(row, C_TRACK_OFF, 664, 13, 42, 22);
         lv_obj_set_style_radius(v.row_track[i], 11, LV_PART_MAIN);
         lv_obj_set_style_border_width(v.row_track[i], 1, LV_PART_MAIN);

@@ -67,5 +67,6 @@ heap peak is about 77.6 kB on the 64-bit host. The 70D build uses a 96 kB
 LVGL pool. The 70D ARM build also completes.
 
 Known limits: mock settings only, no real callbacks; no touch hit-testing for
-the Canon rows yet (only the existing close-X touch remains); v chevrons are
-plain v/> glyphs; rows/options that exceed their width ellipsize.
+the Canon rows yet (only the existing close-X touch remains); rows/options
+that exceed their width ellipsize.  Closed-choice and action rows use the
+right-chevron glyph (FontAwesome angle-right, already in the ML symbol font).
