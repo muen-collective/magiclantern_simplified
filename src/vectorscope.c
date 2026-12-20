@@ -102,12 +102,11 @@ void vectorscope_addpixel(uint8_t y, int8_t u, int8_t v)
 }
 
 /*
- * Transparent, DaVinci-Resolve-style reference: an orange graticule and six
- * solid color targets.  Untouched LiveView pixels stay visible inside and
- * outside the ring.  A salmon/skin-tone line runs between the R and Y targets
- * so you can see whether the skin trace follows that selection.  Targets go
- * down before the trace (so a hit stays visible); the orange graticule and
- * skin-tone guide go down last.
+ * Transparent, DaVinci-Resolve-style reference: an orange graticule with
+ * crosshair, six larger color-coded R/M/B/C/G/Y target marks, and a salmon
+ * skin-tone guide between R and Y.  Untouched LiveView pixels stay visible
+ * inside and outside the ring.  Targets and skin guide go down before the
+ * trace (so a hit stays visible); the orange graticule goes down last.
  */
 #define VECTORSCOPE_RING_RADIUS 126
 
@@ -176,35 +175,80 @@ static void vectorscope_overlay_circle(
     }
 }
 
-static void vectorscope_overlay_square(
+static void vectorscope_overlay_glyph(
     uint8_t *bvram, uint32_t x_origin, uint32_t y_origin,
-    int cx, int cy, uint8_t colour)
+    int x, int y, const uint8_t glyph[7], uint8_t colour)
 {
-    const int half = 6; /* 13x13 px: readable color references on the 70D LCD */
-    for (int y = cy - half; y <= cy + half; y++)
-        for (int x = cx - half; x <= cx + half; x++)
-            vectorscope_overlay_pixel(bvram, x_origin, y_origin, x, y, colour);
+    /* 2x the old 5x7 bitmap font: a 10x14 px colored letter on the 70D. */
+    for (int row = 0; row < 7; row++)
+        for (int col = 0; col < 5; col++)
+            if (glyph[row] & (1 << (4 - col)))
+                for (int sy = 0; sy < 2; sy++)
+                    for (int sx = 0; sx < 2; sx++)
+                        vectorscope_overlay_pixel(bvram, x_origin, y_origin,
+                            x + col * 2 + sx, y + row * 2 + sy, colour);
+}
+
+static void vectorscope_overlay_target(
+    uint8_t *bvram, uint32_t x_origin, uint32_t y_origin,
+    int cx, int cy, const uint8_t glyph[7], uint8_t colour)
+{
+    const int half = 12;
+    const int arm = 5;
+
+    /* A larger target square, drawn in its own hue, with a colored letter. */
+    vectorscope_overlay_line(bvram, x_origin, y_origin,
+        cx - half, cy - half, cx - half + arm, cy - half, colour);
+    vectorscope_overlay_line(bvram, x_origin, y_origin,
+        cx - half, cy - half, cx - half, cy - half + arm, colour);
+    vectorscope_overlay_line(bvram, x_origin, y_origin,
+        cx + half, cy - half, cx + half - arm, cy - half, colour);
+    vectorscope_overlay_line(bvram, x_origin, y_origin,
+        cx + half, cy - half, cx + half, cy - half + arm, colour);
+    vectorscope_overlay_line(bvram, x_origin, y_origin,
+        cx - half, cy + half, cx - half + arm, cy + half, colour);
+    vectorscope_overlay_line(bvram, x_origin, y_origin,
+        cx - half, cy + half, cx - half, cy + half - arm, colour);
+    vectorscope_overlay_line(bvram, x_origin, y_origin,
+        cx + half, cy + half, cx + half - arm, cy + half, colour);
+    vectorscope_overlay_line(bvram, x_origin, y_origin,
+        cx + half, cy + half, cx + half, cy + half - arm, colour);
+
+    vectorscope_overlay_glyph(bvram, x_origin, y_origin,
+                              cx - 5, cy - 7, glyph, colour);
 }
 
 static void vectorscope_draw_targets(
     uint8_t *bvram, uint32_t x_origin, uint32_t y_origin)
 {
+    static const uint8_t glyph_r[7] = { 0x1e, 0x11, 0x11, 0x1e, 0x14, 0x12, 0x11 };
+    static const uint8_t glyph_m[7] = { 0x11, 0x1b, 0x15, 0x15, 0x11, 0x11, 0x11 };
+    static const uint8_t glyph_b[7] = { 0x1e, 0x11, 0x11, 0x1e, 0x11, 0x11, 0x1e };
+    static const uint8_t glyph_c[7] = { 0x0e, 0x11, 0x10, 0x10, 0x10, 0x11, 0x0e };
+    static const uint8_t glyph_g[7] = { 0x0e, 0x11, 0x10, 0x17, 0x11, 0x11, 0x0e };
+    static const uint8_t glyph_y[7] = { 0x11, 0x11, 0x0a, 0x04, 0x04, 0x04, 0x04 };
     /* Same palette indices the stock 70D scope used for its color blocks. */
-    static const struct { int8_t x, y; uint8_t colour; } targets[6] = {
-        { -19, -79, COLOR_RED },       /* red */
-        { -38,  65, COLOR_GREEN2 },    /* green */
-        {  55,  12, 9 },               /* blue */
-        {  18,  78, COLOR_CYAN },      /* cyan */
-        {  37, -66, COLOR_MAGENTA },   /* magenta */
-        { -56, -13, COLOR_YELLOW },    /* yellow */
+    static const struct {
+        int8_t x, y; uint8_t colour; const uint8_t *glyph;
+    } targets[6] = {
+        { -19, -79, COLOR_RED, glyph_r },       /* red */
+        { -38,  65, COLOR_GREEN2, glyph_g },    /* green */
+        {  55,  12, 9, glyph_b },               /* blue */
+        {  18,  78, COLOR_CYAN, glyph_c },      /* cyan */
+        {  37, -66, COLOR_MAGENTA, glyph_m },   /* magenta */
+        { -56, -13, COLOR_YELLOW, glyph_y },    /* yellow */
     };
     const int cx = vectorscope_width >> 1;
     const int cy = vectorscope_height >> 1;
 
+    /* Warm skin-tone guide, midway in angle between R and Y, under trace. */
+    vectorscope_overlay_line(bvram, x_origin, y_origin,
+        cx, cy, cx - 89, cy - 89, 0x11);
+
     for (int i = 0; i < 6; i++)
-        vectorscope_overlay_square(bvram, x_origin, y_origin,
+        vectorscope_overlay_target(bvram, x_origin, y_origin,
                                    cx + targets[i].x, cy + targets[i].y,
-                                   targets[i].colour);
+                                   targets[i].glyph, targets[i].colour);
 }
 
 static void vectorscope_draw_graticule(
@@ -239,9 +283,6 @@ static void vectorscope_draw_graticule(
         cx, cy - VECTORSCOPE_RING_RADIUS,
         cx, cy + VECTORSCOPE_RING_RADIUS, COLOR_ORANGE);
 
-    /* Warm skin-tone guide: midway in angle between the R and Y targets. */
-    vectorscope_overlay_line(bvram, x_origin, y_origin,
-        cx, cy, cx - 89, cy - 89, 0x11);
 }
 
 /* Render targets first, sampled pixels over them, then the orange graticule. */
