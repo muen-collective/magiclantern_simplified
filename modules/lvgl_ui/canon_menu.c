@@ -342,7 +342,9 @@ static void overlay_set_value(const char *id, const char *text)
 
 static int overlay_toggle_write(const char *id, int on)
 {
+    const char *menu = "Overlay";
     const char *entry = NULL;
+    int value = on ? 1 : 0;
 
     if (strcmp(id, "zebras") == 0) entry = "Zebras";
     else if (strcmp(id, "focusPeak") == 0) entry = "Focus Peak";
@@ -354,9 +356,22 @@ static int overlay_toggle_write(const char *id, int on)
     else if (strcmp(id, "waveform") == 0) entry = "Waveform";
     else if (strcmp(id, "vectorscope") == 0) entry = "Vectorscope";
     else if (strcmp(id, "spotmeter") == 0) entry = "Spotmeter";
+    else if (strcmp(id, "cropMarks") == 0) entry = "Cropmarks";
+    else if (strcmp(id, "cropPlay") == 0)
+    {
+        menu = "Cropmarks";
+        entry = "Show in PLAY mode";
+    }
+    else if (strcmp(id, "cropPhoto") == 0)
+    {
+        /* Stock choices are {"ON","OFF"}; value 0 shows cropmarks in photo. */
+        menu = "Cropmarks";
+        entry = "Show in photo mode";
+        value = on ? 0 : 1;
+    }
     else return -1;
 
-    return menu_set_value_from_script("Overlay", entry, on ? 1 : 0) == 1 ? 1 : 0;
+    return menu_set_value_from_script(menu, entry, value) == 1 ? 1 : 0;
 }
 
 /* Returns 1 when written, 0 when the row is ours but the write failed,
@@ -366,6 +381,13 @@ static int overlay_choice_write(const char *id, const char *label, int option_in
     const char *menu = "Overlay";
     const char *entry = NULL;
     int value = option_index;
+
+    if (strcmp(id, "cropBitmap") == 0)
+    {
+        /* Bitmap is a select/cycle entry. Set it by its displayed BMP name. */
+        return menu_set_str_value_from_script("Cropmarks", "Bitmap",
+                                              (char *)label, -1) == 1 ? 1 : 0;
+    }
 
     if (strcmp(id, "globalDraw") == 0)
     {
@@ -448,6 +470,8 @@ static void sync_overlay_values_from_camera(void)
     static const char *const histogram_type_text[] =
         { "YUV-based, Luma", "YUV-based, RGB", "RAW-based (RGB)", "RAW HistoBar (MAX)" };
     static const char *const waveform_size_text[] = { "Small", "Large", "FullScreen" };
+    static const char *const crop_bitmap_text[] =
+        { "CineSco2.bmp", "CrssMtr2.bmp", "Passport.bmp", "PhiPhoto.bmp", "PhiVideo.bmp" };
     int n;
 
     n = menu_get_value_from_script("Overlay", "Global Draw");
@@ -506,6 +530,15 @@ static void sync_overlay_values_from_camera(void)
     if (n == 0 || n == 1) overlay_set_value("vectorscope", n ? "ON" : "OFF");
     n = menu_get_value_from_script("Overlay", "Spotmeter");
     if (n == 0 || n == 1) overlay_set_value("spotmeter", n ? "ON" : "OFF");
+
+    n = menu_get_value_from_script("Overlay", "Cropmarks");
+    if (n == 0 || n == 1) overlay_set_value("cropMarks", n ? "ON" : "OFF");
+    n = menu_get_value_from_script("Cropmarks", "Bitmap");
+    if (n >= 0 && n < 5) overlay_set_value("cropBitmap", crop_bitmap_text[n]);
+    n = menu_get_value_from_script("Cropmarks", "Show in photo mode");
+    if (n == 0 || n == 1) overlay_set_value("cropPhoto", n == 0 ? "ON" : "OFF");
+    n = menu_get_value_from_script("Cropmarks", "Show in PLAY mode");
+    if (n == 0 || n == 1) overlay_set_value("cropPlay", n ? "ON" : "OFF");
 }
 
 static int row_visible(int row_index)

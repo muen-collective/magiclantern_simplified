@@ -221,11 +221,11 @@ const canon_option_t canon_options[CANON_OPTION_COUNT] = {
     { "SDR104", "", 0 },
     { "English", "", 0 },
     { "日本語", "", 0 },
-    { "OFF", "", 0 },
-    { "Red", "", 0 },
-    { "Yellow", "", 0 },
-    { "Green", "", 0 },
-    { "Blue", "", 0 },
+    { "CineSco2.bmp", "", 0 },
+    { "CrssMtr2.bmp", "", 0 },
+    { "Passport.bmp", "", 0 },
+    { "PhiPhoto.bmp", "", 0 },
+    { "PhiVideo.bmp", "", 0 },
 };
 
 const canon_row_t canon_rows[CANON_ROW_COUNT] = {
@@ -307,10 +307,10 @@ const canon_row_t canon_rows[CANON_ROW_COUNT] = {
     { "shutterFineTune", "Shutter fine-tuning", "Use Left/Right to trim shutter timing in ±1 steps (range -500...+500). 0 is OFF. Adjust until the shutter reads 180°.", 18, 0, 0, 0xffff, 4 },
     { "sdFrequency", "SD Frequency", "SD overclock. Restart the camera to apply.", 68, 212, 4, 0xffff, 1 },
     { "language", "Language", "Menu language. English and Japanese are loaded; more 70D stock languages can be added.", 74, 218, 2, 0xffff, 1 },
-    { "guide43", "4:3 cropmark", "Display a 4:3 cropmark. Pick Red, Yellow, Green or Blue, or turn it OFF. Never recorded.", 76, 220, 5, 0xffff, 1 },
-    { "guide169", "16:9 cropmark", "Display a 16:9 cropmark. Pick Red, Yellow, Green or Blue, or turn it OFF. Never recorded.", 77, 220, 5, 0xffff, 1 },
-    { "guide239", "2.39:1 cropmark", "Display a 2.39:1 cinema cropmark. Pick Red, Yellow, Green or Blue, or turn it OFF. Never recorded.", 78, 220, 5, 0xffff, 1 },
-    { "previewGuides", "Preview cropmarks", "Open the full-screen cropmark preview. This is a display aid only; none of the cropmark lines are recorded.", 80, 0, 0, 0xffff, 2 },
+    { "cropMarks", "Cropmarks", "Show a stock bitmap from ML/CROPMKS. Never recorded.", 76, 0, 0, 0xffff, 0 },
+    { "cropBitmap", "Bitmap", "Cropmark/grid BMP from ML/CROPMKS. The stock folder ships these five bitmaps.", 77, 220, 5, 76, 1 },
+    { "cropPhoto", "Show in photo mode", "Show cropmarks outside movie mode. ON displays them in still photo mode.", 78, 0, 0, 76, 0 },
+    { "cropPlay", "Show in PLAY mode", "Also show cropmarks while playing back images.", 79, 0, 0, 76, 0 },
 };
 
 const canon_page_t canon_pages[CANON_PAGE_COUNT] = {
@@ -419,8 +419,8 @@ const char *const canon_value_initial[CANON_VALUE_COUNT] = {
     "English",
     "Open gate 3:2",
     "OFF",
-    "Yellow",
-    "OFF",
+    "CineSco2.bmp",
     "ON",
+    "OFF",
     "",
 };

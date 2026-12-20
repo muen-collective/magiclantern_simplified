@@ -578,6 +578,8 @@ static int host_overlay_magic_zoom = 0, host_overlay_ghost = 0, host_overlay_lev
 static int host_overlay_false_color = 0, host_overlay_histogram = 0, host_overlay_histogram_type = 0;
 static int host_overlay_waveform = 0, host_overlay_waveform_size = 0;
 static int host_overlay_vectorscope = 0, host_overlay_spotmeter = 0;
+static int host_crop_enabled = 0, host_crop_photo = 0, host_crop_play = 0;
+static int host_crop_bitmap = 0;
 
 int menu_set_value_from_script(const char *menu, const char *entry, int value)
 {
@@ -603,8 +605,31 @@ int menu_set_value_from_script(const char *menu, const char *entry, int value)
     else if (strcmp(menu, "Focus Peak") == 0 && strcmp(entry, "Threshold") == 0) host_overlay_focus_threshold = value;
     else if (strcmp(menu, "Histogram") == 0 && strcmp(entry, "Histogram type") == 0) host_overlay_histogram_type = value;
     else if (strcmp(menu, "Waveform") == 0 && strcmp(entry, "Waveform Size") == 0) host_overlay_waveform_size = value;
+    else if (strcmp(menu, "Overlay") == 0 && strcmp(entry, "Cropmarks") == 0) host_crop_enabled = value;
+    else if (strcmp(menu, "Cropmarks") == 0 && strcmp(entry, "Show in photo mode") == 0) host_crop_photo = value;
+    else if (strcmp(menu, "Cropmarks") == 0 && strcmp(entry, "Show in PLAY mode") == 0) host_crop_play = value;
     printf("  real menu.set(%s -> %s) = %d\n", menu, entry, value);
     return 1;
+}
+
+int menu_set_str_value_from_script(const char *menu, const char *entry, char *value, int value_int)
+{
+    static const char *const files[5] = {
+        "CineSco2.bmp", "CrssMtr2.bmp", "Passport.bmp", "PhiPhoto.bmp", "PhiVideo.bmp"
+    };
+    if (strcmp(menu, "Cropmarks") == 0 && strcmp(entry, "Bitmap") == 0)
+    {
+        for (int i = 0; i < 5; i++)
+            if (strcmp(value, files[i]) == 0)
+            {
+                host_crop_bitmap = i;
+                printf("  real menu.set(Cropmarks -> Bitmap) = %s\n", value);
+                return 1;
+            }
+        return 0;
+    }
+    (void)value_int;
+    return 0;
 }
 
 int menu_get_value_from_script(const char *menu, const char *entry)
@@ -627,6 +652,10 @@ int menu_get_value_from_script(const char *menu, const char *entry)
     if (strcmp(menu, "Focus Peak") == 0 && strcmp(entry, "Threshold") == 0) return host_overlay_focus_threshold;
     if (strcmp(menu, "Histogram") == 0 && strcmp(entry, "Histogram type") == 0) return host_overlay_histogram_type;
     if (strcmp(menu, "Waveform") == 0 && strcmp(entry, "Waveform Size") == 0) return host_overlay_waveform_size;
+    if (strcmp(menu, "Overlay") == 0 && strcmp(entry, "Cropmarks") == 0) return host_crop_enabled;
+    if (strcmp(menu, "Cropmarks") == 0 && strcmp(entry, "Bitmap") == 0) return host_crop_bitmap;
+    if (strcmp(menu, "Cropmarks") == 0 && strcmp(entry, "Show in photo mode") == 0) return host_crop_photo;
+    if (strcmp(menu, "Cropmarks") == 0 && strcmp(entry, "Show in PLAY mode") == 0) return host_crop_play;
     return -1;
 }
 
@@ -1473,6 +1502,55 @@ int main(int argc, char **argv)
     if (host_overlay_spotmeter != 1)
     {
         printf("FAIL: Spotmeter toggle did not drive the real Overlay/Spotmeter value\n");
+        failures++;
+    }
+    renderer->close();
+
+    // Screen > Cropmarks: stock bitmap cropmarks in ML/CROPMKS.
+    renderer->open();
+    set_view(m_movie, NULL, 0);
+    for (int i = 0; i < 7; i++) renderer->key(MENU_RENDERER_KEY_LEFT); // Screen, last page
+    renderer->key(MENU_RENDERER_KEY_LEFT);         // Overlays
+    renderer->key(MENU_RENDERER_KEY_LEFT);         // Cropmarks
+    frame(dir, "55_canon_cropmarks_off", 0, 0);
+    if (host_crop_enabled != 0)
+    {
+        printf("FAIL: host cropmarks unexpectedly started enabled\n");
+        failures++;
+    }
+    renderer->key(MENU_RENDERER_KEY_SET);          // Cropmarks ON
+    frame(dir, "56_canon_cropmarks_on", 0, 0);
+    if (host_crop_enabled != 1)
+    {
+        printf("FAIL: Cropmarks toggle did not drive Overlay/Cropmarks\n");
+        failures++;
+    }
+    renderer->key(MENU_RENDERER_KEY_DOWN);         // Bitmap
+    renderer->key(MENU_RENDERER_KEY_SET);          // open sorted stock list
+    frame(dir, "57_canon_cropmark_bitmap_choices", 0, 0);
+    renderer->key(MENU_RENDERER_KEY_DOWN);         // CineSco2 -> CrssMtr2
+    renderer->key(MENU_RENDERER_KEY_SET);
+    frame(dir, "58_canon_cropmark_crossmeter", 0, 0);
+    if (host_crop_bitmap != 1)
+    {
+        printf("FAIL: cropmark Bitmap stored %d, expected CrssMtr2 index 1\n",
+               host_crop_bitmap);
+        failures++;
+    }
+    renderer->key(MENU_RENDERER_KEY_DOWN);         // Show in photo mode
+    renderer->key(MENU_RENDERER_KEY_SET);          // ON -> OFF (stock value 1)
+    if (host_crop_photo != 1)
+    {
+        printf("FAIL: Show in photo mode stored %d, expected stock OFF index 1\n",
+               host_crop_photo);
+        failures++;
+    }
+    renderer->key(MENU_RENDERER_KEY_DOWN);         // Show in PLAY mode
+    renderer->key(MENU_RENDERER_KEY_SET);          // OFF -> ON
+    frame(dir, "59_canon_cropmarks_stock_options", 0, 0);
+    if (host_crop_play != 1)
+    {
+        printf("FAIL: Show in PLAY mode did not drive Cropmarks/Show in PLAY mode\n");
         failures++;
     }
     renderer->close();

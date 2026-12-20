@@ -12,7 +12,7 @@ RAW capture, shutter fine-tuning and the Screen tab's **Overlays** and
 look, audio, media and Movie Tools) still carry the React prototype's
 presentation state. Use the stock ML menus for those unwired settings.
 
-## Simplified RAW + Screen Cropmarks (latest iteration)
+## Simplified RAW + Screen cropmarks
 
 **Recording → RAW VIDEO** is four rows: RAW video toggle; **Frame rate**
 24p/25p/30p; read-only **Frame = Open gate 3:2** with the dimensions
@@ -23,11 +23,10 @@ Aspect ratio and Data format controls as mock overrides. The rest of the
 Recording tab is unchanged: AUX, MLV Advanced, Movie Tools.
 
 **Screen** (monitor icon; previously titled Monitoring) has three pages.
-Page1 is **CROPMARKS**:4:3 cropmark,16:9 cropmark,2.39:1 cropmark each have
-`OFF / Red / Yellow / Green / Blue`. The selected colour names are tinted in
-the list and option picker. **Preview cropmarks** opens a full-screen,
-dark-backing layout preview of the rectangles and labels; SET or BACK returns.
-These cropmark rows remain visual-only.
+Page1 is **CROPMARKS** and mirrors stock ML: a **Cropmarks** master toggle,
+then **Bitmap** with the five stock BMPs (`CineSco2.bmp`, `CrssMtr2.bmp`,
+`Passport.bmp`, `PhiPhoto.bmp`, `PhiVideo.bmp`), **Show in photo mode** and
+**Show in PLAY mode**. The child rows appear only while Cropmarks is ON.
 
 Page2 **OVERLAYS** puts each advanced row directly under its master, indented
 and visible only while the master toggle is ON: Zebras → Zebra overexposure,
@@ -37,11 +36,9 @@ Page3 **SCOPES** does the same: Histogram → Histogram type, Waveform → Wavef
 size, plus False color, Vectorscope and Spotmeter. The old separate Detail
 Tuning page is gone.
 
-The legacy generic `Cropmarks` toggle has been removed from Scopes; this page is now the single Cropmarks control. The cropmark preview is a **static layout preview**, not a live image and not an
-actual camera overlay yet. It proves the controls and colours. It intentionally
-does not touch the slow `raw_rec_update_preview` path. Real camera-side guides
-still need a separate cached overlay implementation/validation; the external
-monitor's own OSD remains the zero-camera-cost solution. Also, on70D set
+The legacy synthetic 4:3 / 16:9 / 2.39:1 guide rows and menu-only preview were
+removed from the camera. Cropmarks now use ML's real bitmap overlay
+implementation. On70D set
 `RAW video → Preview → Real-time` (not Auto/Framing) for open gate3:2: Auto
 selects ML's slow Framing preview because `res_x*9 < res_y*16`.
 
@@ -61,10 +58,10 @@ Screen is back as the fifth tab. Its **Overlays** and **Scopes** rows now:
   when the Canon menu is built, so saved ML settings are what you see;
 - report an amber note and keep the old value if a write fails.
 
-The real menu paths are `Overlay` (Global Draw, Zebras, Focus Peak, Magic
-Zoom, Ghost image, Level Indicator, False color, Histogram, Waveform,
-Vectorscope, Spotmeter), `Zebras` / `Focus Peak` / `Histogram` / `Waveform`
-for their children. The mappings account for the camera's actual enums rather
+The real menu paths are `Overlay` (Global Draw, Cropmarks, Zebras, Focus Peak,
+Magic Zoom, Ghost image, Level Indicator, False color, Histogram, Waveform,
+Vectorscope, Spotmeter), `Zebras` / `Focus Peak` / `Histogram` / `Waveform` /
+`Cropmarks` for their children. The mappings account for the camera's actual enums rather
 than assuming the prototype order:
 
 - Global Draw UI list is `ON, all modes / LiveView / QuickReview / OFF`; ML's
@@ -77,7 +74,27 @@ than assuming the prototype order:
   toggle values (`Magic Zoom`, `Ghost image`, `Level Indicator`, `False
   color`, `Spotmeter`, `Vectorscope`) are all driven by the same switch path.
 
-The cropmark page is still a menu-local preview, not a live overlay.
+**Stock cropmarks are bitmap overlays, not procedural guides.** `cropmarks.c`
+scans `ML/CROPMKS/` for up to nine `.bmp` / `.BMP` files (`720×480` 8-bit
+Windows BMPs in the stock build), sorts their names, and draws the selected
+bitmap into the BMP mirror whenever `crop.enable=1`, Global Draw allows it,
+and **Overlay → Cropmarks** is on. The stock files on this card are
+`CineSco2.bmp`, `CrssMtr2.bmp`, `Passport.bmp`, `PhiPhoto.bmp` and
+`PhiVideo.bmp`. The old 4:3 / 16:9 / 2.39:1 rows never called this code, so
+they could not draw on LiveView. The new rows call:
+
+- `Overlay → Cropmarks` for the master (`crop.enable`, 0/1);
+- `Cropmarks → Bitmap` by its displayed BMP filename (cycles `crop.index`);
+- `Cropmarks → Show in photo mode` (stock choices ON/OFF; stored value 1 = OFF,
+  so the UI inverts this one);
+- `Cropmarks → Show in PLAY mode`.
+
+After restoring our pre-stock settings the card had no saved `crop.enable`, so
+the stock feature started off. Turning **Cropmarks** ON in the menu should now
+show the selected bitmap, and the selected filename plus the two display
+options persist in ML settings. A custom cropped `.bmp` can be dropped into
+`ML/CROPMKS/`; the camera loads at most nine and only files ending `.bmp` /
+`.BMP` (not leading dot/underscore).
 
 **Half-shutter fix (mlv_lite.mo):** `raw_rec_should_preview()` previously made
 `Preview=Real-time` return to ML Framing preview whenever a long half-shutter
@@ -164,15 +181,17 @@ The host test drives the Canon screen: frames20–27 cover RAW
 VIDEO, the24p/25p/30p picker, selected30p, ADVANCED RAW, AUX, MLV Advanced and
 scrolling Movie Tools; frames28–34 cover the retained Media benchmark and
 White Balance Auto flows;35–38 cover Japanese/fallback;39–42 cover Shutter
-fine-tuning. Frames43–54 are the restored Screen tab: Scopes, Overlays and
-Cropmarks, Global Draw enum round-trip, Zebras plus its thresholds/colour/record
-choice, Focus Peak plus threshold, Magic Zoom/Ghost/Level, Histogram/type and
-Waveform/size expansion and Vectorscope/Spotmeter toggles. The host stub
-asserts that those rows reached the real menu paths with the right integer
-values. It passes (`PASS`) with `l8 unhandled 0, unused draws 0`; the LVGL heap
-peak is about79.8 kB on the64-bit host. The70D build uses a96 kB LVGL pool.
+fine-tuning. Frames43–54 cover Screen Scopes/Overlays, Global Draw enum
+round-trip, Zebras plus its thresholds/colour/record choice, Focus Peak plus
+threshold, Magic Zoom/Ghost/Level, Histogram/type and Waveform/size expansion
+and Vectorscope/Spotmeter toggles. Frames55–59 cover stock Cropmarks ON, the
+five bitmap choices, the inverted `Show in photo mode` value and
+`Show in PLAY mode`. The host stub asserts that those rows reached the real
+menu paths with the right integer values or BMP name. It passes (`PASS`) with
+`l8 unhandled 0, unused draws 0`; the LVGL heap peak is about79.8 kB on the
+64-bit host. The70D build uses a96 kB LVGL pool.
 
-## Functional wiring + transparent cropmark overlay (latest iteration)
+## Functional RAW and overlay wiring
 
 The RAW video choices are no longer all mock:
 
@@ -191,15 +210,6 @@ The RAW video choices are no longer all mock:
   `raw.aspect.ratio = 12`, `raw.preview = 1`, `raw.output_format = 3`
   (alongside the existing enabled=1, fine=−88). This fixes the old 2.67:1
   wide live-view frame immediately at boot.
-
-**Transparent cropmark preview:** Entering Preview cropmarks now hides the
-menu chrome and sets the LVGL root background to palette index0 (transparent)
-while drawing only the cropmark rectangles/labels and footer. It uses
-the existing LVGL BMP-overlay/transparent path, **not**
-`raw_rec_update_preview()`. The host test confirms the frame uses transparent
-index0; on-camera persistence while shooting still needs verification. This is
-a transparent preview mode inside the open ML menu, not yet a background
-overlay after the menu closes.
 
 ### Vectorscope: transparent Premiere-style reference
 
@@ -247,13 +257,13 @@ unsupported language (if added to the picker later) falls back to English.
   each needs its own reviewed table and script-specific font subset. The
   framework itself is language-agnostic.
 
-The new RAW and guide labels have Japanese entries; `Open gate 3:2` stays in
+The new RAW labels have Japanese entries; `Open gate 3:2` stays in
 English in the Japanese UI so its width doesn't overlap the gray dimensions.
 Host test frames35–38 cover My Menu → Language → 日本語 and the English fallback.
 
 ## Known limits
 
-Exposure, Look, Audio, Media, Movie Tools and cropmark rows remain mock; no
+Exposure, Look, Audio, Media and Movie Tools rows remain mock; no
 touch hit-testing for the Canon rows yet (only the existing close-X touch
 remains); rows/options
 that exceed their width ellipsize.  Closed-choice and action rows use the
