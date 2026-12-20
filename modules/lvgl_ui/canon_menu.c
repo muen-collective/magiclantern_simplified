@@ -1,0 +1,750 @@
+/*
+ * Canon-style video-only menu, first LVGL camera preview.
+ *
+ * This is the VIDEO MENU prototype drawn with LVGL: icon tabs, numbered
+ * pages, two-column rows, an inline choice list, the outside-border green
+ * cursor and the bottom help bar.
+ *
+ * IMPORTANT: this pass is a presentation/interaction prototype.  Its
+ * values and callbacks are the React prototype's mock state; they do NOT
+ * yet read or write the camera's real ML settings.  The existing ML menu
+ * callbacks remain the route to real recording settings for now.
+ */
+#include <dryos.h>
+#include <menu.h>
+#include <stdio.h>
+#include <string.h>
+
+#include "lvgl.h"
+#include "lvgl_port.h"
+#include "lvgl_font.h"
+#include "canon_menu.h"
+#include "canon_menu_data.h"
+
+LV_FONT_DECLARE(ml_font_sans_14)
+LV_FONT_DECLARE(ml_font_sans_16)
+LV_FONT_DECLARE(ml_font_sans_20)
+LV_FONT_DECLARE(ml_font_sans_24)
+
+#define C_SCREEN      0x0c0d0e
+#define C_TOPBAR      0x121212
+#define C_PAGEBAR     0x101112
+#define C_ROW         0x0f1112
+#define C_ROW_ACTIVE  0x111416
+#define C_TEXT        0xe6e6e6
+#define C_TEXT_ACTIVE 0xf0f0f0
+#define C_DIM         0x8a8a8a
+#define C_FAINT       0x666666
+#define C_BORDER      0x333638
+#define C_LINE        0x292b2d
+#define C_ORANGE      0xe76d00
+#define C_ORANGE_LIGHT 0xff9d4f
+#define C_GREEN       0x01ad01
+#define C_PANEL       0x121416
+#define C_OPTION      0x131517
+#define C_OPTION_ON   0x24272a
+#define C_TRACK_OFF   0x222426
+
+#define CANON_TAB_SLOTS      7
+#define CANON_PAGE_SLOTS     4
+#define CANON_ROW_SLOTS      9
+#define CANON_OPTION_SLOTS   7
+
+#define ROW_X        0
+#define ROW_Y        84
+#define ROW_W        720
+#define ROW_H        37
+#define ROW_LABEL_X  32
+#define ROW_VALUE_X  282
+#define ROW_VALUE_W  377
+#define ROW_ICON_X   684
+
+static const char *const tab_icon[CANON_TAB_SLOTS] =
+{
+    "\xEF\x80\xBD",  /* FontAwesome video-camera */
+    "CP",
+    "\xEF\x80\x88",  /* film */
+    "\xEF\x80\xA8",  /* volume-up */
+    "\xEF\x89\xAC",  /* tv */
+    "\xEF\x9F\x82",  /* sd-card */
+    "\xEF\x80\x85",  /* star */
+};
+
+static const char *values[CANON_VALUE_COUNT];
+static char resbuf[48];
+
+struct canon_ui
+{
+    int built;
+    int tab;
+    int page;
+    int focus;                  /* canonical row index */
+    int open;                   /* canonical row index, -1 when closed */
+    int option_cursor;
+    int option_scroll;
+    char note[256];
+    int note_warning;
+
+    lv_obj_t *root;
+    lv_obj_t *tab_box[CANON_TAB_SLOTS];
+    lv_obj_t *tab_text[CANON_TAB_SLOTS];
+    lv_obj_t *page_text[CANON_PAGE_SLOTS];
+    lv_obj_t *page_line[CANON_PAGE_SLOTS];
+    lv_obj_t *title;
+    lv_obj_t *close_glyph;
+
+    lv_obj_t *row_box[CANON_ROW_SLOTS];
+    lv_obj_t *row_label[CANON_ROW_SLOTS];
+    lv_obj_t *row_value[CANON_ROW_SLOTS];
+    lv_obj_t *row_chevron[CANON_ROW_SLOTS];
+    lv_obj_t *row_line[CANON_ROW_SLOTS];
+    lv_obj_t *row_track[CANON_ROW_SLOTS];
+    lv_obj_t *row_knob[CANON_ROW_SLOTS];
+
+    lv_obj_t *panel;
+    lv_obj_t *option_box[CANON_OPTION_SLOTS];
+    lv_obj_t *option_label[CANON_OPTION_SLOTS];
+    lv_obj_t *option_detail[CANON_OPTION_SLOTS];
+    lv_obj_t *option_line[CANON_OPTION_SLOTS];
+    lv_obj_t *marker;
+
+    lv_obj_t *hint;
+    lv_obj_t *output;
+};
+
+static struct canon_ui v;
+
+static lv_color_t canon_colour(uint32_t rgb)
+{
+    return lv_color_hex(lvgl_port_colour_hex(rgb));
+}
+
+static void set_hidden(lv_obj_t *obj, int hidden)
+{
+    lv_obj_set_hidden(obj, hidden ? 1 : 0);
+}
+
+static void set_text(lv_obj_t *label, const char *text)
+{
+    const char *old = lv_label_get_text(label);
+    if (old == NULL || strcmp(old, text) != 0)
+        lv_label_set_text(label, text);
+}
+
+static void set_text_colour(lv_obj_t *obj, uint32_t rgb)
+{
+    lv_obj_set_style_text_color(obj, canon_colour(rgb), LV_PART_MAIN);
+}
+
+static void set_bg(lv_obj_t *obj, uint32_t rgb)
+{
+    lv_obj_set_style_bg_color(obj, canon_colour(rgb), LV_PART_MAIN);
+}
+
+static lv_obj_t *make_box(lv_obj_t *parent, uint32_t rgb, int x, int y, int w, int h)
+{
+    lv_obj_t *obj = lv_obj_create(parent);
+    lv_obj_remove_style_all(obj);
+    lv_obj_set_style_bg_opa(obj, LV_OPA_COVER, LV_PART_MAIN);
+    lv_obj_set_style_bg_color(obj, canon_colour(rgb), LV_PART_MAIN);
+    lv_obj_set_style_border_width(obj, 0, LV_PART_MAIN);
+    lv_obj_set_style_radius(obj, 0, LV_PART_MAIN);
+    lv_obj_set_pos(obj, x, y);
+    lv_obj_set_size(obj, w, h);
+    lv_obj_set_clickable(obj, false);
+    lv_obj_set_scrollable(obj, false);
+    return obj;
+}
+
+static lv_obj_t *make_label(lv_obj_t *parent, const lv_font_t *font, uint32_t rgb,
+                            const char *text, int x, int y, int w)
+{
+    lv_obj_t *label = lv_label_create(parent);
+    lv_obj_set_style_text_font(label, font, LV_PART_MAIN);
+    set_text_colour(label, rgb);
+    lv_label_set_long_mode(label, LV_LABEL_LONG_MODE_DOTS);
+    lv_label_set_text(label, text ? text : "");
+    lv_obj_set_pos(label, x, y);
+    if (w > 0) lv_obj_set_width(label, w);
+    lv_obj_set_style_max_height(label, lv_font_get_line_height(font) + 1, LV_PART_MAIN);
+    return label;
+}
+
+static int find_value_id(const char *id)
+{
+    for (int i = 0; i < CANON_ROW_COUNT; i++)
+        if (strcmp(canon_rows[i].id, id) == 0)
+            return canon_rows[i].value_id;
+    return -1;
+}
+
+static int parse_int_prefix(const char *s)
+{
+    while (*s == ' ') s++;
+    int n = 0;
+    while (*s >= '0' && *s <= '9')
+        n = n * 10 + (*s++ - '0');
+    return n;
+}
+
+static int parse_hundredths(const char *s)
+{
+    int whole = 0, frac = 0, nd = 0;
+    while (*s >= '0' && *s <= '9') whole = whole * 10 + (*s++ - '0');
+    if (*s == '.')
+    {
+        s++;
+        while (*s >= '0' && *s <= '9' && nd < 2)
+        {
+            frac = frac * 10 + (*s++ - '0');
+            nd++;
+        }
+        while (nd++ < 2) frac *= 10;
+    }
+    return whole * 100 + frac;
+}
+
+/* Resolution in the prototype is shown as width × height, while its
+ * pick-list is the ML width list.  Keep that derivation here. */
+static void refresh_resolution_text(void)
+{
+    int rid = find_value_id("resolution");
+    int aid = find_value_id("aspect");
+    if (rid < 0 || aid < 0) return;
+    int width = parse_int_prefix(values[rid]);
+    const char *ratio = values[aid];
+    const char *colon = NULL;
+    for (const char *p = ratio; *p; p++) if (*p == ':') { colon = p; break; }
+    int n = colon ? parse_hundredths(ratio) : 0;
+    int d = colon ? parse_hundredths(colon + 1) : 0;
+    int height = (n > 0) ? (width * d + n / 2) / n : 0;
+    if (width > 0 && height > 0)
+    {
+        snprintf(resbuf, sizeof(resbuf), "%d \xC3\x97 %d", width, height);
+        values[rid] = resbuf;
+    }
+}
+
+static int row_visible(int row_index)
+{
+    const canon_row_t *row = &canon_rows[row_index];
+    if (row->show_if == 0xffff) return 1;
+    return strcmp(values[row->show_if], "ON") == 0;
+}
+
+static int visible_row_count(const canon_page_t *page)
+{
+    int n = 0;
+    for (int i = 0; i < page->row_count; i++)
+        n += row_visible(page->row_start + i);
+    return n;
+}
+
+static int nth_visible_row(const canon_page_t *page, int nth)
+{
+    for (int i = 0; i < page->row_count; i++)
+    {
+        int ri = page->row_start + i;
+        if (!row_visible(ri)) continue;
+        if (nth-- == 0) return ri;
+    }
+    return page->row_start;
+}
+
+static int next_visible_row(const canon_page_t *page, int from, int delta)
+{
+    int idx[CANON_ROW_COUNT];
+    int n = 0;
+    for (int i = 0; i < page->row_count; i++)
+    {
+        int ri = page->row_start + i;
+        if (row_visible(ri)) idx[n++] = ri;
+    }
+    if (n == 0) return page->row_start;
+    int at = 0;
+    for (int i = 0; i < n; i++)
+        if (idx[i] == from) { at = i; break; }
+    at = (at + delta + n) % n;
+    return idx[at];
+}
+
+static int option_applied(const canon_row_t *row, const canon_option_t *option)
+{
+    if (strcmp(row->id, "resolution") == 0)
+        return parse_int_prefix(option->label) == parse_int_prefix(values[row->value_id]);
+    return strcmp(option->label, values[row->value_id]) == 0;
+}
+
+static void set_option_cursor(int cursor)
+{
+    const canon_row_t *row = &canon_rows[v.open];
+    int count = row->option_count;
+    if (count <= 0) return;
+    if (cursor < 0) cursor = 0;
+    if (cursor >= count) cursor = count - 1;
+    v.option_cursor = cursor;
+
+    int n = CANON_OPTION_SLOTS;
+    if (count < n) n = count;
+    if (cursor < v.option_scroll) v.option_scroll = cursor;
+    if (cursor >= v.option_scroll + n) v.option_scroll = cursor - n + 1;
+    if (v.option_scroll < 0) v.option_scroll = 0;
+    if (v.option_scroll > count - n) v.option_scroll = count - n;
+    if (v.option_scroll < 0) v.option_scroll = 0;
+}
+
+static void open_selected_row(void)
+{
+    const canon_row_t *row = &canon_rows[v.focus];
+    if (row->kind != CANON_KIND_CHOICE) return;
+    int applied = 0;
+    for (int i = 0; i < row->option_count; i++)
+        if (option_applied(row, &canon_options[row->option_start + i]))
+        {
+            applied = i;
+            break;
+        }
+    v.open = v.focus;
+    v.option_cursor = applied;
+    v.option_scroll = 0;
+    v.note[0] = 0;
+    v.note_warning = 0;
+    set_option_cursor(applied);
+}
+
+static void close_options(void)
+{
+    v.open = -1;
+    v.note[0] = 0;
+    v.note_warning = 0;
+}
+
+static void apply_option(const canon_option_t *option)
+{
+    const canon_row_t *row = &canon_rows[v.open];
+    if (option->locked)
+    {
+        snprintf(v.note, sizeof(v.note), "Not verified in this build - %s",
+                 option->detail[0] ? option->detail : "requires crop_new");
+        v.note_warning = 1;
+        return;
+    }
+    values[row->value_id] = option->label;
+    if (strcmp(row->id, "resolution") == 0 || strcmp(row->id, "aspect") == 0)
+        refresh_resolution_text();
+    close_options();
+    v.focus = (int)(row - canon_rows);
+}
+
+/* Fill one widget row slot.  */
+static void fill_row(int slot, int row_index, int y, int focused)
+{
+    const canon_row_t *row = &canon_rows[row_index];
+    const char *value = values[row->value_id];
+    lv_obj_t *box = v.row_box[slot];
+
+    set_hidden(box, 0);
+    lv_obj_set_pos(box, ROW_X, y);
+    set_bg(box, focused ? C_ROW_ACTIVE : C_ROW);
+    lv_obj_set_style_border_width(box, focused ? 2 : 0, LV_PART_MAIN);
+    lv_obj_set_style_border_color(box, canon_colour(C_ORANGE), LV_PART_MAIN);
+    set_hidden(v.row_line[slot], focused ? 1 : 0);
+
+    set_text(v.row_label[slot], row->label);
+    set_text_colour(v.row_label[slot], focused ? C_TEXT_ACTIVE : C_TEXT);
+
+    int on = row->kind == CANON_KIND_TOGGLE && strcmp(value, "ON") == 0;
+    set_text(v.row_value[slot], value ? value : "");
+    set_text_colour(v.row_value[slot],
+                    on ? (focused ? C_ORANGE_LIGHT : C_ORANGE_LIGHT) : C_TEXT);
+
+    set_hidden(v.row_chevron[slot], row->kind == CANON_KIND_TOGGLE);
+    set_text(v.row_chevron[slot], row->kind == CANON_KIND_ACTION ? ">" : "v");
+    set_text_colour(v.row_chevron[slot], C_FAINT);
+
+    set_hidden(v.row_track[slot], row->kind != CANON_KIND_TOGGLE);
+    set_hidden(v.row_knob[slot], row->kind != CANON_KIND_TOGGLE);
+    if (row->kind == CANON_KIND_TOGGLE)
+    {
+        set_bg(v.row_track[slot], on ? C_ORANGE : C_TRACK_OFF);
+        lv_obj_set_style_border_color(v.row_track[slot], canon_colour(on ? C_ORANGE : C_BORDER), LV_PART_MAIN);
+        lv_obj_set_pos(v.row_knob[slot], on ? 19 : 3, 3);
+        set_bg(v.row_knob[slot], on ? 0x151515 : 0xc0c0c0);
+    }
+}
+
+static void update_standard_page(void)
+{
+    const canon_tab_t *tab = &canon_tabs[v.tab];
+    const canon_page_t *page = &canon_pages[tab->page_start + v.page];
+
+    /* tabs */
+    for (int i = 0; i < CANON_TAB_SLOTS; i++)
+    {
+        int active = i == v.tab;
+        set_bg(v.tab_box[i], active ? C_ORANGE : C_TOPBAR);
+        set_text_colour(v.tab_text[i], active ? 0x111111 : 0xa6a6a6);
+    }
+
+    /* page numbers + title */
+    for (int i = 0; i < CANON_PAGE_SLOTS; i++)
+    {
+        int exists = i < tab->page_count;
+        set_hidden(v.page_text[i], !exists);
+        set_hidden(v.page_line[i], !exists || i != v.page);
+        if (exists) set_text_colour(v.page_text[i], i == v.page ? 0xffffff : 0xa4a4a4);
+    }
+    set_text(v.title, tab->title);
+
+    set_hidden(v.panel, 1);
+    set_hidden(v.marker, 1);
+    for (int i = 0; i < CANON_OPTION_SLOTS; i++)
+    {
+        set_hidden(v.option_box[i], 1);
+        set_hidden(v.option_label[i], 1);
+        set_hidden(v.option_detail[i], 1);
+        set_hidden(v.option_line[i], 1);
+    }
+
+    int visible_index = 0;
+    for (int i = 0; i < page->row_count; i++)
+    {
+        int ri = page->row_start + i;
+        if (!row_visible(ri)) continue;
+        if (visible_index >= CANON_ROW_SLOTS) break;
+        fill_row(visible_index, ri, ROW_Y + visible_index * ROW_H, ri == v.focus);
+        visible_index++;
+    }
+    for (int i = visible_index; i < CANON_ROW_SLOTS; i++)
+        set_hidden(v.row_box[i], 1);
+}
+
+static void update_open_choice(void)
+{
+    const canon_row_t *row = &canon_rows[v.open];
+    const canon_tab_t *tab = &canon_tabs[v.tab];
+    const canon_page_t *page = &canon_pages[tab->page_start + v.page];
+    const canon_option_t *options = &canon_options[row->option_start];
+
+    set_text(v.title, tab->title);
+
+    fill_row(0, v.open, ROW_Y, 1);
+    for (int i = 1; i < CANON_ROW_SLOTS; i++)
+        set_hidden(v.row_box[i], 1);
+
+    int count = row->option_count;
+    int shown = count < CANON_OPTION_SLOTS ? count : CANON_OPTION_SLOTS;
+    lv_obj_set_size(v.panel, 462, 4 + shown * 40);
+    lv_obj_set_style_border_width(v.panel, 2, LV_PART_MAIN);
+    lv_obj_set_style_border_color(v.panel, canon_colour(C_ORANGE), LV_PART_MAIN);
+    set_hidden(v.panel, 0);
+
+    for (int i = 0; i < CANON_OPTION_SLOTS; i++)
+    {
+        int visible = i < shown;
+        set_hidden(v.option_box[i], !visible);
+        set_hidden(v.option_label[i], !visible);
+        set_hidden(v.option_detail[i], 1);
+        set_hidden(v.option_line[i], !visible);
+        if (!visible) continue;
+
+        int oi = v.option_scroll + i;
+        if (oi >= count)
+        {
+            set_hidden(v.option_box[i], 1);
+            set_hidden(v.option_label[i], 1);
+            set_hidden(v.option_line[i], 1);
+            continue;
+        }
+        const canon_option_t *option = &options[oi];
+        int cursor = oi == v.option_cursor;
+        int oy = 123 + i * 40;
+        lv_obj_set_pos(v.option_box[i], 260, oy);
+        set_bg(v.option_box[i], cursor ? C_OPTION_ON : C_OPTION);
+        set_text(v.option_label[i], option->label);
+        lv_obj_set_pos(v.option_label[i], 24, 5);
+        set_text_colour(v.option_label[i], option->locked ? C_FAINT : (cursor ? 0xffffff : C_TEXT));
+
+        if (option->detail[0])
+        {
+            lv_obj_update_layout(v.option_label[i]);
+            int label_w = lv_obj_get_width(v.option_label[i]);
+            set_text(v.option_detail[i], option->detail);
+            set_text_colour(v.option_detail[i], option->locked ? C_FAINT : C_DIM);
+            int detail_x = 24 + label_w + 8;
+            int detail_w = 458 - detail_x - 8;
+            lv_obj_set_width(v.option_detail[i], detail_w > 20 ? detail_w : 20);
+            lv_obj_set_pos(v.option_detail[i], detail_x, 10);
+            set_hidden(v.option_detail[i], 0);
+        }
+        else
+        {
+            set_text(v.option_detail[i], "");
+            set_hidden(v.option_detail[i], 1);
+        }
+    }
+
+    set_hidden(v.marker, 1);
+    if (v.option_cursor >= v.option_scroll)
+    {
+        int slot = v.option_cursor - v.option_scroll;
+        lv_obj_set_pos(v.marker, 248, 123 + slot * 40 + 10);
+        set_hidden(v.marker, 0);
+    }
+
+    (void)page;
+}
+
+static void update_text_and_help(void)
+{
+    const canon_tab_t *tab = &canon_tabs[v.tab];
+    const canon_page_t *page = &canon_pages[tab->page_start + v.page];
+    const char *help = "";
+    if (v.note[0]) help = v.note;
+    else if (v.open >= 0) help = canon_rows[v.open].help;
+    else if (v.focus >= page->row_start && v.focus < page->row_start + page->row_count)
+        help = canon_rows[v.focus].help;
+    else help = tab->title;
+    set_text(v.hint, help);
+    set_text_colour(v.hint, v.note_warning ? C_ORANGE : 0xa3a3a3);
+
+    int rid = find_value_id("resolution");
+    int fid = find_value_id("fps");
+    if (rid >= 0 && fid >= 0)
+    {
+        char buf[80];
+        snprintf(buf, sizeof(buf), "%s \xC2\xB7 %s", values[rid], values[fid]);
+        set_text(v.output, buf);
+    }
+}
+
+void canon_menu_build(lv_obj_t *screen)
+{
+    if (v.built) return;
+    memset(&v, 0, sizeof(v));
+    v.open = -1;
+    v.tab = 2;  /* Recording / Media Setup */
+    v.page = 0;
+    for (int i = 0; i < CANON_VALUE_COUNT; i++) values[i] = canon_value_initial[i];
+    refresh_resolution_text();
+
+    const lv_font_t *f20 = &ml_font_sans_20;
+    const lv_font_t *f16 = &ml_font_sans_16;
+    const lv_font_t *f14 = &ml_font_sans_14;
+
+    v.root = make_box(screen, C_SCREEN, 0, 0, 720, 480);
+    make_box(v.root, C_TOPBAR, 0, 0, 720, 46);
+    make_box(v.root, C_PAGEBAR, 0, 46, 720, 37);
+    make_box(v.root, C_TOPBAR, 0, 83, 720, 1);
+
+    for (int i = 0; i < CANON_TAB_SLOTS; i++)
+    {
+        v.tab_box[i] = make_box(v.root, C_TOPBAR, 8 + i * 44, 4, 42, 36);
+        v.tab_text[i] = make_label(v.tab_box[i], f20, 0xa6a6a6, tab_icon[i], 0, 4, 42);
+        lv_obj_set_style_text_align(v.tab_text[i], LV_TEXT_ALIGN_CENTER, LV_PART_MAIN);
+    }
+
+    for (int i = 0; i < CANON_PAGE_SLOTS; i++)
+    {
+        char num[3] = { (char)('1' + i), 0, 0 };
+        v.page_text[i] = make_label(v.root, f20, 0xa4a4a4, num, 14 + i * 30, 51, 29);
+        lv_obj_set_style_text_align(v.page_text[i], LV_TEXT_ALIGN_CENTER, LV_PART_MAIN);
+        v.page_line[i] = make_box(v.root, C_ORANGE, 14 + i * 30, 80, 29, 3);
+    }
+
+    v.title = make_label(v.root, f20, 0xb6b6b6, "", 330, 51, 370);
+    lv_obj_set_style_text_align(v.title, LV_TEXT_ALIGN_RIGHT, LV_PART_MAIN);
+
+    v.close_glyph = make_label(v.root, &ml_font_sans_24, 0xd0d0d0, "\xC3\x97", 674, 9, 28);
+    lv_obj_set_style_text_align(v.close_glyph, LV_TEXT_ALIGN_CENTER, LV_PART_MAIN);
+
+    for (int i = 0; i < CANON_ROW_SLOTS; i++)
+    {
+        lv_obj_t *row = v.row_box[i] = make_box(v.root, C_ROW, 0, ROW_Y + i * ROW_H, ROW_W, ROW_H);
+        v.row_line[i] = make_box(row, C_LINE, 0, 35, ROW_W, 1);
+        v.row_label[i] = make_label(row, f20, C_TEXT, "", ROW_LABEL_X, 5, 250);
+        v.row_value[i] = make_label(row, f20, C_TEXT, "", ROW_VALUE_X, 5, ROW_VALUE_W);
+        v.row_chevron[i] = make_label(row, f16, C_FAINT, "v", ROW_ICON_X, 7, 20);
+        v.row_track[i] = make_box(row, C_TRACK_OFF, 668, 9, 34, 19);
+        lv_obj_set_style_radius(v.row_track[i], 9, LV_PART_MAIN);
+        lv_obj_set_style_border_width(v.row_track[i], 1, LV_PART_MAIN);
+        lv_obj_set_style_border_color(v.row_track[i], canon_colour(C_BORDER), LV_PART_MAIN);
+        v.row_knob[i] = make_box(v.row_track[i], 0xc0c0c0, 3, 3, 12, 12);
+        lv_obj_set_style_radius(v.row_knob[i], 6, LV_PART_MAIN);
+        set_hidden(v.row_track[i], 1);
+        set_hidden(v.row_knob[i], 1);
+    }
+
+    make_box(v.root, C_TOPBAR, 0, 438, 720, 1);
+    v.hint = make_label(v.root, f16, 0xa3a3a3, "", 19, 448, 530);
+    v.output = make_label(v.root, f16, 0xd2d2d2, "", 480, 450, 220);
+    lv_obj_set_style_text_align(v.output, LV_TEXT_ALIGN_RIGHT, LV_PART_MAIN);
+
+    v.panel = make_box(v.root, C_PANEL, 258, 121, 462, 124);
+    lv_obj_set_style_border_width(v.panel, 2, LV_PART_MAIN);
+    lv_obj_set_style_border_color(v.panel, canon_colour(C_ORANGE), LV_PART_MAIN);
+    for (int i = 0; i < CANON_OPTION_SLOTS; i++)
+    {
+        lv_obj_t *option = v.option_box[i] = make_box(v.root, C_OPTION, 260, 123 + i * 40, 458, 40);
+        v.option_line[i] = make_box(option, C_LINE, 0, 39, 458, 1);
+        v.option_label[i] = make_label(option, f20, C_TEXT, "", 24, 5, 0);
+        v.option_detail[i] = make_label(option, f14, C_DIM, "", 0, 10, 0);
+        set_hidden(option, 1);
+        set_hidden(v.option_label[i], 1);
+        set_hidden(v.option_detail[i], 1);
+    }
+    v.marker = make_box(v.root, C_GREEN, 248, 133, 4, 20);
+    lv_obj_set_style_radius(v.marker, 2, LV_PART_MAIN);
+    set_hidden(v.marker, 1);
+    set_hidden(v.panel, 1);
+
+    v.focus = canon_pages[canon_tabs[v.tab].page_start].row_start;
+    v.built = 1;
+    set_hidden(v.root, 1);
+}
+
+int canon_menu_is_active(const struct menu_view_state *state)
+{
+    if (state == NULL || state->selected_menu == NULL || state->submenu != NULL)
+        return 0;
+    if (state->edit_mode || state->help_active || state->page != NULL)
+        return 0;
+    return strcmp(state->selected_menu->name, "Movie") == 0;
+}
+
+void canon_menu_set_visible(int visible)
+{
+    if (!v.built) return;
+    set_hidden(v.root, !visible);
+}
+
+void canon_menu_close(void)
+{
+    v.open = -1;
+    v.note[0] = 0;
+    v.note_warning = 0;
+    /* Each camera-side menu open starts on Recording / Format, like the
+     * prototype's default.  Values are kept for the module lifetime. */
+    v.tab = 2;
+    v.page = 0;
+    v.focus = canon_pages[canon_tabs[2].page_start].row_start;
+}
+
+void canon_menu_redraw(const struct menu_view_state *state)
+{
+    (void)state;
+    if (!v.built) return;
+
+    /* Tabs are only the left bar; page bar text and title vary by page. */
+    for (int i = 0; i < CANON_PAGE_SLOTS; i++)
+    {
+        int exists = i < canon_tabs[v.tab].page_count;
+        set_hidden(v.page_text[i], !exists);
+        set_hidden(v.page_line[i], !exists || i != v.page);
+        if (exists) set_text_colour(v.page_text[i], i == v.page ? 0xffffff : 0xa4a4a4);
+    }
+
+    if (v.open >= 0) update_open_choice();
+    else update_standard_page();
+    update_text_and_help();
+}
+
+int canon_menu_key(enum menu_renderer_key key)
+{
+    if (!v.built) return 0;
+    if (key == MENU_RENDERER_KEY_NONE) return 0;
+
+    const canon_tab_t *tab = &canon_tabs[v.tab];
+    const canon_page_t *page = &canon_pages[tab->page_start + v.page];
+
+    if (v.open >= 0)
+    {
+        const canon_row_t *row = &canon_rows[v.open];
+        if (key == MENU_RENDERER_KEY_UP || key == MENU_RENDERER_KEY_LEFT)
+        {
+            set_option_cursor(v.option_cursor - 1);
+            v.note[0] = 0;
+            v.note_warning = 0;
+        }
+        else if (key == MENU_RENDERER_KEY_DOWN || key == MENU_RENDERER_KEY_RIGHT)
+        {
+            set_option_cursor(v.option_cursor + 1);
+            v.note[0] = 0;
+            v.note_warning = 0;
+        }
+        else if (key == MENU_RENDERER_KEY_SET)
+        {
+            apply_option(&canon_options[row->option_start + v.option_cursor]);
+        }
+        else if (key == MENU_RENDERER_KEY_BACK)
+        {
+            close_options();
+        }
+        return 1;
+    }
+
+    switch (key)
+    {
+        case MENU_RENDERER_KEY_UP:
+        case MENU_RENDERER_KEY_DOWN:
+            v.focus = next_visible_row(page, v.focus,
+                                       key == MENU_RENDERER_KEY_DOWN ? 1 : -1);
+            v.note[0] = 0;
+            v.note_warning = 0;
+            return 1;
+
+        case MENU_RENDERER_KEY_LEFT:
+        case MENU_RENDERER_KEY_RIGHT:
+        {
+            int tab_count = CANON_TAB_COUNT;
+            int step = key == MENU_RENDERER_KEY_RIGHT ? 1 : -1;
+            if (step > 0 && v.page + 1 < tab->page_count)
+            {
+                v.page++;
+            }
+            else if (step < 0 && v.page > 0)
+            {
+                v.page--;
+            }
+            else
+            {
+                v.tab = (v.tab + step + tab_count) % tab_count;
+                tab = &canon_tabs[v.tab];
+                v.page = step > 0 ? 0 : tab->page_count - 1;
+            }
+            page = &canon_pages[tab->page_start + v.page];
+            v.focus = nth_visible_row(page, 0);
+            v.note[0] = 0;
+            v.note_warning = 0;
+            return 1;
+        }
+
+        case MENU_RENDERER_KEY_SET:
+        {
+            const canon_row_t *row = &canon_rows[v.focus];
+            if (row->kind == CANON_KIND_TOGGLE)
+            {
+                values[row->value_id] = strcmp(values[row->value_id], "ON") == 0 ? "OFF" : "ON";
+                v.note[0] = 0;
+                v.note_warning = 0;
+            }
+            else if (row->kind == CANON_KIND_CHOICE)
+            {
+                open_selected_row();
+            }
+            else if (row->kind == CANON_KIND_ACTION)
+            {
+                snprintf(v.note, sizeof(v.note), "%s", "LVGL preview - action is not wired to the camera yet.");
+                v.note_warning = 1;
+            }
+            return 1;
+        }
+
+        case MENU_RENDERER_KEY_BACK:
+            gui_stop_menu();
+            return 1;
+
+        default:
+            return 1;
+    }
+}

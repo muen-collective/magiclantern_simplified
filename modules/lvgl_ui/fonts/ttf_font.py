@@ -29,6 +29,7 @@ SYMBOLS = [
     0x00B0,  # degree     SYM_DEGREE
     0x00B1,  # plus-minus SYM_PLUSMINUS
     0x00B5,  # micro      SYM_MICRO
+    0x00B7,  # middle dot, used by the Canon menu inline details/readout
     0x00D7,  # times      SYM_TIMES
     0x2022,  # bullet     SYM_BULLET
     0x2026,  # ellipsis   SYM_DOTS
@@ -40,7 +41,14 @@ SYMBOLS = [
     0xF04B,  # LV_SYMBOL_PLAY     SYM_PLAYICON
     0xF054,  # LV_SYMBOL_RIGHT    menu submenu arrow
     0xF071,  # LV_SYMBOL_WARNING  SYM_WARNING
+    0xF03D,  # FontAwesome video-camera: Exposure tab
+    0xF008,  # FontAwesome film: Recording tab
+    0xF028,  # FontAwesome volume-up: Audio tab
+    0xF26C,  # FontAwesome tv: Monitoring tab
+    0xF7C2,  # FontAwesome sd-card: Media tab
+    0xF005,  # FontAwesome star: My Menu tab
 ]
+SYMBOLS = sorted(set(SYMBOLS))
 ASCII = list(range(0x20, 0x7F))
 
 

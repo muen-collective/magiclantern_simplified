@@ -20,13 +20,15 @@ LVGL_OBJS = $(patsubst $(LVGL_DIR)/%.c,$(BUILD_DIR)/lvgl/%.o,$(LVGL_SRCS))
 # it lacks, FontAwesome for icons.  The menu uses 20, ML's text 20 / 24 /
 # 28 (lvgl_font.c).  2 bits per pixel: half of LVGL's usual 4, still
 # anti-aliased.
-LVGL_UI_FONT_SIZES = 20 24 28
+LVGL_UI_FONT_SIZES = 14 16 20 24 28
 LVGL_UI_FONT_BPP = 2
 LVGL_UI_TTF_DIR = $(LVGL_DIR)/scripts/generators/built_in_font
 LVGL_UI_TTFS = fonts/RobotoCondensed-Medium.ttf $(LVGL_UI_TTF_DIR)/DejaVuSans.ttf $(LVGL_UI_TTF_DIR)/FontAwesome5-Solid+Brands+Regular.woff
 LVGL_UI_FONT_OBJS = $(patsubst %,$(BUILD_DIR)/ml_font_sans_%.o,$(LVGL_UI_FONT_SIZES))
 
 LVGL_UI_OBJS = $(BUILD_DIR)/lvgl_menu.o \
+               $(BUILD_DIR)/canon_menu.o \
+               $(BUILD_DIR)/canon_menu_data.o \
                $(BUILD_DIR)/lvgl_port.o \
                $(BUILD_DIR)/lvgl_font.o \
                $(BUILD_DIR)/lvgl_trim.o \

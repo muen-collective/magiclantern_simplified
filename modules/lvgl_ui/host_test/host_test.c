@@ -546,6 +546,25 @@ static void set_view(struct fake_menu *selected, struct fake_menu *submenu,
     view.edit_mode = edit_mode;
 }
 
+// The real menu.c uses this when the renderer opens and lands on the
+// Movie top-level menu for the Canon-style screen.
+void select_menu_by_name(char *name, const char *entry_name)
+{
+    (void)entry_name;
+    for (int i = 0; i < n_menus; i++)
+    {
+        int selected = (strcmp(menus[i].menu.name, name) == 0);
+        menus[i].menu.selected = selected;
+        if (selected)
+        {
+            view.selected_menu = &menus[i].menu;
+            view.submenu = NULL;
+            view.submenu_level = 0;
+            view.edit_mode = 0;
+        }
+    }
+}
+
 // ---- checks and output ----
 
 static int failures = 0;
@@ -1092,6 +1111,40 @@ int main(int argc, char **argv)
     renderer->open();
     set_view(m_overlay, NULL, 0);
     frame(dir, "17_reopened", 1, 0);
+    renderer->close();
+
+    // ---- Canon-style video menu (LVGL preview) ----
+    // open() lands on the Movie top-level menu, which activates the Canon
+    // screen.  Drive it with the same normalised key callback as camera.
+    renderer->open();
+    set_view(m_movie, NULL, 0);
+    frame(dir, "20_canon_record", 1, 0);
+    renderer->key(MENU_RENDERER_KEY_DOWN);         // Sensor Mode
+    frame(dir, "21_canon_sensor_focus", 0, 0);
+    renderer->key(MENU_RENDERER_KEY_SET);          // open choice
+    frame(dir, "22_canon_sensor_open", 0, 0);
+    renderer->key(MENU_RENDERER_KEY_DOWN);         // cursor 1:1 CROP (green bar + bg move)
+    frame(dir, "23_canon_sensor_cursor", 0, 0);
+    renderer->key(MENU_RENDERER_KEY_UP);
+    renderer->key(MENU_RENDERER_KEY_SET);          // apply FULL WIDTH, close dropdown
+    frame(dir, "24_canon_sensor_applied", 0, 0);
+    renderer->key(MENU_RENDERER_KEY_RIGHT);        // page 2: Aux
+    frame(dir, "25_canon_aux_page", 0, 0);
+    renderer->close();
+
+    // Fresh state: the Media page's Benchmark toggle reveals its actions.
+    renderer->open();
+    set_view(m_movie, NULL, 0);
+    for (int i = 0; i < 6; i++) renderer->key(MENU_RENDERER_KEY_LEFT); // Record -> Look -> Expo 3 -> Expo 2 -> Expo 1 -> My Menu -> Media
+    frame(dir, "26_canon_media", 0, 0);
+    renderer->key(MENU_RENDERER_KEY_DOWN);
+    renderer->key(MENU_RENDERER_KEY_DOWN);
+    renderer->key(MENU_RENDERER_KEY_DOWN);         // Benchmarks
+    renderer->key(MENU_RENDERER_KEY_SET);           // toggle ON
+    frame(dir, "27_canon_benchmark_on", 0, 0);
+    renderer->key(MENU_RENDERER_KEY_DOWN);          // Quick R/W benchmark
+    renderer->key(MENU_RENDERER_KEY_SET);           // action note
+    frame(dir, "28_canon_benchmark_action", 0, 0);
     renderer->close();
 
 

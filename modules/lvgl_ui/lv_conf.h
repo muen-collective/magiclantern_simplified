@@ -28,10 +28,14 @@
  * test needs more (bigger pointers, 37.6 kB peak).  A failed alloc
  * only logs (lvgl_port_assert()) and then crashes, so keep a margin;
  * the stats log shows the peak (heap peak / total). */
+/* The Canon-style menu adds a full second widget set (tabs, pages, rows,
+ * picker, help).  The ordinary menu alone peaked at ~25 kB; this preview
+ * uses a larger pool for the EOS 70D test.  The host test's larger pointers
+ * need more still. */
 #if UINTPTR_MAX > 0xffffffffu
-#define LV_MEM_SIZE             (64 * 1024)
+#define LV_MEM_SIZE             (160 * 1024)
 #else
-#define LV_MEM_SIZE             (40 * 1024)
+#define LV_MEM_SIZE             (96 * 1024)
 #endif
 #define LV_MEM_POOL_INCLUDE     "lvgl_port.h"
 #define LV_MEM_POOL_ALLOC       lvgl_port_pool_alloc

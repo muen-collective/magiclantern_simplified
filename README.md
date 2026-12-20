@@ -1,6 +1,10 @@
 Magic Lantern
 =============
 
+> **Canon-style video menu LVGL preview:** branch `video-os-canon-menu` adds
+> the VIDEO MENU design as an LVGL screen for camera testing. It is a mock,
+> presentation-only pass — see [CANON-VIDEO-MENU.md](CANON-VIDEO-MENU.md).
+>
 > **Video OS settings redesign — `muen-collective` fork**
 >
 > This branch (`video-os-ui`) starts from anibarro's `lvgl_ui` renderer branch.

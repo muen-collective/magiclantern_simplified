@@ -24,6 +24,7 @@
 #include "lvgl_port.h"
 #include "lvgl_font.h"
 #include "lvgl_prof.h"
+#include "canon_menu.h"
 
 LV_FONT_DECLARE(ml_font_sans_24) // the menu font on low resolution LCDs
 LV_FONT_DECLARE(ml_font_sans_28)
@@ -503,6 +504,7 @@ static void build_ui(const lv_font_t *font)
     }
     lv_obj_set_hidden(ui.pick, true);
 
+    canon_menu_build(ui.screen);
     ui.built = 1;
 }
 
@@ -1116,6 +1118,9 @@ static int lvgl_ui_open(void)
     display_wanted = 1;
     next_frame_ms = 0;
     give_semaphore(lvgl_ui_sem);
+    // The Canon-style video menu is the home screen of this branch's ML
+    // menu.  This runs from menu_task before the first frame.
+    select_menu_by_name("Movie", NULL);
     return 0;
 }
 
@@ -1125,6 +1130,7 @@ static void lvgl_ui_close(void)
     display_wanted = 0;
     close_hittable = 0;
     next_frame_ms = 0;
+    canon_menu_close();
     lvgl_port_heap_usage(&stats.heap_peak, &stats.heap_total);
     stats.buf_addr = lvgl_port_draw_buf_addr();
     lvgl_port_display_stop();
@@ -1185,6 +1191,30 @@ static int lvgl_ui_redraw(int full_redraw)
         lvgl_port_invalidate_all();
         ui.highlight_y = -1; // nothing to slide from
     }
+
+    int canon = canon_menu_is_active(&state);
+    canon_menu_set_visible(canon);
+    if (canon)
+    {
+        // The Canon-style menu is the only UI on screen.
+        set_bg_if_changed(ui.screen, THEME_CLEAR);
+        set_hidden(ui.topbar, 1);
+        set_hidden(ui.body, 1);
+        set_hidden(ui.bottombar, 1);
+        set_hidden(ui.page, 1);
+        set_hidden(ui.pick, 1);
+        set_hidden(ui.lv_warning, 1);
+        lvgl_port_set_owned_area(0, 0, 720 - 1, 480 - 1);
+        canon_menu_redraw(&state);
+        next_frame_ms = lvgl_port_refresh(1);
+        stats_add(full_redraw ? STATS_FULL : STATS_UPDATE, t0);
+        PROF_FRAME_END(full_redraw ? STATS_FULL : STATS_UPDATE);
+        rc = 0;
+        goto out;
+    }
+    set_hidden(ui.topbar, 0);
+    set_hidden(ui.body, 0);
+    set_hidden(ui.bottombar, 0);
 
     update_mode(&state);
     if (state.page != NULL)
@@ -1251,6 +1281,15 @@ static int lvgl_ui_touch(int x, int y)
     return 1;
 }
 
+static int lvgl_ui_key(enum menu_renderer_key key)
+{
+    struct menu_view_state state = { 0 };
+    menu_get_view_state(&state);
+    if (!canon_menu_is_active(&state))
+        return 0;
+    return canon_menu_key(key);
+}
+
 static struct menu_renderer lvgl_renderer = {
     .name = "lvgl_ui",
     .open = lvgl_ui_open,
@@ -1259,6 +1298,7 @@ static struct menu_renderer lvgl_renderer = {
     .frame_delay = lvgl_ui_frame_delay,
     .animate = lvgl_ui_animate,
     .touch = lvgl_ui_touch,
+    .key = lvgl_ui_key,
 };
 
 static unsigned int lvgl_ui_init()

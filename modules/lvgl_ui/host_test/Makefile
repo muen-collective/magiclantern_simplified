@@ -21,13 +21,13 @@ WARN = -Wall -Wextra -Wno-unused-parameter
 LVGL_SRCS = $(shell find $(LVGL_DIR)/src -name '*.c')
 LVGL_OBJS = $(patsubst $(LVGL_DIR)/%.c,$(BUILD)/lvgl/%.o,$(LVGL_SRCS))
 # ML's fonts, made as in ../Makefile
-FONT_SIZES = 20 24 28
+FONT_SIZES = 14 16 20 24 28
 FONT_BPP = 2
 TTF_DIR = $(LVGL_DIR)/scripts/generators/built_in_font
 TTFS = ../fonts/RobotoCondensed-Medium.ttf $(TTF_DIR)/DejaVuSans.ttf        $(TTF_DIR)/FontAwesome5-Solid+Brands+Regular.woff
 FONT_OBJS = $(patsubst %,$(BUILD)/ml_font_sans_%.o,$(FONT_SIZES))
 
-OBJS = $(BUILD)/host_test.o $(BUILD)/lvgl_menu.o $(BUILD)/lvgl_port.o \
+OBJS = $(BUILD)/host_test.o $(BUILD)/lvgl_menu.o $(BUILD)/canon_menu.o $(BUILD)/canon_menu_data.o $(BUILD)/lvgl_port.o \
        $(BUILD)/lvgl_font.o $(BUILD)/lvgl_trim.o $(FONT_OBJS) $(LVGL_OBJS)
 
 # the same draw types cut as in ../Makefile, so the test sees if one is used

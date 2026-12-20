@@ -456,6 +456,20 @@ extern void gui_open_menu( void );
  * instead; use this for anything the renderer can't handle yet
  * (e.g. entries that request custom drawing).
  */
+// Normalised key actions offered to an alternative renderer.  Keeping these
+// platform-neutral lets one module handle the EOS M's touchscreen/Q events
+// and other cameras' button codes without guessing BGMT values.
+enum menu_renderer_key
+{
+    MENU_RENDERER_KEY_NONE = 0,
+    MENU_RENDERER_KEY_LEFT,
+    MENU_RENDERER_KEY_RIGHT,
+    MENU_RENDERER_KEY_UP,
+    MENU_RENDERER_KEY_DOWN,
+    MENU_RENDERER_KEY_SET,
+    MENU_RENDERER_KEY_BACK,
+};
+
 struct menu_renderer
 {
     const char *name;
@@ -480,6 +494,11 @@ struct menu_renderer
     // Optional coordinate touch.  Called for a one-finger press while this
     // renderer is drawing the menu.  Return 1 to consume the press.
     int  (*touch)(int x, int y);
+
+    // Optional.  Called for a normalised key press while the menu is open.
+    // Return non-zero when the renderer consumed it; menu.c then requests a
+    // redraw and does not apply the key to the classic menu selection.
+    int  (*key)(enum menu_renderer_key key);
 };
 
 // Only one renderer can be registered.  Returns 0 on success.

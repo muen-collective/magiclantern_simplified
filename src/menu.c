@@ -5493,6 +5493,50 @@ handle_ml_menu_keys(struct event * event)
         button_code = BGMT_Q;
 #endif
 
+    // Give an alternative renderer first refusal on ordinary navigation.
+    // The renderer only consumes keys when it is showing an interactive
+    // page of its own (the LVGL Video OS record page); otherwise it returns
+    // 0 and this function behaves exactly as before.
+    if (menu_renderer != NULL && menu_renderer->key != NULL)
+    {
+        enum menu_renderer_key renderer_key = MENU_RENDERER_KEY_NONE;
+        switch (button_code)
+        {
+            case BGMT_PRESS_LEFT:
+            case BGMT_WHEEL_LEFT:
+                renderer_key = MENU_RENDERER_KEY_LEFT;
+                break;
+            case BGMT_PRESS_RIGHT:
+            case BGMT_WHEEL_RIGHT:
+                renderer_key = MENU_RENDERER_KEY_RIGHT;
+                break;
+            case BGMT_PRESS_UP:
+            case BGMT_WHEEL_UP:
+                renderer_key = MENU_RENDERER_KEY_UP;
+                break;
+            case BGMT_PRESS_DOWN:
+            case BGMT_WHEEL_DOWN:
+                renderer_key = MENU_RENDERER_KEY_DOWN;
+                break;
+            case BGMT_PRESS_SET:
+                renderer_key = MENU_RENDERER_KEY_SET;
+                break;
+            case BGMT_Q:
+            case BGMT_PLAY:
+                renderer_key = MENU_RENDERER_KEY_BACK;
+                break;
+            default:
+                break;
+        }
+        if (renderer_key != MENU_RENDERER_KEY_NONE
+            && menu_renderer->key(renderer_key))
+        {
+            menu_redraw();
+            keyrepeat_ack(button_code);
+            return 0;
+        }
+    }
+
     int menu_needs_full_redraw = 0; // if true, do not allow quick redraws
     
     switch( button_code )

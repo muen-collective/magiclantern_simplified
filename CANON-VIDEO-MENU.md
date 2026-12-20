@@ -1,0 +1,64 @@
+# Canon-style video menu — LVGL camera preview
+
+Branch: `video-os-canon-menu` (based on `video-os-ui` at `e112954af`).
+
+This branch draws the VIDEO MENU React design with LVGL so it can be tried on
+the 70D. It is a **presentation / interaction prototype**, not yet wired to
+the camera's real settings:
+
+- all 7 tabs, 14 pages and 83 rows are present (the 3 card benchmark actions
+  appear once Benchmarks is ON);
+- values and choices are the React prototype's mock state, kept in RAM for
+  the module session;
+- toggling a row, moving the choice cursor, applying a choice and the
+  Benchmarks gate all work visually;
+- nothing here changes resolution, sensor mode, exposure or any other actual
+  ML setting. Use the stock ML menus for real camera tests.
+
+## Files
+
+| File | Role |
+|---|---|
+| `modules/lvgl_ui/canon_menu.c` | page, row, picker and help-bar widgets; key state machine |
+| `modules/lvgl_ui/canon_menu_data.[ch]` | C table generated from the React prototype |
+| `modules/lvgl_ui/lvgl_menu.c` | activates the Canon screen when the menu is open on the `Movie` top-level menu; hides the old LVGL page |
+| `src/menu.c`, `src/menu.h` | optional renderer `key()` callback; menu.c offers arrows / SET / BACK before its own navigation |
+| `modules/lvgl_ui/fonts/ttf_font.py` | adds 14px + 16px cuts, middle dot, FontAwesome tab icons (video, film, volume, tv, SD, star) |
+
+`canon_menu_data.c/h` are generated from the VIDEO MENU React prototype
+(`video-ui/prototype`) — regenerate rather than hand-editing when the design
+changes. The prototype's `?experimental=1` mode and the hidden `benchmark*`
+actions were folded in during generation.
+
+## Interaction on the 70D
+
+- **Menu button** opens ML and lands on Recording / Format.
+- **Up / Down**: move the orange row focus; inside an open choice, move the
+  single D-pad cursor (option background + outside-border green bar move
+  together).
+- **SET**: open the choice, apply the cursor option, toggle a switch, run an
+  action note. Locked prototype modes show an amber note and do not apply.
+- **Left / Right**: previous / next page. At the first/last page of a tab it
+  wraps to the previous/next tab (so all 7 tabs are reachable without touch).
+- **Q / Back** closes an open choice; with no choice open it closes the menu.
+- Options per picker: 7 visible at once, scrolled to keep the cursor visible.
+
+## Build / verification
+
+```
+# in the Linux ARM toolchain container
+make -C platform/70D.112 -j$(nproc)     # autoexec.bin + 70D_112.sym + zip
+make -C modules/lvgl_ui -j$(nproc)      # build/lvgl_ui.mo
+make -C modules/lvgl_ui/host_test && modules/lvgl_ui/host_test/build/host_test out
+```
+
+The host test now adds frames 20–28 for the Canon screen: default Record page,
+Sensor Mode row focus/open, the D-pad cursor on the locked 1:1 choice, applied
+choice, AUX page, Media Benchmarks OFF -> ON and its action note. It passes
+with `l8 unhandled 0, unused draws 0`, and the LVGL heap peak is 77,600 /
+149,624 bytes on the 64-bit host. The 70D build uses a 96 kB LVGL pool.
+The 70D ARM build also completes.
+
+Known limits: mock settings only, no real callbacks; no touch hit-testing for
+the Canon rows yet (only the existing close-X touch remains); v chevrons are
+plain v/> glyphs; rows/options that exceed their width ellipsize.
