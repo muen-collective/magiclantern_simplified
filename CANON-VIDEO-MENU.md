@@ -77,6 +77,14 @@ ML's `hdr.c`, not Dual ISO. Dual ISO is the separate `dual_iso` module
 (`Dual ISO`, `Recovery ISO`), which alternates ISO by sensor scanline and is a
 stills/CR2 processing workflow.
 
+### Remove the wired-remote controls
+
+Removed from **Recording → Movie Tools**: **REC key**, **Require long press**
+and **Allowed actions** (the wired-remote half-shutter trigger). The My Menu
+shortcut for REC key was also removed. Movie Tools now has six rows: Movie
+Restart, REC/STBY notify, Force LiveView, Shutter Lock, Movie Logging and
+Time Indicator.
+
 ### Later camera trims: Shutter fine-tuning stepper, remove proxy/dolly
 
 - **Look → Shutter fine-tuning** is a numeric stepper, not a toggle. Left/Right

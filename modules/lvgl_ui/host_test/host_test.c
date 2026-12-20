@@ -1152,10 +1152,10 @@ int main(int argc, char **argv)
     frame(dir, "24_canon_aux_page", 0, 0);
     renderer->key(MENU_RENDERER_KEY_RIGHT);          // page 3: MLV ADVANCED
     frame(dir, "25_canon_mlv_advanced", 0, 0);
-    renderer->key(MENU_RENDERER_KEY_RIGHT);          // page 4: MOVIE TOOLS (9 rows)
+    renderer->key(MENU_RENDERER_KEY_RIGHT);          // page 4: MOVIE TOOLS (6 rows)
     frame(dir, "26_canon_movie_tools_top", 0, 0);
-    for (int i = 0; i < 7; i++) renderer->key(MENU_RENDERER_KEY_DOWN);
-    frame(dir, "27_canon_movie_tools_scrolled", 0, 0);
+    for (int i = 0; i < 5; i++) renderer->key(MENU_RENDERER_KEY_DOWN);
+    frame(dir, "27_canon_movie_tools_time_indicator", 0, 0);
     renderer->close();
 
     // Fresh state: the Media page's Benchmark toggle reveals its actions.
@@ -1205,7 +1205,7 @@ int main(int argc, char **argv)
     renderer->open();
     set_view(m_movie, NULL, 0);
     for (int i = 0; i < 5; i++) renderer->key(MENU_RENDERER_KEY_LEFT); // My Menu tab
-    for (int i = 0; i < 8; i++) renderer->key(MENU_RENDERER_KEY_DOWN); // Language row (9-row My Menu now)
+    for (int i = 0; i < 7; i++) renderer->key(MENU_RENDERER_KEY_DOWN); // Language row (8-row My Menu now)
     frame(dir, "35_canon_language_focus", 0, 0);
     renderer->key(MENU_RENDERER_KEY_SET);          // open language list (English current)
     for (int i = 0; i < 24; i++) renderer->key(MENU_RENDERER_KEY_DOWN); // 日本語 is last
