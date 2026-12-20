@@ -74,7 +74,6 @@ static const struct { const char *en; const char *ja; } ja_table[] = {
     { "Black level", "黒レベル" },
     { "Blend a previous frame over LiveView for framing.", "フレーミングのために LiveView 上で前のフレームをブレンドします。" },
     { "Blue", "青" },
-    { "Blue LED", "青色LED" },
     { "Brightness distribution of the image.", "画像の明るさの分布。" },
     { "Buffer R/W benchmark (5 min)", "バッファ R/W ベンチマーク (5 分)" },
     { "Buffer usage", "バッファの使用量" },
