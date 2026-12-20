@@ -480,8 +480,11 @@ static void sync_overlay_values_from_camera(void)
     static const char *const histogram_type_text[] =
         { "YUV-based, Luma", "YUV-based, RGB", "RAW-based (RGB)", "RAW HistoBar (MAX)" };
     static const char *const waveform_size_text[] = { "Small", "Large", "FullScreen" };
-    static const char *const crop_bitmap_text[] =
-        { "CineSco2.bmp", "CrssMtr2.bmp", "Passport.bmp", "PhiPhoto.bmp", "PhiVideo.bmp" };
+    static const char *const crop_bitmap_text[] = {
+        "Academy.bmp", "CineSco2.bmp", "Cinemascope.bmp", "CrssMtr2.bmp",
+        "Passport.bmp", "PhiPhoto.bmp", "PhiVideo.bmp", "Square.bmp",
+        "Widescreen.bmp"
+    };
     int n;
 
     n = menu_get_value_from_script("Overlay", "Global Draw");
@@ -544,7 +547,7 @@ static void sync_overlay_values_from_camera(void)
     n = menu_get_value_from_script("Overlay", "Cropmarks");
     if (n == 0 || n == 1) overlay_set_value("cropMarks", n ? "ON" : "OFF");
     n = menu_get_value_from_script("Cropmarks", "Bitmap");
-    if (n >= 0 && n < 5) overlay_set_value("cropBitmap", crop_bitmap_text[n]);
+    if (n >= 0 && n < 9) overlay_set_value("cropBitmap", crop_bitmap_text[n]);
     n = menu_get_value_from_script("Cropmarks", "Show in photo mode");
     if (n == 0 || n == 1) overlay_set_value("cropPhoto", n == 0 ? "ON" : "OFF");
     n = menu_get_value_from_script("Cropmarks", "Show in PLAY mode");

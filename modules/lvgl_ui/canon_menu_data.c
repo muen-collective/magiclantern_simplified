@@ -221,11 +221,15 @@ const canon_option_t canon_options[CANON_OPTION_COUNT] = {
     { "SDR104", "", 0 },
     { "English", "", 0 },
     { "日本語", "", 0 },
+    { "Academy.bmp", "", 0 },
     { "CineSco2.bmp", "", 0 },
+    { "Cinemascope.bmp", "", 0 },
     { "CrssMtr2.bmp", "", 0 },
     { "Passport.bmp", "", 0 },
     { "PhiPhoto.bmp", "", 0 },
     { "PhiVideo.bmp", "", 0 },
+    { "Square.bmp", "", 0 },
+    { "Widescreen.bmp", "", 0 },
 };
 
 const canon_row_t canon_rows[CANON_ROW_COUNT] = {
@@ -308,7 +312,7 @@ const canon_row_t canon_rows[CANON_ROW_COUNT] = {
     { "sdFrequency", "SD Frequency", "SD overclock. Restart the camera to apply.", 68, 212, 4, 0xffff, 1 },
     { "language", "Language", "Menu language. English and Japanese are loaded; more 70D stock languages can be added.", 74, 218, 2, 0xffff, 1 },
     { "cropMarks", "Cropmarks", "Show a stock bitmap from ML/CROPMKS. Never recorded.", 76, 0, 0, 0xffff, 0 },
-    { "cropBitmap", "Bitmap", "Cropmark/grid BMP from ML/CROPMKS. The stock folder ships these five bitmaps.", 77, 220, 5, 76, 1 },
+    { "cropBitmap", "Bitmap", "Cropmark/grid BMP from ML/CROPMKS. Includes stock files and our Academy, Cinemascope, Square and Widescreen guides.", 77, 220, 9, 76, 1 },
     { "cropPhoto", "Show in photo mode", "Show cropmarks outside movie mode. ON displays them in still photo mode.", 78, 0, 0, 76, 0 },
     { "cropPlay", "Show in PLAY mode", "Also show cropmarks while playing back images.", 79, 0, 0, 76, 0 },
 };
@@ -419,7 +423,7 @@ const char *const canon_value_initial[CANON_VALUE_COUNT] = {
     "English",
     "Open gate 3:2",
     "OFF",
-    "CineSco2.bmp",
+    "Academy.bmp",
     "ON",
     "OFF",
     "",

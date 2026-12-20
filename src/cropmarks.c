@@ -37,7 +37,7 @@ static int is_valid_cropmark_filename(char* filename)
     return 0;
 }
 
-#define MAX_CROP_NAME_LEN 15
+#define MAX_CROP_NAME_LEN 24
 #define MAX_CROPMARKS 9
 static int num_cropmarks = 0;
 static int cropmarks_initialized = 0;

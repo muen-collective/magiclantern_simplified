@@ -88,7 +88,7 @@ static const struct { const char *en; const char *ja; } ja_table[] = {
     { "Choose the sensor readout. FULL WIDTH is the tested 3×3 mode.", "センサーの読み取り値を選択します。 FULL WIDTH はテスト済みの 3×3 モードです。" },
     { "Chroma and saturation scope.", "彩度と彩度の範囲。" },
     { "Cloudy", "曇り" },
-    { "Cropmark/grid BMP from ML/CROPMKS. The stock folder ships these five bitmaps.", "ML/CROPMKS のクロップマーク／グリッド BMP。付属ファイルはこの5つです。" },
+    { "Cropmark/grid BMP from ML/CROPMKS. Includes stock files and our Academy, Cinemascope, Square and Widescreen guides.", "ML/CROPMKS のクロップマーク／グリッド BMP。付属ファイルと自作の Academy／Cinemascope／Square／Widescreen ガイドを含みます。" },
     { "Cropmarks", "クロップマーク" },
     { "Cropmarks preview", "クロップマークプレビュー" },
     { "Data format", "データ形式" },

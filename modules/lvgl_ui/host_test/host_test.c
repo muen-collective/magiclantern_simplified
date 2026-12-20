@@ -616,12 +616,14 @@ int menu_set_value_from_script(const char *menu, const char *entry, int value)
 
 int menu_set_str_value_from_script(const char *menu, const char *entry, char *value, int value_int)
 {
-    static const char *const files[5] = {
-        "CineSco2.bmp", "CrssMtr2.bmp", "Passport.bmp", "PhiPhoto.bmp", "PhiVideo.bmp"
+    static const char *const files[9] = {
+        "Academy.bmp", "CineSco2.bmp", "Cinemascope.bmp", "CrssMtr2.bmp",
+        "Passport.bmp", "PhiPhoto.bmp", "PhiVideo.bmp", "Square.bmp",
+        "Widescreen.bmp"
     };
     if (strcmp(menu, "Cropmarks") == 0 && strcmp(entry, "Bitmap") == 0)
     {
-        for (int i = 0; i < 5; i++)
+        for (int i = 0; i < 9; i++)
             if (strcmp(value, files[i]) == 0)
             {
                 host_crop_bitmap = i;
@@ -1531,12 +1533,13 @@ int main(int argc, char **argv)
     renderer->key(MENU_RENDERER_KEY_DOWN);         // Bitmap
     renderer->key(MENU_RENDERER_KEY_SET);          // open sorted stock list
     frame(dir, "57_canon_cropmark_bitmap_choices", 0, 0);
-    renderer->key(MENU_RENDERER_KEY_DOWN);         // CineSco2 -> CrssMtr2
+    renderer->key(MENU_RENDERER_KEY_DOWN);         // Academy -> CineSco2
+    renderer->key(MENU_RENDERER_KEY_DOWN);         // CineSco2 -> Cinemascope
     renderer->key(MENU_RENDERER_KEY_SET);
-    frame(dir, "58_canon_cropmark_crossmeter", 0, 0);
-    if (host_crop_bitmap != 1)
+    frame(dir, "58_canon_cropmark_cinemascope", 0, 0);
+    if (host_crop_bitmap != 2)
     {
-        printf("FAIL: cropmark Bitmap stored %d, expected CrssMtr2 index 1\n",
+        printf("FAIL: cropmark Bitmap stored %d, expected Cinemascope index 2\n",
                host_crop_bitmap);
         failures++;
     }
