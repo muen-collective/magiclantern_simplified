@@ -414,7 +414,7 @@ static void fill_row(int slot, int row_index, int y, int focused)
         lv_obj_set_style_bg_opa(v.row_track[slot], LV_OPA_TRANSP, LV_PART_MAIN);
         lv_obj_set_style_border_color(v.row_track[slot], canon_colour(on ? C_DIM : C_FAINT), LV_PART_MAIN);
         lv_obj_set_style_border_width(v.row_track[slot], 2, LV_PART_MAIN);
-        lv_obj_set_pos(v.row_knob[slot], on ? 23 : 3, 3);
+        lv_obj_set_pos(v.row_knob[slot], on ? 25 : 9, 8);
         set_bg(v.row_knob[slot], on ? C_GREEN : C_DIM);
     }
 }
@@ -618,8 +618,10 @@ void canon_menu_build(lv_obj_t *screen)
         lv_obj_set_style_radius(v.row_track[i], 12, LV_PART_MAIN);
         lv_obj_set_style_border_width(v.row_track[i], 2, LV_PART_MAIN);
         lv_obj_set_style_border_color(v.row_track[i], canon_colour(C_FAINT), LV_PART_MAIN);
-        v.row_knob[i] = make_box(v.row_track[i], C_DIM, 3, 3, 16, 16);
-        lv_obj_set_style_radius(v.row_knob[i], 8, LV_PART_MAIN);
+        /* Lucide's circle is r=2 inside a 20x12 pill; at our 2x scale it is
+         * an 8px dot in the 42x24 outline, not a 16px disc. */
+        v.row_knob[i] = make_box(v.row_track[i], C_DIM, 9, 8, 8, 8);
+        lv_obj_set_style_radius(v.row_knob[i], 4, LV_PART_MAIN);
         set_hidden(v.row_track[i], 1);
         set_hidden(v.row_knob[i], 1);
     }

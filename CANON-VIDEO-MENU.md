@@ -70,5 +70,6 @@ Known limits: mock settings only, no real callbacks; no touch hit-testing for
 the Canon rows yet (only the existing close-X touch remains); rows/options
 that exceed their width ellipsize.  Closed-choice and action rows use the
 right-chevron glyph (FontAwesome angle-right, already in the ML symbol font).
-Toggle rows use a Lucide-style toggle-left / toggle-right outline, with the
-filled dot left for OFF and right + green for ON; the ON value label is green.
+Toggle rows use a Lucide-style toggle-left / toggle-right outline (42×24,
+2px stroke), with the Lucide-proportioned 8px dot left for OFF and right +
+green for ON; the ON value label is green.
