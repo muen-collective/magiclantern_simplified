@@ -71,6 +71,12 @@ Canon LiveView through half-shutter/autofocus. This is a source change to
 `modules/raw_video/mlv_lite/mlv_lite.c`; rebuild `mlv_lite.mo` as well as
 `lvgl_ui.mo`. It requires on-camera confirmation.
 
+The Exposure → HDR VIDEO ISO choices are named **HDR ISO A/B**, shown only
+while HDR video is ON. They are the two alternating per-frame exposures of
+ML's `hdr.c`, not Dual ISO. Dual ISO is the separate `dual_iso` module
+(`Dual ISO`, `Recovery ISO`), which alternates ISO by sensor scanline and is a
+stills/CR2 processing workflow.
+
 ## Files
 
 | File | Role |
