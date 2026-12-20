@@ -24,6 +24,39 @@
 static int bottom_bar_dirty = 0;
 static int last_time_active = 0;
 
+static uint32_t gui_touch_word(void *obj, int index)
+{
+    uint32_t p = (uint32_t)obj;
+
+    /* Match spy_event's conservative pointer/value test. */
+    if (!p || (p & 0xF0000000))
+        return index == 0 ? p : 0;
+
+    return ((volatile uint32_t *)p)[index];
+}
+
+static uint32_t gui_touch_nested_word(uint32_t p, int index)
+{
+    /* W1 observed on EOS M is a low-RAM pointer.  Probe only aligned, valid
+     * looking RAM addresses; never dereference Canon's high/invalid values. */
+    if (p < 0x00900000 || p >= 0x00A00000 || (p & 3))
+        return 0;
+    return ((volatile uint32_t *)p)[index];
+}
+
+/* EOS M touch events carry their screen coordinates through Canon-private
+ * event data rather than ml_qemu's mouse interface.  Same conservative
+ * extraction as the slim GUI port. */
+int gui_touch_get_xy(struct event *event, int *x, int *y)
+{
+    uint32_t w1 = gui_touch_word(event->obj, 1);
+    uint32_t packed = gui_touch_nested_word(w1, 1);
+
+    *x = packed & 0xFFFF;
+    *y = (packed >> 16) & 0xFFFF;
+    return *x < 720 && *y < 480;
+}
+
 int is_canon_bottom_bar_dirty() { return bottom_bar_dirty; }
 int get_last_time_active() { return last_time_active; }
 

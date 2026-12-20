@@ -35,6 +35,10 @@ The value buttons call ML's existing `shutter_toggle`, `aperture_toggle`,
 `iso_toggle` and `kelvin_toggle` functions. Changes go to the real camera
 settings, not just the HUD.
 
+The blue LVGL settings menu also has a **40 × 40 close X at the top right**.
+Touch it to close the ML menu from any menu level (submenus included); Q still
+walks back one level. With the X present, six full-name tabs are shown at once.
+
 ## Scope and limits
 
 - Movie LiveView only. No photo-mode HUD and no HUD while the ML menu is open.

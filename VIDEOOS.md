@@ -28,6 +28,18 @@ Validated both in the host renderer and in qemu-eos v4.2.1 with the EOS M model.
 The blue active tab, blue editable value, and orange "only works in LiveView"
 message render correctly at 720 × 480.
 
+## Top-bar close button
+
+The LVGL menu now has a **40 × 40 px close button at the top right** at every
+menu level, including submenus. It is a dark rounded square with a large `×`
+(the 28 px Montserrat face) and a blue-neutral surrounding header. Tabs use
+664 px of the header, so six full-name tabs fit at the 22 px line height.
+
+Touching the button calls `gui_stop_menu()` and closes the ML menu; it does not
+walk back one level. Other single-finger touches keep ML's existing `Q`/back
+behaviour. The renderer gets this through the new optional
+`menu_renderer.touch(x, y)` callback; the classic menu is unchanged.
+
 ## LiveView HUD trial (native BMP overlay)
 
 The `lvgl_ui` branch only renders ML menus. A first native LiveView HUD is now

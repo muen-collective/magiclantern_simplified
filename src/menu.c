@@ -39,6 +39,7 @@
 #include "debug.h"
 #include "lvinfo.h"
 #include "powersave.h"
+#include "gui-common.h"
 
 #define CONFIG_MENU_ICONS
 //~ #define CONFIG_MENU_DIM_HACKS
@@ -5407,6 +5408,14 @@ int handle_ml_menu_touch(struct event * event)
     int button_code = event->param;
     switch (button_code) {
         case BGMT_TOUCH_1_FINGER:
+            if (menu_renderer && !menu_renderer_refused &&
+                menu_renderer->touch && menu_renderer_drew_last)
+            {
+                int x, y;
+                if (gui_touch_get_xy(event, &x, &y) &&
+                    menu_renderer->touch(x, y))
+                    return 0;
+            }
             fake_simple_button(BGMT_Q);
             return 0;
         case BGMT_TOUCH_2_FINGER:

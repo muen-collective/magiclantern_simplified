@@ -476,6 +476,10 @@ struct menu_renderer
     // like redraw().
     int  (*frame_delay)(void);
     int  (*animate)(void);
+
+    // Optional coordinate touch.  Called for a one-finger press while this
+    // renderer is drawing the menu.  Return 1 to consume the press.
+    int  (*touch)(int x, int y);
 };
 
 // Only one renderer can be registered.  Returns 0 on success.

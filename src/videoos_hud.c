@@ -196,33 +196,6 @@ static void vo_adjust(int field, int sign)
     lens_display_set_dirty();
 }
 
-/* Same conservative touch-coordinate extraction used by the EOS M slim GUI.
- * event->obj is a Canon-private pointer; only dereference plausible aligned
- * low-RAM pointers. */
-static uint32_t vo_touch_word(void *obj, int index)
-{
-    uint32_t p = (uint32_t)obj;
-    if (!p || (p & 0xF0000000))
-        return index == 0 ? p : 0;
-    return ((volatile uint32_t *)p)[index];
-}
-
-static uint32_t vo_touch_nested_word(uint32_t p, int index)
-{
-    if (p < 0x00900000 || p >= 0x00A00000 || (p & 3))
-        return 0;
-    return ((volatile uint32_t *)p)[index];
-}
-
-static int vo_touch_xy(struct event *event, int *x, int *y)
-{
-    uint32_t w1 = vo_touch_word(event->obj, 1);
-    uint32_t packed = vo_touch_nested_word(w1, 1);
-    *x = packed & 0xFFFF;
-    *y = (packed >> 16) & 0xFFFF;
-    return *x < 720 && *y < 480;
-}
-
 int videoos_hud_handle_event(struct event *event)
 {
     if (!vo_active() || RECORDING)
@@ -239,7 +212,7 @@ int videoos_hud_handle_event(struct event *event)
         {
             int x, y;
             vo_touch_consumed = 0;
-            if (!vo_touch_xy(event, &x, &y))
+            if (!gui_touch_get_xy(event, &x, &y))
                 return 1;
 
             if (vo_editor >= 0)

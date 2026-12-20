@@ -243,6 +243,12 @@ struct fake_info
 
 static struct menu_renderer *renderer = NULL;
 static struct menu_view_state view;
+static int gui_stop_menu_calls;
+
+void gui_stop_menu(void)
+{
+    gui_stop_menu_calls++;
+}
 
 int menu_renderer_register(struct menu_renderer *r)
 {
@@ -715,6 +721,15 @@ int main(int argc, char **argv)
 
     set_view(m_overlay, NULL, 0);
     frame(dir, "01_overlay", 1, 0);
+    if (renderer->touch == NULL ||
+        !renderer->touch(720 - 20, 22) ||
+        gui_stop_menu_calls != 1 ||
+        renderer->touch(300, 22) ||
+        gui_stop_menu_calls != 1)
+    {
+        printf("FAIL: close button touch hit test\n");
+        failures++;
+    }
 #ifdef LVGL_UI_PROFILE
     // what a full redraw costs (every menu open), without the first
     // time setup

@@ -26,6 +26,7 @@
 #include "lvgl_prof.h"
 
 LV_FONT_DECLARE(ml_font_sans_24) // the menu font on low resolution LCDs
+LV_FONT_DECLARE(ml_font_sans_28)
 
 // Layout, for the 720x480 ML screen.  Heights follow the font's line
 // height (layout_init()), so a bigger font (e.g. for a 320x240 class
@@ -40,6 +41,10 @@ LV_FONT_DECLARE(ml_font_sans_24) // the menu font on low resolution LCDs
 // Placed by hand, not with LVGL's flex layout (6 kB): every part has a
 // fixed or LVGL computed size, so its place is simple arithmetic.
 #define TAB_W        96  // for 22 px lines, scales with the font
+#define CLOSE_SIZE   40  // top-right close button, also on submenus
+#define CLOSE_MARGIN  8
+#define CLOSE_GAP     8
+#define TAB_AREA_W  (720 - CLOSE_SIZE - CLOSE_MARGIN - CLOSE_GAP)
 #define ROW_W        704
 #define ROW_NAME_X   28  // indicator at 10, 6 wide, then a gap
 #define ROW_RIGHT    692 // value, rinfo and arrow end here
@@ -91,8 +96,9 @@ static void layout_init(const lv_font_t *font)
     int32_t body_h = 480 - geo.topbar_h - geo.bottombar_h;
     geo.rows = MIN(body_h / geo.row_h, ROWS_ARRAY);
     geo.pick_max = MIN((body_h - 10) / geo.pick_item_h, PICK_ARRAY);
+    // Keep room for the close button; six full-name tabs fit at the 22 px line.
     geo.tab_w = TAB_W * geo.line / 22;
-    geo.tabs = MIN(720 / geo.tab_w, TABS_MAX);
+    geo.tabs = MIN(TAB_AREA_W / geo.tab_w, TABS_MAX);
 }
 
 // Theme colours.  These are exact entries in the portable ML palette
@@ -142,6 +148,7 @@ static struct
     lv_obj_t *topbar;
     lv_obj_t *tabs[TABS_MAX];
     lv_obj_t *title;     // submenu name, replaces tabs when in a submenu
+    lv_obj_t *close;     // top-right X, visible at every menu level
     lv_obj_t *body;
     struct menu_row rows[ROWS_ARRAY];
     lv_obj_t *bottombar;
@@ -200,6 +207,7 @@ enum { HELP_LINE_HELP, HELP_LINE_WARNING, HELP_LINE_HELP2 };
 // while redraw() runs in menu_redraw_task.
 static struct semaphore *lvgl_ui_sem = NULL;
 static int display_wanted = 0;
+static int close_hittable = 0;
 
 // Theme colour, as LVGL should get it (see lvgl_port_colour_hex())
 static lv_color_t ui_colour(uint32_t rgb)
@@ -351,6 +359,19 @@ static void build_ui(const lv_font_t *font)
     ui.title = create_label(topbar, THEME_TEXT);
     lv_obj_align(ui.title, LV_ALIGN_TOP_LEFT, 24, 12);
     lv_obj_set_hidden(ui.title, true);
+
+    // Close this menu.  Keyboard Q still walks back through submenus; the X
+    // is the one-tap way out from any level.
+    lv_obj_t *close = create_box(topbar, THEME_ROW_SEL);
+    lv_obj_set_size(close, CLOSE_SIZE, CLOSE_SIZE);
+    lv_obj_set_pos(close, 720 - CLOSE_SIZE - CLOSE_MARGIN,
+                   (geo.topbar_h - CLOSE_SIZE) / 2);
+    lv_obj_set_style_radius(close, 8, LV_PART_MAIN);
+    ui.close = close;
+    lv_obj_t *close_glyph = create_label(close, THEME_TEXT);
+    lv_obj_set_style_text_font(close_glyph, &ml_font_sans_28, LV_PART_MAIN);
+    lv_label_set_text(close_glyph, "×");
+    lv_obj_center(close_glyph);
 
     // Body: fixed rows
     ui.body = create_box(ui.screen, THEME_BG);
@@ -542,7 +563,7 @@ static void update_tabs(struct menu_view_state *state)
         set_text_if_changed(label, m->name);
     }
     // Spread the shown ones evenly, equal gaps between and at both ends
-    int32_t gap = (720 - slot * geo.tab_w) / (slot + 1);
+    int32_t gap = (TAB_AREA_W - slot * geo.tab_w) / (slot + 1);
     for (int j = 0; j < slot; j++)
         set_x_if_changed(ui.tabs[j], gap + j * (geo.tab_w + gap));
     for (; slot < TABS_MAX; slot++)
@@ -1102,6 +1123,7 @@ static void lvgl_ui_close(void)
 {
     take_semaphore(lvgl_ui_sem, 0);
     display_wanted = 0;
+    close_hittable = 0;
     next_frame_ms = 0;
     lvgl_port_heap_usage(&stats.heap_peak, &stats.heap_total);
     stats.buf_addr = lvgl_port_draw_buf_addr();
@@ -1125,7 +1147,11 @@ static int lvgl_ui_redraw(int full_redraw)
 
     // Not handled yet, see DESIGN.md "Phases"
     if (state.junkie || state.help_active)
+    {
+        close_hittable = 0;
         return 1;
+    }
+    close_hittable = state.page == NULL && !state.lv_transparent_mode;
 
     int rc = 1;
     take_semaphore(lvgl_ui_sem, 0);
@@ -1208,6 +1234,23 @@ static int lvgl_ui_animate(void)
     return delay;
 }
 
+// Coordinate touch for the renderer.  Only the header X is hit-tested here;
+// the rest of the menu keeps ML's existing touch -> Q / TRASH mapping.
+static int lvgl_ui_touch(int x, int y)
+{
+    if (!close_hittable || !display_wanted || !ui.built)
+        return 0;
+
+    int close_x = 720 - CLOSE_SIZE - CLOSE_MARGIN;
+    int close_y = (geo.topbar_h - CLOSE_SIZE) / 2;
+    if (x < close_x || x >= close_x + CLOSE_SIZE ||
+        y < close_y || y >= close_y + CLOSE_SIZE)
+        return 0;
+
+    gui_stop_menu();
+    return 1;
+}
+
 static struct menu_renderer lvgl_renderer = {
     .name = "lvgl_ui",
     .open = lvgl_ui_open,
@@ -1215,6 +1258,7 @@ static struct menu_renderer lvgl_renderer = {
     .redraw = lvgl_ui_redraw,
     .frame_delay = lvgl_ui_frame_delay,
     .animate = lvgl_ui_animate,
+    .touch = lvgl_ui_touch,
 };
 
 static unsigned int lvgl_ui_init()
