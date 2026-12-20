@@ -201,31 +201,30 @@ index0; on-camera persistence while shooting still needs verification. This is
 a transparent preview mode inside the open ML menu, not yet a background
 overlay after the menu closes.
 
-### Vectorscope: transparent orange reference
+### Vectorscope: transparent Premiere-style reference
 
-`src/vectorscope.c` now draws a transparent, DaVinci-Resolve-style reference
-instead of the old opaque white-filled disc. Untouched frame pixels are left
-alone; only target marks, sampled pixels and 1px orange graticule are written:
+`src/vectorscope.c` draws a transparent, Premiere-style reference instead of
+the old opaque white-filled disc. Untouched frame pixels stay visible; only
+white guides, hollow color boxes, white labels, sampled pixels and the small
+centre reticle are written:
 
-- outer ring, 12 degree ticks and crosshair axes;
-- six bright yellow (palette `COLOR_YELLOW`) labels R, M, B, C, G, Y in the
-  Blackmagic Video Assist arrangement: the big 10×14 px bitmap letter sits
-  outside a small 17×17 px corner-bracket target at the stock 70D positions.
-  The trace is drawn over the targets so a hit stays visible, then the orange
-  graticule is drawn last;
-- a warm salmon skin-tone guide from the centre toward the gap between the
-  R and Y targets. It uses palette index `0x11` and is drawn under the trace;
+- a white outer circle and a white skin-tone axis from the centre toward the
+  gap between the R and Y targets;
+- two hollow colored boxes per hue (red, magenta, blue, cyan, green, yellow):
+  a large outer target and a smaller inner target. Both squares are tilted so
+  their sides follow the radial/tangent directions at their hue angle;
+- white lines connect the inner target centres as a hexagon, and large white
+  R/M/B/C/G/Y bitmap labels sit between the outer and inner boxes;
+- a white centre reticle (short plus and bright dot). The trace is drawn over
+  all guides so a hit stays visible; the reticle is redrawn on top;
 - sample density remains palette black-to-white, with the existing out-of-gamut
   red ring still visible.
 
-The accepted **CAMERA 1:1 / MlNativeHud** React view uses the same idea. Its
+The accepted **CAMERA 1:1 / MlNativeHud** React view uses the same design. Its
 `ML OVERLAY → VECTORSCOPE` preview toggle shows a transparent 256×256 scope
-at the native overlay position (32,64), with orange circle/axes, six large
-yellow R/M/B/C/G/Y labels beside small target brackets and a salmon skin-tone
-guide between R and Y, with no `VEC` label. The older concept
-LiveView is left unchanged. The purpose is to compare the skin-tone trace
-against the target colors themselves. This is built; exact line weight and
-legibility on the 70D LCD still need an on-camera look.
+at the native overlay position (32,64), with no `VEC` label. The older concept
+LiveView is left unchanged. This is built; exact line weight and legibility on
+the 70D LCD still need an on-camera look.
 
 ## Japanese localization framework
 

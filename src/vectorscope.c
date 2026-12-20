@@ -102,11 +102,16 @@ void vectorscope_addpixel(uint8_t y, int8_t u, int8_t v)
 }
 
 /*
- * Transparent, DaVinci-Resolve-style reference: an orange graticule with
- * crosshair, six large yellow R/M/B/C/G/Y labels with small target brackets,
- * and a salmon skin-tone guide between R and Y.  Untouched LiveView pixels
- * stay visible inside and outside the ring.  Targets and skin guide go down
- * before the trace (so a hit stays visible); the orange graticule goes last.
+ * Transparent, Premiere-style vectorscope reference.
+ *
+ * White outer circle, skin-tone axis, inner hexagon (lines through the six
+ * inner target centres), white labels and a small centre reticle.  Each hue
+ * gets two hollow, color-matched target boxes (outer and inner); the squares
+ * are tilted so their sides follow the radius/tangent at that hue.
+ *
+ * Untouched LiveView pixels remain visible.  All guides are drawn before the
+ * trace so a trace hit stays visible; only the centre reticle is redrawn on
+ * top of the trace.
  */
 #define VECTORSCOPE_RING_RADIUS 126
 
@@ -189,34 +194,42 @@ static void vectorscope_overlay_glyph(
                             x + col * 2 + sx, y + row * 2 + sy, colour);
 }
 
-static void vectorscope_overlay_target(
-    uint8_t *bvram, uint32_t x_origin, uint32_t y_origin,
-    int cx, int cy, int label_x, int label_y,
-    const uint8_t glyph[7], uint8_t colour)
+static int vectorscope_round(float value)
 {
-    const int half = 8;
-    const int arm = 4;
-
-    /* BM-style [ ] pair: solid vertical sides with short inward arms. */
-    vectorscope_overlay_line(bvram, x_origin, y_origin,
-        cx - half + arm, cy - half, cx - half, cy - half, colour);
-    vectorscope_overlay_line(bvram, x_origin, y_origin,
-        cx - half, cy - half, cx - half, cy + half, colour);
-    vectorscope_overlay_line(bvram, x_origin, y_origin,
-        cx - half, cy + half, cx - half + arm, cy + half, colour);
-    vectorscope_overlay_line(bvram, x_origin, y_origin,
-        cx + half - arm, cy - half, cx + half, cy - half, colour);
-    vectorscope_overlay_line(bvram, x_origin, y_origin,
-        cx + half, cy - half, cx + half, cy + half, colour);
-    vectorscope_overlay_line(bvram, x_origin, y_origin,
-        cx + half, cy + half, cx + half - arm, cy + half, colour);
-
-    /* A larger yellow label sits outside the target, away from the centre. */
-    vectorscope_overlay_glyph(bvram, x_origin, y_origin,
-                              label_x - 5, label_y - 7, glyph, colour);
+    return value >= 0.0f ? (int)(value + 0.5f) : (int)(value - 0.5f);
 }
 
-static void vectorscope_draw_targets(
+static void vectorscope_overlay_square(
+    uint8_t *bvram, uint32_t x_origin, uint32_t y_origin,
+    int cx, int cy, int dx, int dy, float half_side, uint8_t colour)
+{
+    float length = sqrtf((float)(dx * dx + dy * dy));
+    if (length < 1.0f) return;
+
+    /* radial (u) and tangent (t) unit vectors from the hue direction */
+    float ux = dx / length;
+    float uy = dy / length;
+    float tx = -uy;
+    float ty = ux;
+    int px[4], py[4];
+
+    /* Clockwise corners: +u+t, +u-t, -u-t, -u+t */
+    for (int i = 0; i < 4; i++)
+    {
+        int su = (i == 0 || i == 1) ? 1 : -1;
+        int st = (i == 0 || i == 3) ? 1 : -1;
+        float fx = (float)cx + half_side * (su * ux + st * tx);
+        float fy = (float)cy + half_side * (su * uy + st * ty);
+        px[i] = vectorscope_round(fx);
+        py[i] = vectorscope_round(fy);
+    }
+    for (int i = 0; i < 4; i++)
+        vectorscope_overlay_line(bvram, x_origin, y_origin,
+                                 px[i], py[i], px[(i + 1) % 4], py[(i + 1) % 4],
+                                 colour);
+}
+
+static void vectorscope_draw_reference(
     uint8_t *bvram, uint32_t x_origin, uint32_t y_origin)
 {
     static const uint8_t glyph_r[7] = { 0x1e, 0x11, 0x11, 0x1e, 0x14, 0x12, 0x11 };
@@ -225,68 +238,76 @@ static void vectorscope_draw_targets(
     static const uint8_t glyph_c[7] = { 0x0e, 0x11, 0x10, 0x10, 0x10, 0x11, 0x0e };
     static const uint8_t glyph_g[7] = { 0x0e, 0x11, 0x10, 0x17, 0x11, 0x11, 0x0e };
     static const uint8_t glyph_y[7] = { 0x11, 0x11, 0x0a, 0x04, 0x04, 0x04, 0x04 };
+    /* Premiere-style two-box targets. The inner hexagon joins inner centres;
+       the large white label sits between the outer and inner boxes. */
     static const struct {
-        int8_t x, y;            /* target bracket centre, relative to scope centre */
-        int8_t label_x, label_y; /* large label centre, relative to scope centre */
+        int8_t inner_x, inner_y;
+        int8_t outer_x, outer_y;
+        int8_t label_x, label_y;
+        uint8_t colour;
         const uint8_t *glyph;
     } targets[6] = {
-        { -19, -79, -25, -104, glyph_r },       /* red */
-        { -38,  65, -51,   87, glyph_g },       /* green */
-        {  55,  12,  80,   18, glyph_b },       /* blue */
-        {  18,  78,  24,  103, glyph_c },       /* cyan */
-        {  37, -66,  46,  -90, glyph_m },       /* magenta */
-        { -56, -13, -81,  -19, glyph_y },       /* yellow */
+        { -16, -72, -22, -96,  -4, -88, COLOR_RED, glyph_r },       /* red */
+        {  57, -65,  76, -87,  77, -68, COLOR_MAGENTA, glyph_m },   /* magenta */
+        {  74,   9,  99,  11,  82,  24, 9, glyph_b },               /* blue */
+        {  18,  76,  23, 100,   5,  90, COLOR_CYAN, glyph_c },      /* cyan */
+        { -56,  69, -75,  91, -72,  73, COLOR_GREEN2, glyph_g },    /* green */
+        { -73,  -5, -98,  -7, -80, -23, COLOR_YELLOW, glyph_y },    /* yellow */
     };
     const int cx = vectorscope_width >> 1;
     const int cy = vectorscope_height >> 1;
 
-    /* Warm skin-tone guide, midway in angle between R and Y, under trace. */
+    /* White Premiere-style outer circle. */
+    vectorscope_overlay_circle(bvram, x_origin, y_origin,
+                               cx, cy, VECTORSCOPE_RING_RADIUS, COLOR_WHITE);
+
+    /* Inner hexagon through the centers of the six small color boxes. */
+    for (int i = 0; i < 6; i++)
+    {
+        int j = (i + 1) % 6;
+        vectorscope_overlay_line(bvram, x_origin, y_origin,
+            cx + targets[i].inner_x, cy + targets[i].inner_y,
+            cx + targets[j].inner_x, cy + targets[j].inner_y, COLOR_WHITE);
+    }
+
+    /* White skin-tone guide along the -i axis, aimed between R and Y. */
     vectorscope_overlay_line(bvram, x_origin, y_origin,
-        cx, cy, cx - 89, cy - 89, 0x11);
+        cx, cy, cx - 69, cy - 105, COLOR_WHITE);
 
     for (int i = 0; i < 6; i++)
-        vectorscope_overlay_target(bvram, x_origin, y_origin,
-                                   cx + targets[i].x, cy + targets[i].y,
-                                   cx + targets[i].label_x,
-                                   cy + targets[i].label_y,
-                                   targets[i].glyph, COLOR_YELLOW);
+    {
+        /* Larger outer target box, then the smaller inner target box. */
+        vectorscope_overlay_square(bvram, x_origin, y_origin,
+            cx + targets[i].outer_x, cy + targets[i].outer_y,
+            targets[i].outer_x, targets[i].outer_y, 6.5f, targets[i].colour);
+        vectorscope_overlay_square(bvram, x_origin, y_origin,
+            cx + targets[i].inner_x, cy + targets[i].inner_y,
+            targets[i].inner_x, targets[i].inner_y, 4.0f, targets[i].colour);
+
+        vectorscope_overlay_glyph(bvram, x_origin, y_origin,
+            cx + targets[i].label_x - 5, cy + targets[i].label_y - 7,
+            targets[i].glyph, COLOR_WHITE);
+    }
 }
 
-static void vectorscope_draw_graticule(
+static void vectorscope_draw_reticle(
     uint8_t *bvram, uint32_t x_origin, uint32_t y_origin)
 {
-    static const int16_t tick_x[12] =
-        { 126, 109, 63, 0, -63, -109, -126, -109, -63, 0, 63, 109 };
-    static const int16_t tick_y[12] =
-        { 0, 63, 109, 126, 109, 63, 0, -63, -109, -126, -109, -63 };
     const int cx = vectorscope_width >> 1;
     const int cy = vectorscope_height >> 1;
 
-    vectorscope_overlay_circle(bvram, x_origin, y_origin,
-                               cx, cy, VECTORSCOPE_RING_RADIUS, COLOR_ORANGE);
-
-    /* Fine degree ticks, with longer cardinal marks. */
-    for (int i = 0; i < 12; i++)
-    {
-        int inner = (i % 3 == 0) ? 118 : 121;
-        vectorscope_overlay_line(bvram, x_origin, y_origin,
-            cx + tick_x[i], cy + tick_y[i],
-            cx + tick_x[i] * inner / VECTORSCOPE_RING_RADIUS,
-            cy + tick_y[i] * inner / VECTORSCOPE_RING_RADIUS,
-            COLOR_ORANGE);
-    }
-
-    /* Centered orange graticule.  No skin-tone line. */
+    /* The small plus reticle and bright dot at center. */
     vectorscope_overlay_line(bvram, x_origin, y_origin,
-        cx - VECTORSCOPE_RING_RADIUS, cy,
-        cx + VECTORSCOPE_RING_RADIUS, cy, COLOR_ORANGE);
+        cx - 6, cy, cx + 6, cy, COLOR_WHITE);
     vectorscope_overlay_line(bvram, x_origin, y_origin,
-        cx, cy - VECTORSCOPE_RING_RADIUS,
-        cx, cy + VECTORSCOPE_RING_RADIUS, COLOR_ORANGE);
-
+        cx, cy - 6, cx, cy + 6, COLOR_WHITE);
+    for (int y = cy - 1; y <= cy + 1; y++)
+        for (int x = cx - 1; x <= cx + 1; x++)
+            vectorscope_overlay_pixel(bvram, x_origin, y_origin,
+                                      x, y, COLOR_WHITE);
 }
 
-/* Render targets first, sampled pixels over them, then the orange graticule. */
+/* Render guides first, sampled pixels over them, then the centre reticle. */
 static void
 vectorscope_draw_image(uint32_t x_origin, uint32_t y_origin)
 {    
@@ -301,7 +322,7 @@ vectorscope_draw_image(uint32_t x_origin, uint32_t y_origin)
         return;
     }
 
-    vectorscope_draw_targets(bvram, x_origin, y_origin);
+    vectorscope_draw_reference(bvram, x_origin, y_origin);
 
     for(uint32_t y = 0; y < vectorscope_height; y++)
     {
@@ -335,7 +356,7 @@ vectorscope_draw_image(uint32_t x_origin, uint32_t y_origin)
         }
     }
 
-    vectorscope_draw_graticule(bvram, x_origin, y_origin);
+    vectorscope_draw_reticle(bvram, x_origin, y_origin);
 }
 
 static MENU_UPDATE_FUNC(vectorscope_update)
