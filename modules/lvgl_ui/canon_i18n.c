@@ -1,10 +1,6 @@
 #include <string.h>
 #include "canon_i18n.h"
 
-/* Translation table keyed by the English source string.  The lookup is
- * binary-search by byte order (strcmp), so the table must stay sorted.
- * Japanese entries are a provisional machine translation, with camera
- * terminology corrected by hand; native review is still worthwhile. */
 static const struct { const char *en; const char *ja; } ja_table[] = {
     { "1 EV / 128 frames", "1EV / 128フレーム" },
     { "1 EV / 16 frames", "1EV / 16フレーム" },
@@ -298,7 +294,9 @@ static const struct { const char *en; const char *ja; } ja_table[] = {
     { "YUV-based, RGB", "YUVベース、RGB" },
     { "Yellow", "黄" },
     { "Zebra Color Space", "ゼブラ色空間" },
+    { "Zebra overexposure", "ゼブラ 露出オーバー" },
     { "Zebra overexposure threshold.", "ゼブラの露出オーバーのしきい値。" },
+    { "Zebra underexposure", "ゼブラ 露出アンダー" },
     { "Zebra underexposure threshold.", "ゼブラの露出不足のしきい値。" },
     { "Zebras", "ゼブラ" },
     { "f/1.4", "f/1.4" },

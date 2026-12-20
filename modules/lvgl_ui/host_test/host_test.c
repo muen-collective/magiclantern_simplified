@@ -1236,6 +1236,10 @@ int main(int argc, char **argv)
     frame(dir, "42_canon_guides_preview", 1, 0);
     renderer->key(MENU_RENDERER_KEY_SET);          // close preview
     frame(dir, "43_canon_guides_page_after_preview", 0, 0);
+    renderer->key(MENU_RENDERER_KEY_RIGHT);         // Screen page2: Exposure aids
+    renderer->key(MENU_RENDERER_KEY_RIGHT);         // Screen page3: Scopes
+    renderer->key(MENU_RENDERER_KEY_RIGHT);         // Screen page4: Detail tuning
+    frame(dir, "44_canon_screen_detail_zebra", 0, 0);
     renderer->close();
 
     // close() appends one stats line per menu session
