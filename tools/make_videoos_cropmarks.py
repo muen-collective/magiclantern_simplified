@@ -123,7 +123,7 @@ def to_ml_palette(rgba):
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     specs = [
-        ("Academy", (40, 0, 679, 479), "ACADEMY", "4:3"),
+        ("Academy", (31, 0, 689, 479), "ACADEMY", "1.37:1"),
         ("Cinemascope", (0, 89, 719, 390), "CINEMASCOPE", "2.39:1"),
         ("Square", (120, 0, 599, 479), "SQUARE", "1:1"),
         ("Widescreen", (0, 38, 719, 442), "HD WIDESCREEN", "16:9"),

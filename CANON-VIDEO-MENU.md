@@ -102,7 +102,7 @@ options persist in ML settings. A custom cropped `.bmp` can be dropped into
 
 **Our four Video OS cropmarks** are transparent guides, not opaque bars:
 
-- `Academy.bmp` — **4:3**, 640×480 at the centre (x40..679), full height;
+- `Academy.bmp` — **Academy 1.37:1**, 659×480 at the centre (x31..689), full height;
 - `Cinemascope.bmp` — **2.39:1**, 720×301 at the centre (y89..390), full width;
 - `Square.bmp` — **1:1**, 480×480 at the centre (x120..599), full height;
 - `Widescreen.bmp` — **HD widescreen 16:9 / 1.78:1**, 720×405 (y38..442).
