@@ -41,7 +41,6 @@ static const struct { const char *en; const char *ja; } ja_table[] = {
     { "3 seconds", "3秒" },
     { "30p", "30p" },
     { "32 MB", "32MB" },
-    { "3×3 grid", "3×3 グリッド" },
     { "3×3 · standard video field of view", "3×3・標準動画画角" },
     { "4 seconds", "4秒" },
     { "44.1kHz", "44.1kHz" },

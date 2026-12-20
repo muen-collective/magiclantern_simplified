@@ -309,7 +309,6 @@ const canon_row_t canon_rows[CANON_ROW_COUNT] = {
     { "guide43", "4:3 cropmark", "Display a 4:3 cropmark. Pick Red, Yellow, Green or Blue, or turn it OFF. Never recorded.", 76, 219, 5, 0xffff, 1 },
     { "guide169", "16:9 cropmark", "Display a 16:9 cropmark. Pick Red, Yellow, Green or Blue, or turn it OFF. Never recorded.", 77, 219, 5, 0xffff, 1 },
     { "guide239", "2.39:1 cropmark", "Display a 2.39:1 cinema cropmark. Pick Red, Yellow, Green or Blue, or turn it OFF. Never recorded.", 78, 219, 5, 0xffff, 1 },
-    { "grid3x3", "3×3 grid", "Rule-of-thirds grid across the full open-gate frame. Display-only; never recorded.", 79, 0, 0, 0xffff, 0 },
     { "previewGuides", "Preview cropmarks", "Open the full-screen cropmark preview. This is a display aid only; none of the cropmark lines are recorded.", 80, 0, 0, 0xffff, 2 },
 };
 
@@ -324,7 +323,7 @@ const canon_page_t canon_pages[CANON_PAGE_COUNT] = {
     { "", 30, 6 },
     { "", 36, 6 },
     { "", 42, 3 },
-    { "", 78, 5 },
+    { "", 78, 4 },
     { "", 45, 11 },
     { "", 56, 7 },
     { "", 63, 7 },

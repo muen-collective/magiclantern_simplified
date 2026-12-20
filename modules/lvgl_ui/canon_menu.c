@@ -141,7 +141,6 @@ struct canon_ui
     lv_obj_t *preview;
     lv_obj_t *g43, *g169, *g239;
     lv_obj_t *g43_label, *g169_label, *g239_label;
-    lv_obj_t *grid[4];
 };
 
 static struct canon_ui v;
@@ -745,14 +744,12 @@ static void update_guide_preview(void)
     int id43 = find_value_id("guide43");
     int id169 = find_value_id("guide169");
     int id239 = find_value_id("guide239");
-    int idg = find_value_id("grid3x3");
     const char *v43 = id43 >= 0 ? values[id43] : "OFF";
     const char *v169 = id169 >= 0 ? values[id169] : "OFF";
     const char *v239 = id239 >= 0 ? values[id239] : "OFF";
     uint32_t c43 = guide_colour(v43);
     uint32_t c169 = guide_colour(v169);
     uint32_t c239 = guide_colour(v239);
-    int grid = idg >= 0 && strcmp(values[idg], "ON") == 0;
 
     set_hidden(v.g43, !c43);
     set_hidden(v.g169, !c169);
@@ -775,7 +772,6 @@ static void update_guide_preview(void)
         lv_obj_set_style_border_color(v.g239, canon_colour(c239), LV_PART_MAIN);
         set_text_colour(v.g239_label, c239);
     }
-    for (int i = 0; i < 4; i++) set_hidden(v.grid[i], !grid);
     set_hidden(v.preview, 0);
 }
 
@@ -914,10 +910,6 @@ void canon_menu_build(lv_obj_t *screen)
     v.g43_label = make_label(v.preview, f18, C_TEXT, "4:3", 49, 2, 80);
     v.g169_label = make_label(v.preview, f18, C_TEXT, "16:9", 9, 39, 80);
     v.g239_label = make_label(v.preview, f18, C_TEXT, "2.39:1", 9, 92, 90);
-    v.grid[0] = make_box(v.preview, 0xd8d8d8, 240, 0, 1, 438);
-    v.grid[1] = make_box(v.preview, 0xd8d8d8, 480, 0, 1, 438);
-    v.grid[2] = make_box(v.preview, 0xd8d8d8, 0, 160, 720, 1);
-    v.grid[3] = make_box(v.preview, 0xd8d8d8, 0, 320, 720, 1);
     make_box(v.preview, C_TOPBAR, 0, 438, 720, 1);
     make_label(v.preview, f18, 0xc8c8c8, "Cropmarks preview", 16, 450, 145);
     make_label(v.preview, f18, 0xa3a3a3, "Screen only - never recorded", 170, 450, 300);
@@ -928,7 +920,6 @@ void canon_menu_build(lv_obj_t *screen)
     set_hidden(v.g43_label, 1);
     set_hidden(v.g169_label, 1);
     set_hidden(v.g239_label, 1);
-    for (int i = 0; i < 4; i++) set_hidden(v.grid[i], 1);
     set_hidden(v.preview, 1);
 
     v.focus = canon_pages[canon_tabs[v.tab].page_start].row_start;

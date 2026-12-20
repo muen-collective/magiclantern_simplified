@@ -50,7 +50,7 @@ typedef struct
 
 #define CANON_TAB_COUNT 6
 #define CANON_PAGE_COUNT 15
-#define CANON_ROW_COUNT 83
+#define CANON_ROW_COUNT 82
 #define CANON_OPTION_COUNT 225
 #define CANON_VALUE_COUNT 81
 
