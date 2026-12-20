@@ -221,6 +221,11 @@ const canon_option_t canon_options[CANON_OPTION_COUNT] = {
     { "SDR104", "", 0 },
     { "English", "", 0 },
     { "日本語", "", 0 },
+    { "OFF", "", 0 },
+    { "Red", "", 0 },
+    { "Yellow", "", 0 },
+    { "Green", "", 0 },
+    { "Blue", "", 0 },
 };
 
 const canon_row_t canon_rows[CANON_ROW_COUNT] = {
@@ -244,11 +249,13 @@ const canon_row_t canon_rows[CANON_ROW_COUNT] = {
     { "blackLevel", "Black level", "Subtle DIGIC black-level fine-tuning; 0 is neutral.", 17, 74, 5, 0xffff, 1 },
     { "shutterFineTune", "Shutter fine-tuning", "Sub-frame shutter timing fine-tuning.", 18, 0, 0, 0xffff, 0 },
     { "rawVideo", "RAW video", "Enable MLV recording. Requires LiveView and Movie mode.", 19, 0, 0, 0xffff, 0 },
+    { "fps", "Frame rate", "24p, 25p or 30p - native Canon movie-mode frame rates. The open-gate frame stays 3:2.", 24, 119, 3, 0xffff, 1 },
+    { "captureInfo", "Frame", "Open gate 3:2 at maximum width - 1832×1222. No aspect is burned in; crop later in post.", 75, 0, 0, 0xffff, 3 },
+    { "qualityInfo", "Quality", "14-bit lossless - full 14-bit data in smaller files than uncompressed. Fixed for shooting.", 23, 0, 0, 0xffff, 3 },
     { "sensor", "Sensor Mode", "Choose the sensor readout. FULL WIDTH is the tested 3×3 mode.", 20, 79, 3, 0xffff, 1 },
     { "resolution", "Resolution", "ML RAW video Resolution. The value is the current raw frame width × height.", 21, 82, 13, 0xffff, 1 },
     { "aspect", "Aspect ratio", "ML RAW video Aspect ratio. Sets the height for the chosen Resolution.", 22, 95, 18, 0xffff, 1 },
     { "dataFormat", "Data format", "MLV bit depth and compression. 14-bit lossless is the default recommendation.", 23, 113, 6, 0xffff, 1 },
-    { "fps", "Frame Rate", "24/25/30 use the normal readout; 60p is 16:9 line-skipped.", 24, 119, 4, 0xffff, 1 },
     { "preview", "Preview", "Real-time is fast; Framing has correct geometry but is slow.", 25, 123, 4, 0xffff, 1 },
     { "preRecord", "Pre-record", "Keep up to 10 seconds of frames in memory before pressing REC.", 26, 127, 11, 0xffff, 1 },
     { "recTrigger", "Rec trigger", "Start, pause or pre-record with the shutter button.", 27, 138, 4, 0xffff, 1 },
@@ -308,6 +315,11 @@ const canon_row_t canon_rows[CANON_ROW_COUNT] = {
     { "globalDraw", "Global Draw", "Master ML overlay switch. OFF hides all ML graphics.", 48, 181, 4, 0xffff, 1 },
     { "sdFrequency", "SD Frequency", "SD overclock. Restart the camera to apply.", 68, 212, 4, 0xffff, 1 },
     { "language", "Language", "Menu language. English and Japanese are loaded; more 70D stock languages can be added.", 74, 218, 2, 0xffff, 1 },
+    { "guide43", "4:3 guide", "Display a 4:3 framing rectangle. Pick Red, Yellow, Green or Blue, or turn it OFF. Never recorded.", 76, 220, 5, 0xffff, 1 },
+    { "guide169", "16:9 guide", "Display a 16:9 framing rectangle. Pick Red, Yellow, Green or Blue, or turn it OFF. Never recorded.", 77, 220, 5, 0xffff, 1 },
+    { "guide239", "2.39:1 guide", "Display a 2.39:1 cinema framing rectangle. Pick Red, Yellow, Green or Blue, or turn it OFF. Never recorded.", 78, 220, 5, 0xffff, 1 },
+    { "grid3x3", "3×3 grid", "Rule-of-thirds grid across the full open-gate frame. Display-only; never recorded.", 79, 0, 0, 0xffff, 0 },
+    { "previewGuides", "Preview guides", "Open the full-screen guide preview. This is a display aid only; none of the guide lines are recorded.", 80, 0, 0, 0xffff, 2 },
 };
 
 const canon_page_t canon_pages[CANON_PAGE_COUNT] = {
@@ -315,26 +327,28 @@ const canon_page_t canon_pages[CANON_PAGE_COUNT] = {
     { "", 6, 6 },
     { "", 12, 3 },
     { "", 15, 4 },
-    { "", 19, 6 },
-    { "", 25, 5 },
-    { "", 30, 6 },
-    { "", 36, 9 },
-    { "", 45, 3 },
-    { "", 48, 6 },
-    { "", 54, 6 },
-    { "", 60, 7 },
-    { "", 67, 7 },
-    { "", 74, 10 },
+    { "", 19, 4 },
+    { "", 23, 4 },
+    { "", 27, 5 },
+    { "", 32, 6 },
+    { "", 38, 9 },
+    { "", 47, 3 },
+    { "", 86, 5 },
+    { "", 50, 6 },
+    { "", 56, 6 },
+    { "", 62, 7 },
+    { "", 69, 7 },
+    { "", 76, 10 },
 };
 
 const canon_tab_t canon_tabs[CANON_TAB_COUNT] = {
     { "Exposure", 0, 3 },
     { "Look", 3, 1 },
-    { "Recording / Media Setup", 4, 4 },
-    { "Audio", 8, 1 },
-    { "Monitoring", 9, 3 },
-    { "Media & Playback", 12, 1 },
-    { "My Menu", 13, 1 },
+    { "Recording / Media Setup", 4, 5 },
+    { "Audio", 9, 1 },
+    { "Screen", 10, 4 },
+    { "Media & Playback", 14, 1 },
+    { "My Menu", 15, 1 },
 };
 
 const char *const canon_value_initial[CANON_VALUE_COUNT] = {
@@ -413,4 +427,10 @@ const char *const canon_value_initial[CANON_VALUE_COUNT] = {
     "",
     "",
     "English",
+    "Open gate 3:2",
+    "OFF",
+    "Yellow",
+    "OFF",
+    "ON",
+    "",
 };

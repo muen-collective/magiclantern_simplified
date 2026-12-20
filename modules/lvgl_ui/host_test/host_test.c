@@ -1115,50 +1115,43 @@ int main(int argc, char **argv)
     frame(dir, "17_reopened", 1, 0);
     renderer->close();
 
-    // ---- Canon-style video menu (LVGL preview) ----
-    // open() lands on the Movie top-level menu, which activates the Canon
-    // screen.  Drive it with the same normalised key callback as camera.
+    // ---- Canon-style video menu: redesigned RAW + Screen guides ----
+    // open() lands on the Movie top-level menu, which activates Canon UI.
     renderer->open();
     set_view(m_movie, NULL, 0);
-    frame(dir, "20_canon_record", 1, 0);
-    renderer->key(MENU_RENDERER_KEY_DOWN);         // Sensor Mode
-    frame(dir, "21_canon_sensor_focus", 0, 0);
-    renderer->key(MENU_RENDERER_KEY_SET);          // open choice
-    frame(dir, "22_canon_sensor_open", 0, 0);
-    renderer->key(MENU_RENDERER_KEY_DOWN);         // cursor 1:1 CROP (green bar + bg move)
-    frame(dir, "23_canon_sensor_cursor", 0, 0);
-    renderer->key(MENU_RENDERER_KEY_UP);
-    renderer->key(MENU_RENDERER_KEY_SET);          // apply FULL WIDTH, close dropdown
-    frame(dir, "24_canon_sensor_applied", 0, 0);
-    renderer->key(MENU_RENDERER_KEY_RIGHT);        // page 2: Aux
-    frame(dir, "25_canon_aux_page", 0, 0);
-    renderer->close();
-
-    // Scale test: page 4 (Movie Tools) has 9 rows, but the enlarged 48px
-    // rows show only 7.  Moving down must scroll the seven-row window.
-    renderer->open();
-    set_view(m_movie, NULL, 0);
-    renderer->key(MENU_RENDERER_KEY_RIGHT);  // AUX
-    renderer->key(MENU_RENDERER_KEY_RIGHT);  // MLV Advanced
-    renderer->key(MENU_RENDERER_KEY_RIGHT);  // Movie Tools (9 rows)
-    frame(dir, "29_canon_movie_tools_top", 0, 0);
+    frame(dir, "20_canon_raw_simple", 1, 0);
+    renderer->key(MENU_RENDERER_KEY_DOWN);          // Frame rate
+    renderer->key(MENU_RENDERER_KEY_SET);            // open 24p/25p/30p
+    frame(dir, "21_canon_fps_choices", 0, 0);
+    renderer->key(MENU_RENDERER_KEY_DOWN);          // 24p -> 25p
+    renderer->key(MENU_RENDERER_KEY_DOWN);          // 25p -> 30p
+    renderer->key(MENU_RENDERER_KEY_SET);            // apply 30p
+    frame(dir, "22_canon_raw_30p", 0, 0);
+    renderer->key(MENU_RENDERER_KEY_RIGHT);          // page 1: ADVANCED RAW
+    frame(dir, "23_canon_advanced_raw", 0, 0);
+    renderer->key(MENU_RENDERER_KEY_RIGHT);          // page 2: AUX
+    frame(dir, "24_canon_aux_page", 0, 0);
+    renderer->key(MENU_RENDERER_KEY_RIGHT);          // page 3: MLV ADVANCED
+    frame(dir, "25_canon_mlv_advanced", 0, 0);
+    renderer->key(MENU_RENDERER_KEY_RIGHT);          // page 4: MOVIE TOOLS (9 rows)
+    frame(dir, "26_canon_movie_tools_top", 0, 0);
     for (int i = 0; i < 7; i++) renderer->key(MENU_RENDERER_KEY_DOWN);
-    frame(dir, "30_canon_movie_tools_scrolled", 0, 0);
+    frame(dir, "27_canon_movie_tools_scrolled", 0, 0);
     renderer->close();
 
     // Fresh state: the Media page's Benchmark toggle reveals its actions.
     renderer->open();
     set_view(m_movie, NULL, 0);
-    for (int i = 0; i < 6; i++) renderer->key(MENU_RENDERER_KEY_LEFT); // Record -> Look -> Expo 3 -> Expo 2 -> Expo 1 -> My Menu -> Media
-    frame(dir, "26_canon_media", 0, 0);
+    for (int i = 0; i < 6; i++) renderer->key(MENU_RENDERER_KEY_LEFT); // Media
+    frame(dir, "28_canon_media", 0, 0);
     renderer->key(MENU_RENDERER_KEY_DOWN);
     renderer->key(MENU_RENDERER_KEY_DOWN);
     renderer->key(MENU_RENDERER_KEY_DOWN);         // Benchmarks
     renderer->key(MENU_RENDERER_KEY_SET);           // toggle ON
-    frame(dir, "27_canon_benchmark_on", 0, 0);
+    frame(dir, "29_canon_benchmark_on", 0, 0);
     renderer->key(MENU_RENDERER_KEY_DOWN);          // Quick R/W benchmark
     renderer->key(MENU_RENDERER_KEY_SET);           // action note
-    frame(dir, "28_canon_benchmark_action", 0, 0);
+    frame(dir, "30_canon_benchmark_action", 0, 0);
     renderer->key(MENU_RENDERER_KEY_BACK);          // close choice -> benchmarks list
     renderer->key(MENU_RENDERER_KEY_BACK);          // leave Canon -> stock ML (Expo)
     frame(dir, "31_stock_ml_menu", 0, 0);
@@ -1219,6 +1212,31 @@ int main(int argc, char **argv)
     canon_i18n_set_language("English");
     renderer->close();
 
+    // Screen -> GUIDES: three aspect guides each OFF/Red/Yellow/Green/Blue,
+    //3x3 grid toggle, preview, and the display-only preview layer.
+    renderer->open();
+    set_view(m_movie, NULL, 0);
+    for (int i = 0; i < 6; i++) renderer->key(MENU_RENDERER_KEY_RIGHT); // Screen tab, Guides page
+    frame(dir, "39_canon_guides_page", 0, 0);
+    renderer->key(MENU_RENDERER_KEY_SET);          // open4:3 guide colors
+    frame(dir, "40_canon_guide_color_options", 0, 0);
+    renderer->key(MENU_RENDERER_KEY_DOWN);         // OFF -> Red
+    renderer->key(MENU_RENDERER_KEY_SET);          // apply Red
+    renderer->key(MENU_RENDERER_KEY_DOWN);         // 16:9 guide (default Yellow)
+    renderer->key(MENU_RENDERER_KEY_DOWN);         // 2.39:1 guide (OFF)
+    renderer->key(MENU_RENDERER_KEY_SET);          // open colors
+    renderer->key(MENU_RENDERER_KEY_DOWN);         // Red
+    renderer->key(MENU_RENDERER_KEY_DOWN);         // Yellow
+    renderer->key(MENU_RENDERER_KEY_DOWN);         // Green
+    renderer->key(MENU_RENDERER_KEY_SET);          // apply Green
+    frame(dir, "41_canon_guides_colored", 0, 0);
+    renderer->key(MENU_RENDERER_KEY_DOWN);         //3x3 grid
+    renderer->key(MENU_RENDERER_KEY_DOWN);         // Preview guides
+    renderer->key(MENU_RENDERER_KEY_SET);          // show overlay preview
+    frame(dir, "42_canon_guides_preview", 1, 0);
+    renderer->key(MENU_RENDERER_KEY_SET);          // close preview
+    frame(dir, "43_canon_guides_page_after_preview", 0, 0);
+    renderer->close();
 
     // close() appends one stats line per menu session
     char log_path[512];

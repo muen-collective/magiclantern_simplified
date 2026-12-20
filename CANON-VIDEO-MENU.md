@@ -6,15 +6,40 @@ This branch draws the VIDEO MENU React design with LVGL so it can be tried on
 the 70D. It is a **presentation / interaction prototype**, not yet wired to
 the camera's real settings:
 
-- all 7 tabs, 14 pages and 84 rows are present — White Balance includes Auto and
-  My Menu has a Language row; the 3 card benchmark actions appear once
-  Benchmarks is ON;
+- all 7 tabs, 16 pages and 91 rows are present — the Recording tab now has a
+  simplified RAW page plus ADVANCED RAW, Screen has a GUIDES page, White
+  Balance includes Auto, and My Menu has a Language row; the 3 card benchmark
+  actions appear once Benchmarks is ON;
 - values and choices are the React prototype's mock state, kept in RAM for
   the module session;
 - toggling a row, moving the choice cursor, applying a choice and the
   Benchmarks gate all work visually;
 - nothing here changes resolution, sensor mode, exposure or any other actual
   ML setting. Use the stock ML menus for real camera tests.
+
+## Simplified RAW + Screen guides (latest iteration)
+
+**Recording → RAW VIDEO** is four rows: RAW video toggle; **Frame rate**
+24p/25p/30p; read-only **Frame = Open gate 3:2** with the dimensions
+`1832 × 1222 px` in gray to its right; read-only **Quality =14-bit lossless**.
+The pixel readout is computed with ML's height formula and data-format
+alignment. **ADVANCED RAW** (page2) keeps the old Sensor Mode, Resolution,
+Aspect ratio and Data format controls as mock overrides. The rest of the
+Recording tab is unchanged: AUX, MLV Advanced, Movie Tools.
+
+**Screen** (monitor icon; previously titled Monitoring) page1 is **GUIDES**:
+4:3 guide,16:9 guide,2.39:1 guide each have `OFF / Red / Yellow / Green / Blue`;
+**3×3 grid** is an ON/OFF toggle. The selected colour names are tinted in the
+list and option picker. **Preview guides** opens a full-screen, dark-backing
+layout preview of the rectangles, labels and3×3 grid; SET or BACK returns.
+
+The guide preview is a **static layout preview**, not a live image and not an
+actual camera overlay yet. It proves the controls and colours. It intentionally
+does not touch the slow `raw_rec_update_preview` path. Real camera-side guides
+still need a separate cached overlay implementation/validation; the external
+monitor's own OSD remains the zero-camera-cost solution. Also, on70D set
+`RAW video → Preview → Real-time` (not Auto/Framing) for open gate3:2: Auto
+selects ML's slow Framing preview because `res_x*9 < res_y*16`.
 
 ## Files
 
@@ -62,13 +87,14 @@ make -C modules/lvgl_ui -j$(nproc)      # build/lvgl_ui.mo
 make -C modules/lvgl_ui/host_test && modules/lvgl_ui/host_test/build/host_test out
 ```
 
-The host test now adds frames 20–28 for the Canon screen: default Record page,
-Sensor Mode row focus/open, the D-pad cursor on the locked 1:1 choice, applied
-choice, AUX page, Media Benchmarks OFF -> ON and its action note. It also
-checks the enlarged seven-row window scrolling on the 9-row Movie Tools page
-(frames 29–30). It passes with `l8 unhandled 0, unused draws 0`, and the LVGL
-heap peak is about 77.6 kB on the 64-bit host. The 70D build uses a 96 kB
-LVGL pool. The 70D ARM build also completes.
+The host test now drives the redesigned Canon screen: frames20–27 cover RAW
+VIDEO, the24p/25p/30p picker, selected30p, ADVANCED RAW, AUX, MLV Advanced and
+scrolling Movie Tools; frames28–34 cover the retained Media benchmark and
+White Balance Auto flows;35–38 cover Japanese/fallback. Frames39–43 cover the
+GUIDES page, colour options, Red/Yellow/Green selection, full-screen guide
+preview and return. It passes (`PASS`) with `l8 unhandled 0, unused draws 0`;
+the LVGL heap peak is about79.8 kB on the64-bit host. The70D build uses a96 kB
+LVGL pool. The70D ARM build completes.
 
 ## Japanese localization framework
 
@@ -81,7 +107,7 @@ unsupported language (if added to the picker later) falls back to English.
   English is the fallback. The table is sorted and must stay sorted.
 - `canon_menu.c` translates at display time only; the mock state and choice
   matching stay in English.
-- `fonts/japanese-chars.txt` + `fonts/NotoSansJP-subset.ttf` — only the 351
+- `fonts/japanese-chars.txt` + `fonts/NotoSansJP-subset.ttf` — only the 362
   glyphs used by the Japanese table, generated into the 18/22/28px fonts
   (the sizes the Canon menu uses). Font is Noto Sans JP, OFL; see
   `fonts/NotoSansJP-OFL.txt`.
@@ -91,8 +117,9 @@ unsupported language (if added to the picker later) falls back to English.
   each needs its own reviewed table and script-specific font subset. The
   framework itself is language-agnostic.
 
-Host test frames 35–38 cover My Menu → Language → 日本語 and the English
-fallback. They pass (`PASS`) alongside the existing frames.
+The new RAW and guide labels have Japanese entries; `Open gate 3:2` stays in
+English in the Japanese UI so its width doesn't overlap the gray dimensions.
+Host test frames35–38 cover My Menu → Language → 日本語 and the English fallback.
 
 ## Known limits
 

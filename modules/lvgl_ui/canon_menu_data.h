@@ -11,6 +11,7 @@ enum
     CANON_KIND_TOGGLE = 0,
     CANON_KIND_CHOICE = 1,
     CANON_KIND_ACTION = 2,
+    CANON_KIND_INFO = 3,
 };
 
 typedef struct
@@ -47,10 +48,10 @@ typedef struct
 } canon_tab_t;
 
 #define CANON_TAB_COUNT 7
-#define CANON_PAGE_COUNT 14
-#define CANON_ROW_COUNT 84
-#define CANON_OPTION_COUNT 220
-#define CANON_VALUE_COUNT 75
+#define CANON_PAGE_COUNT 16
+#define CANON_ROW_COUNT 91
+#define CANON_OPTION_COUNT 225
+#define CANON_VALUE_COUNT 81
 
 extern const canon_option_t canon_options[CANON_OPTION_COUNT];
 extern const canon_row_t canon_rows[CANON_ROW_COUNT];

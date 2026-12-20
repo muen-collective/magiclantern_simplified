@@ -54,9 +54,10 @@ LV_FONT_DECLARE(ml_font_sans_28)
 #define CHEVRON_RIGHT "\xEF\x81\x94"
 
 #define CANON_TAB_SLOTS      7
-#define CANON_PAGE_SLOTS     4
+#define CANON_PAGE_SLOTS     5
 #define CANON_ROW_SLOTS      7
 #define CANON_OPTION_SLOTS   6
+#define CANON_MAX_Y           1222
 
 /* Camera-test scale: 28px primary text (was 20), 48px rows (was 37).
  * Seven rows fit; longer pages scroll to keep the focused row visible. */
@@ -104,6 +105,7 @@ struct canon_ui
     int option_cursor;
     int option_scroll;
     int row_scroll;
+    int guide_preview;
     char note[256];
     int note_warning;
 
@@ -118,6 +120,7 @@ struct canon_ui
     lv_obj_t *row_box[CANON_ROW_SLOTS];
     lv_obj_t *row_label[CANON_ROW_SLOTS];
     lv_obj_t *row_value[CANON_ROW_SLOTS];
+    lv_obj_t *row_meta[CANON_ROW_SLOTS];
     lv_obj_t *row_chevron[CANON_ROW_SLOTS];
     lv_obj_t *row_line[CANON_ROW_SLOTS];
     lv_obj_t *row_track[CANON_ROW_SLOTS];
@@ -132,6 +135,13 @@ struct canon_ui
 
     lv_obj_t *hint;
     lv_obj_t *output;
+
+    /* View-only guide preview (not recorded; a static layout test, not a
+     * replacement for Canon's live image). */
+    lv_obj_t *preview;
+    lv_obj_t *g43, *g169, *g239;
+    lv_obj_t *g43_label, *g169_label, *g239_label;
+    lv_obj_t *grid[4];
 };
 
 static struct canon_ui v;
@@ -170,6 +180,21 @@ static lv_obj_t *make_box(lv_obj_t *parent, uint32_t rgb, int x, int y, int w, i
     lv_obj_set_style_bg_opa(obj, LV_OPA_COVER, LV_PART_MAIN);
     lv_obj_set_style_bg_color(obj, canon_colour(rgb), LV_PART_MAIN);
     lv_obj_set_style_border_width(obj, 0, LV_PART_MAIN);
+    lv_obj_set_style_radius(obj, 0, LV_PART_MAIN);
+    lv_obj_set_pos(obj, x, y);
+    lv_obj_set_size(obj, w, h);
+    lv_obj_set_clickable(obj, false);
+    lv_obj_set_scrollable(obj, false);
+    return obj;
+}
+
+static lv_obj_t *make_guide_box(lv_obj_t *parent, uint32_t rgb, int x, int y, int w, int h)
+{
+    lv_obj_t *obj = lv_obj_create(parent);
+    lv_obj_remove_style_all(obj);
+    lv_obj_set_style_bg_opa(obj, LV_OPA_TRANSP, LV_PART_MAIN);
+    lv_obj_set_style_border_width(obj, 2, LV_PART_MAIN);
+    lv_obj_set_style_border_color(obj, canon_colour(rgb), LV_PART_MAIN);
     lv_obj_set_style_radius(obj, 0, LV_PART_MAIN);
     lv_obj_set_pos(obj, x, y);
     lv_obj_set_size(obj, w, h);
@@ -226,12 +251,15 @@ static int parse_hundredths(const char *s)
     return whole * 100 + frac;
 }
 
-/* Resolution in the prototype is shown as width × height, while its
- * pick-list is the ML width list.  Keep that derivation here. */
+/* Displayed frame = raw width × derived height.  Follow mlv_lite's
+ * calc_res_y: floor(w*d/n)+1, clamp to the live vertical max, then align the
+ * height for the format (lossless: even; uncompressed: 14→multiple8,
+ *12→multiple4,10→even).  The simple path is14-bit lossless open gate3:2. */
 static void refresh_resolution_text(void)
 {
     int rid = find_value_id("resolution");
     int aid = find_value_id("aspect");
+    int qid = find_value_id("dataFormat");
     if (rid < 0 || aid < 0) return;
     int width = parse_int_prefix(values[rid]);
     const char *ratio = values[aid];
@@ -239,12 +267,27 @@ static void refresh_resolution_text(void)
     for (const char *p = ratio; *p; p++) if (*p == ':') { colon = p; break; }
     int n = colon ? parse_hundredths(ratio) : 0;
     int d = colon ? parse_hundredths(colon + 1) : 0;
-    int height = (n > 0) ? (width * d + n / 2) / n : 0;
-    if (width > 0 && height > 0)
+    if (width <= 0 || n <= 0 || d <= 0) return;
+
+    int height = (width * d) / n + 1;
+    if (height > CANON_MAX_Y) height = CANON_MAX_Y;
+
+    const char *format = qid >= 0 ? values[qid] : "14-bit lossless";
+    if (strstr(format, "lossless"))
     {
-        snprintf(resbuf, sizeof(resbuf), "%d \xC3\x97 %d", width, height);
-        values[rid] = resbuf;
+        height &= ~1;
     }
+    else
+    {
+        int bpp = parse_int_prefix(format);
+        if (bpp <= 0) bpp = 14;
+        int remainder = ((width * bpp) / 8) % 8;
+        if (remainder == 0) height &= ~1;
+        else if (remainder == 4) height &= ~3;
+        else height &= ~7;
+    }
+    snprintf(resbuf, sizeof(resbuf), "%d \xC3\x97 %d", width, height);
+    values[rid] = resbuf;
 }
 
 static int row_visible(int row_index)
@@ -389,6 +432,22 @@ static void apply_option(const canon_option_t *option)
     v.focus = (int)(row - canon_rows);
 }
 
+static int is_aspect_guide(const canon_row_t *row)
+{
+    return strcmp(row->id, "guide43") == 0 ||
+           strcmp(row->id, "guide169") == 0 ||
+           strcmp(row->id, "guide239") == 0;
+}
+
+static uint32_t guide_colour(const char *value)
+{
+    if (strcmp(value, "Red") == 0) return 0xff5147;
+    if (strcmp(value, "Yellow") == 0) return 0xffd60a;
+    if (strcmp(value, "Green") == 0) return 0x35d65a;
+    if (strcmp(value, "Blue") == 0) return 0x42a5ff;
+    return 0;
+}
+
 /* Fill one widget row slot.  */
 static void fill_row(int slot, int row_index, int y, int focused)
 {
@@ -413,9 +472,32 @@ static void fill_row(int slot, int row_index, int y, int focused)
 
     int on = row->kind == CANON_KIND_TOGGLE && strcmp(value, "ON") == 0;
     set_text(v.row_value[slot], canon_i18n(value ? value : ""));
-    set_text_colour(v.row_value[slot], on ? C_GREEN : C_TEXT);
+    uint32_t value_colour = on ? C_GREEN : C_TEXT;
+    if (is_aspect_guide(row) && !focused)
+    {
+        uint32_t gc = guide_colour(value);
+        if (gc) value_colour = gc;
+    }
+    set_text_colour(v.row_value[slot], value_colour);
 
-    set_hidden(v.row_chevron[slot], row->kind == CANON_KIND_TOGGLE);
+    if (strcmp(row->id, "captureInfo") == 0)
+    {
+        int rid = find_value_id("resolution");
+        if (rid >= 0)
+        {
+            char meta[64];
+            snprintf(meta, sizeof(meta), "%s px", values[rid]);
+            set_text(v.row_meta[slot], meta);
+            set_text_colour(v.row_meta[slot], C_DIM);
+            set_hidden(v.row_meta[slot], 0);
+        }
+    }
+    else
+    {
+        set_hidden(v.row_meta[slot], 1);
+    }
+
+    set_hidden(v.row_chevron[slot], row->kind != CANON_KIND_CHOICE && row->kind != CANON_KIND_ACTION);
     set_text(v.row_chevron[slot], CHEVRON_RIGHT);
     set_text_colour(v.row_chevron[slot], C_FAINT);
 
@@ -527,6 +609,11 @@ static void update_open_choice(void)
         set_text(v.option_label[i], canon_i18n(option->label));
         lv_obj_set_pos(v.option_label[i], 24, 6);
         set_text_colour(v.option_label[i], option->locked ? C_FAINT : (cursor ? 0xffffff : C_TEXT));
+        if (!option->locked && is_aspect_guide(row))
+        {
+            uint32_t gc = guide_colour(option->label);
+            if (gc) set_text_colour(v.option_label[i], gc);
+        }
 
         if (option->detail[0])
         {
@@ -581,6 +668,45 @@ static void update_text_and_help(void)
     }
 }
 
+static void update_guide_preview(void)
+{
+    int id43 = find_value_id("guide43");
+    int id169 = find_value_id("guide169");
+    int id239 = find_value_id("guide239");
+    int idg = find_value_id("grid3x3");
+    const char *v43 = id43 >= 0 ? values[id43] : "OFF";
+    const char *v169 = id169 >= 0 ? values[id169] : "OFF";
+    const char *v239 = id239 >= 0 ? values[id239] : "OFF";
+    uint32_t c43 = guide_colour(v43);
+    uint32_t c169 = guide_colour(v169);
+    uint32_t c239 = guide_colour(v239);
+    int grid = idg >= 0 && strcmp(values[idg], "ON") == 0;
+
+    set_hidden(v.g43, !c43);
+    set_hidden(v.g169, !c169);
+    set_hidden(v.g239, !c239);
+    set_hidden(v.g43_label, !c43);
+    set_hidden(v.g169_label, !c169);
+    set_hidden(v.g239_label, !c239);
+    if (c43)
+    {
+        lv_obj_set_style_border_color(v.g43, canon_colour(c43), LV_PART_MAIN);
+        set_text_colour(v.g43_label, c43);
+    }
+    if (c169)
+    {
+        lv_obj_set_style_border_color(v.g169, canon_colour(c169), LV_PART_MAIN);
+        set_text_colour(v.g169_label, c169);
+    }
+    if (c239)
+    {
+        lv_obj_set_style_border_color(v.g239, canon_colour(c239), LV_PART_MAIN);
+        set_text_colour(v.g239_label, c239);
+    }
+    for (int i = 0; i < 4; i++) set_hidden(v.grid[i], !grid);
+    set_hidden(v.preview, 0);
+}
+
 void canon_menu_build(lv_obj_t *screen)
 {
     if (v.built) return;
@@ -626,6 +752,7 @@ void canon_menu_build(lv_obj_t *screen)
         v.row_line[i] = make_box(row, C_LINE, 0, ROW_H - 2, ROW_W, 1);
         v.row_label[i] = make_label(row, &ml_font_sans_28, C_TEXT, "", ROW_LABEL_X, 7, ROW_LABEL_W);
         v.row_value[i] = make_label(row, &ml_font_sans_28, C_TEXT, "", ROW_VALUE_X, 7, ROW_VALUE_W);
+        v.row_meta[i] = make_label(row, f18, C_DIM, "", 510, 14, 170);
         v.row_chevron[i] = make_label(row, f20, C_FAINT, CHEVRON_RIGHT, ROW_ICON_X, 13, 24);
         lv_obj_set_style_text_align(v.row_chevron[i], LV_TEXT_ALIGN_CENTER, LV_PART_MAIN);
         /* shadcn switch geometry scaled for the 70D's larger Canon rows:
@@ -666,6 +793,32 @@ void canon_menu_build(lv_obj_t *screen)
     set_hidden(v.marker, 1);
     set_hidden(v.panel, 1);
 
+    /* Guide preview. It is a static view-only layout check (dark backing,
+     * not a camera image), with the same boxes shown in the React study. */
+    v.preview = make_box(v.root, C_SCREEN, 0, 0, 720, 480);
+    v.g43 = make_guide_box(v.preview, 0xff5147, 41, 1, 638, 478);
+    v.g169 = make_guide_box(v.preview, 0xffd60a, 1, 38, 718, 404);
+    v.g239 = make_guide_box(v.preview, 0x35d65a, 1, 90, 718, 300);
+    v.g43_label = make_label(v.preview, f18, C_TEXT, "4:3", 49, 2, 80);
+    v.g169_label = make_label(v.preview, f18, C_TEXT, "16:9", 9, 39, 80);
+    v.g239_label = make_label(v.preview, f18, C_TEXT, "2.39:1", 9, 92, 90);
+    v.grid[0] = make_box(v.preview, 0xd8d8d8, 240, 0, 1, 438);
+    v.grid[1] = make_box(v.preview, 0xd8d8d8, 480, 0, 1, 438);
+    v.grid[2] = make_box(v.preview, 0xd8d8d8, 0, 160, 720, 1);
+    v.grid[3] = make_box(v.preview, 0xd8d8d8, 0, 320, 720, 1);
+    make_box(v.preview, C_TOPBAR, 0, 438, 720, 1);
+    make_label(v.preview, f18, 0xc8c8c8, "Framing guides", 16, 450, 145);
+    make_label(v.preview, f18, 0xa3a3a3, "Screen only - never recorded", 170, 450, 300);
+    make_label(v.preview, f18, 0xd2d2d2, "SET / BACK to return", 530, 450, 180);
+    set_hidden(v.g43, 1);
+    set_hidden(v.g169, 1);
+    set_hidden(v.g239, 1);
+    set_hidden(v.g43_label, 1);
+    set_hidden(v.g169_label, 1);
+    set_hidden(v.g239_label, 1);
+    for (int i = 0; i < 4; i++) set_hidden(v.grid[i], 1);
+    set_hidden(v.preview, 1);
+
     v.focus = canon_pages[canon_tabs[v.tab].page_start].row_start;
     v.built = 1;
     set_hidden(v.root, 1);
@@ -689,6 +842,7 @@ void canon_menu_set_visible(int visible)
 void canon_menu_close(void)
 {
     v.open = -1;
+    v.guide_preview = 0;
     v.note[0] = 0;
     v.note_warning = 0;
     /* Each camera-side menu open starts on Recording / Format, like the
@@ -703,6 +857,12 @@ void canon_menu_redraw(const struct menu_view_state *state)
 {
     (void)state;
     if (!v.built) return;
+
+    if (v.guide_preview)
+    {
+        update_guide_preview();
+        return;
+    }
 
     /* Tabs are only the left bar; page bar text and title vary by page. */
     for (int i = 0; i < CANON_PAGE_SLOTS; i++)
@@ -722,6 +882,17 @@ int canon_menu_key(enum menu_renderer_key key)
 {
     if (!v.built) return 0;
     if (key == MENU_RENDERER_KEY_NONE) return 0;
+
+    if (v.guide_preview)
+    {
+        if (key == MENU_RENDERER_KEY_SET || key == MENU_RENDERER_KEY_BACK)
+        {
+            v.guide_preview = 0;
+            update_guide_preview();
+            set_hidden(v.preview, 1);
+        }
+        return 1;
+    }
 
     const canon_tab_t *tab = &canon_tabs[v.tab];
     const canon_page_t *page = &canon_pages[tab->page_start + v.page];
@@ -804,6 +975,14 @@ int canon_menu_key(enum menu_renderer_key key)
             }
             else if (row->kind == CANON_KIND_ACTION)
             {
+                if (strcmp(row->id, "previewGuides") == 0)
+                {
+                    v.note[0] = 0;
+                    v.note_warning = 0;
+                    v.guide_preview = 1;
+                    update_guide_preview();
+                    return 1;
+                }
                 snprintf(v.note, sizeof(v.note), "%s",
                          canon_i18n("LVGL preview - action is not wired to the camera yet."));
                 v.note_warning = 1;
