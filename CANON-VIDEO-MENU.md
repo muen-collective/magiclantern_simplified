@@ -96,6 +96,19 @@ options persist in ML settings. A custom cropped `.bmp` can be dropped into
 `ML/CROPMKS/`; the camera loads at most nine and only files ending `.bmp` /
 `.BMP` (not leading dot/underscore).
 
+**REC/STBY notify replaces the old mock row.** The card's restored settings had
+`rec.notify = 1`, which is stock ML's large white-on-red **Red Crossout**
+“NOT RECORDING” frame in LiveView. That overlay is for STBY only; it is not a
+recording tally. The Recording → Movie Tools (and My Menu) row now reads and
+writes the real `Movie → REC/STBY notify` choice:
+
+- `OFF` → 0, no standby frame or extra text;
+- `Red Crossout` → 1, the large box + slash in standby;
+- `REC/STBY` → 2, only ML's small stock REC/STBY text.
+
+The card was set to `rec.notify = 0` (OFF) after this build. Choose `REC/STBY`
+if you still want ML's small text indicator, but not the crossout frame.
+
 **Half-shutter fix (mlv_lite.mo):** `raw_rec_should_preview()` previously made
 `Preview=Real-time` return to ML Framing preview whenever a long half-shutter
 press was detected. That is the slow redraw seen while acquiring focus. In the
@@ -186,8 +199,9 @@ round-trip, Zebras plus its thresholds/colour/record choice, Focus Peak plus
 threshold, Magic Zoom/Ghost/Level, Histogram/type and Waveform/size expansion
 and Vectorscope/Spotmeter toggles. Frames55–59 cover stock Cropmarks ON, the
 five bitmap choices, the inverted `Show in photo mode` value and
-`Show in PLAY mode`. The host stub asserts that those rows reached the real
-menu paths with the right integer values or BMP name. It passes (`PASS`) with
+`Show in PLAY mode`; frames60–62 cover REC/STBY notify reading Red Crossout
+and writing OFF / REC/STBY. The host stub asserts that those rows reached the
+real menu paths with the right integer values or BMP name. It passes (`PASS`) with
 `l8 unhandled 0, unused draws 0`; the LVGL heap peak is about79.8 kB on the
 64-bit host. The70D build uses a96 kB LVGL pool.
 

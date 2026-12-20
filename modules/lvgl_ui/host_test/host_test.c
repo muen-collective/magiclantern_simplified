@@ -580,6 +580,7 @@ static int host_overlay_waveform = 0, host_overlay_waveform_size = 0;
 static int host_overlay_vectorscope = 0, host_overlay_spotmeter = 0;
 static int host_crop_enabled = 0, host_crop_photo = 0, host_crop_play = 0;
 static int host_crop_bitmap = 0;
+static int host_rec_notify = 1;
 
 int menu_set_value_from_script(const char *menu, const char *entry, int value)
 {
@@ -608,6 +609,7 @@ int menu_set_value_from_script(const char *menu, const char *entry, int value)
     else if (strcmp(menu, "Overlay") == 0 && strcmp(entry, "Cropmarks") == 0) host_crop_enabled = value;
     else if (strcmp(menu, "Cropmarks") == 0 && strcmp(entry, "Show in photo mode") == 0) host_crop_photo = value;
     else if (strcmp(menu, "Cropmarks") == 0 && strcmp(entry, "Show in PLAY mode") == 0) host_crop_play = value;
+    else if (strcmp(menu, "Movie") == 0 && strcmp(entry, "REC/STBY notify") == 0) host_rec_notify = value;
     printf("  real menu.set(%s -> %s) = %d\n", menu, entry, value);
     return 1;
 }
@@ -656,6 +658,7 @@ int menu_get_value_from_script(const char *menu, const char *entry)
     if (strcmp(menu, "Cropmarks") == 0 && strcmp(entry, "Bitmap") == 0) return host_crop_bitmap;
     if (strcmp(menu, "Cropmarks") == 0 && strcmp(entry, "Show in photo mode") == 0) return host_crop_photo;
     if (strcmp(menu, "Cropmarks") == 0 && strcmp(entry, "Show in PLAY mode") == 0) return host_crop_play;
+    if (strcmp(menu, "Movie") == 0 && strcmp(entry, "REC/STBY notify") == 0) return host_rec_notify;
     return -1;
 }
 
@@ -1551,6 +1554,34 @@ int main(int argc, char **argv)
     if (host_crop_play != 1)
     {
         printf("FAIL: Show in PLAY mode did not drive Cropmarks/Show in PLAY mode\n");
+        failures++;
+    }
+    renderer->close();
+
+    // REC/STBY notify: the stale Red Crossout setting must be visible and
+    // switchable to OFF without the large red "NOT RECORDING" standby frame.
+    renderer->open();
+    set_view(m_movie, NULL, 0);
+    for (int i = 0; i < 4; i++) renderer->key(MENU_RENDERER_KEY_RIGHT); // Movie Tools
+    renderer->key(MENU_RENDERER_KEY_DOWN);         // REC/STBY notify
+    frame(dir, "60_canon_recnotify_red_crossout", 0, 0);
+    renderer->key(MENU_RENDERER_KEY_SET);          // open OFF / Red Crossout / REC/STBY
+    renderer->key(MENU_RENDERER_KEY_UP);           // Red Crossout -> OFF
+    renderer->key(MENU_RENDERER_KEY_SET);
+    frame(dir, "61_canon_recnotify_off", 0, 0);
+    if (host_rec_notify != 0)
+    {
+        printf("FAIL: REC/STBY notify OFF stored %d, expected 0\n", host_rec_notify);
+        failures++;
+    }
+    renderer->key(MENU_RENDERER_KEY_SET);
+    renderer->key(MENU_RENDERER_KEY_DOWN);         // OFF -> Red Crossout
+    renderer->key(MENU_RENDERER_KEY_DOWN);         // Red Crossout -> REC/STBY
+    renderer->key(MENU_RENDERER_KEY_SET);
+    frame(dir, "62_canon_recnotify_recstby", 0, 0);
+    if (host_rec_notify != 2)
+    {
+        printf("FAIL: REC/STBY notify REC/STBY stored %d, expected 2\n", host_rec_notify);
         failures++;
     }
     renderer->close();

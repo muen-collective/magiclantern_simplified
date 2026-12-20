@@ -388,6 +388,16 @@ static int overlay_choice_write(const char *id, const char *label, int option_in
         return menu_set_str_value_from_script("Cropmarks", "Bitmap",
                                               (char *)label, -1) == 1 ? 1 : 0;
     }
+    if (strcmp(id, "recNotify") == 0)
+    {
+        /* Suppress ML's large red standby crossout with OFF; REC/STBY gives
+         * only the small stock movie-mode text indicator. */
+        if (strcmp(label, "OFF") == 0) value = 0;
+        else if (strcmp(label, "Red Crossout") == 0) value = 1;
+        else if (strcmp(label, "REC/STBY") == 0) value = 2;
+        else return 0;
+        return menu_set_value_from_script("Movie", "REC/STBY notify", value) == 1 ? 1 : 0;
+    }
 
     if (strcmp(id, "globalDraw") == 0)
     {
@@ -539,6 +549,10 @@ static void sync_overlay_values_from_camera(void)
     if (n == 0 || n == 1) overlay_set_value("cropPhoto", n == 0 ? "ON" : "OFF");
     n = menu_get_value_from_script("Cropmarks", "Show in PLAY mode");
     if (n == 0 || n == 1) overlay_set_value("cropPlay", n ? "ON" : "OFF");
+
+    static const char *const rec_notify_text[] = { "OFF", "Red Crossout", "REC/STBY" };
+    n = menu_get_value_from_script("Movie", "REC/STBY notify");
+    if (n >= 0 && n <= 2) overlay_set_value("recNotify", rec_notify_text[n]);
 }
 
 static int row_visible(int row_index)
