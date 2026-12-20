@@ -205,18 +205,22 @@ overlay after the menu closes.
 
 `src/vectorscope.c` now draws a transparent, DaVinci-Resolve-style reference
 instead of the old opaque white-filled disc. Untouched frame pixels are left
-alone; only sampled pixels and 1px orange line art are written:
+alone; only target squares, sampled pixels and 1px orange graticule are written:
 
-- outer ring, 12 degree ticks, centre axes and the 663/1024 skin-tone (I) line;
-- six corner-bracket targets with bitmap labels R, M, B, C, G, Y at the stock
-  70D target positions;
+- outer ring, 12 degree ticks and centre axes — **no skin-tone line**;
+- six solid 13×13 color targets at the stock 70D positions: red, magenta,
+  blue, cyan, green and yellow. The trace is drawn over the targets so a hit
+  stays visible, then the orange graticule is drawn last;
 - sample density remains palette black-to-white, with the existing out-of-gamut
   red ring still visible.
 
-The React LiveView scope uses the same idea (transparent box, orange circle /
-axes / bracket targets / labels) so design and camera match. This is built;
-the exact line weight and legibility on the 70D LCD still need an on-camera
-look.
+The accepted **CAMERA 1:1 / MlNativeHud** React view uses the same idea. Its
+`ML OVERLAY → VECTORSCOPE` preview toggle shows a transparent 256×256 scope
+at the native overlay position (32,64), with orange circle/axes, six filled
+color targets and no `VEC` label or skin-tone guide line. The older concept
+LiveView is left unchanged. The purpose is to compare the skin-tone trace
+against the target colors themselves. This is built; exact line weight and
+legibility on the 70D LCD still need an on-camera look.
 
 ## Japanese localization framework
 
