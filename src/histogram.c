@@ -24,7 +24,7 @@ extern int FAST get_y_skip_offset_for_overlays();
 extern int nondigic_zoom_overlay_enabled();
 
 
-CONFIG_INT( "hist.draw", hist_draw,  1 );
+CONFIG_INT( "hist.draw", hist_draw,  0 ); // Video OS: histogram is opt-in
 #ifdef FEATURE_RAW_HISTOGRAM
 CONFIG_INT( "hist.type", hist_type,  2 );
 #else

@@ -43,6 +43,8 @@ walks back one level. With the X present, six full-name tabs are shown at once.
 
 - Movie LiveView only. No photo-mode HUD and no HUD while the ML menu is open.
 - Touch is ignored while recording. An open editor closes if recording starts.
+- The histogram and centre spotmeter percentage are off by default in this
+  build; they stay available as opt-in Overlay menu items.
 - Only the four fields above exist in this trial. FPS, resolution, timecode,
   audio/VU and overlays are not added yet.
 - Changes are single taps; there is no press-and-hold repeat.

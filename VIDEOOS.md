@@ -40,6 +40,18 @@ walk back one level. Other single-finger touches keep ML's existing `Q`/back
 behaviour. The renderer gets this through the new optional
 `menu_renderer.touch(x, y)` callback; the classic menu is unchanged.
 
+## Video OS overlay defaults
+
+Two ML LiveView exposures aids are **off by default in this tree** and remain
+available in the Overlay menu as opt-in:
+
+- `hist.draw = 0` — no histogram on start.
+- `spotmeter.draw = 0` — no centre spotmeter square / percentage on start.
+
+These are the compiled defaults in `src/histogram.c` and `src/zebra.c`. A
+`magic.cfg` saved on a card before this change can still supply the old values;
+turn the two items off once (or clear that saved setting) after installing.
+
 ## LiveView HUD trial (native BMP overlay)
 
 The `lvgl_ui` branch only renders ML menus. A first native LiveView HUD is now
