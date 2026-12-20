@@ -85,7 +85,7 @@ static const struct { const char *en; const char *ja; } ja_table[] = {
     { "Card warm-up", "カードのウォームアップ" },
     { "Check card read/write speed with a 16 MB buffer. Uses a 1 GB temp file. For RAW video, run it in movie mode or PLAY mode.", "16 MB バッファでカードの読み取り/書き込み速度をチェックします。 1GBの一時ファイルを使用します。 RAW ビデオの場合は、ムービー モードまたは PLAY モードで実行します。" },
     { "Checks various buffer sizes. You do not need it for RAW video benchmarks; it is for optimizing video buffering.", "さまざまなバッファサイズをチェックします。 RAW ビデオのベンチマークには必要ありません。これはビデオバッファリングを最適化するためのものです。" },
-    { "Choose one of our four Video OS cropmark guides: Academy, Cinemascope, Square or Widescreen.", "4つの Video OS クロップマークガイド（Academy／Cinemascope／Square／Widescreen）から選びます。" },
+    { "Choose one of our five Video OS cropmark guides: Academy, Cinemascope, Square, Vertical or Widescreen.", "5つの Video OS クロップマークガイド（Academy／Cinemascope／Square／Vertical／Widescreen）から選びます。" },
     { "Choose the sensor readout. FULL WIDTH is the tested 3×3 mode.", "センサーの読み取り値を選択します。 FULL WIDTH はテスト済みの 3×3 モードです。" },
     { "Chroma and saturation scope.", "彩度と彩度の範囲。" },
     { "Cloudy", "曇り" },

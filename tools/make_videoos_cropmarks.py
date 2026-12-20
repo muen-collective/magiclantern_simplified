@@ -90,6 +90,8 @@ def cropmarks(name, rect, title, ratio):
         label_pill(fg, shadow, (18, 50), title, ratio, font)
     elif name == "Square":
         label_pill(fg, shadow, (135, 53), title, ratio, font)
+    elif name == "Vertical":
+        label_pill(fg, shadow, (214, 53), title, ratio, font)
 
     return Image.alpha_composite(shadow, fg)
 
@@ -126,6 +128,7 @@ def main():
         ("Academy", (31, 0, 689, 479), "ACADEMY", "1.37:1"),
         ("Cinemascope", (0, 89, 719, 390), "CINEMASCOPE", "2.39:1"),
         ("Square", (120, 0, 599, 479), "SQUARE", "1:1"),
+        ("Vertical", (200, 0, 519, 479), "VERTICAL", "2:3"),
         ("Widescreen", (0, 38, 719, 442), "HD WIDESCREEN", "16:9"),
     ]
     for name, rect, title, ratio in specs:

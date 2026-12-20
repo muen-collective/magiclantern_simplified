@@ -335,14 +335,14 @@ static char zebra_under_text[16];
 static char focus_peak_thr_text[16];
 
 static const char *const crop_bitmap_names[] =
-    { "Academy", "Cinemascope", "Square", "Widescreen" };
+    { "Academy", "Cinemascope", "Square", "Vertical", "Widescreen" };
 static const char *const crop_bitmap_files[] =
-    { "Academy.bmp", "Cinemascope.bmp", "Square.bmp", "Widescreen.bmp" };
-static const char *const crop_bitmap_ratios[] = { "1.37:1", "2.39:1", "1:1", "16:9" };
+    { "Academy.bmp", "Cinemascope.bmp", "Square.bmp", "Vertical.bmp", "Widescreen.bmp" };
+static const char *const crop_bitmap_ratios[] = { "1.37:1", "2.39:1", "1:1", "2:3", "16:9" };
 
 static int crop_bitmap_index(const char *name)
 {
-    for (int i = 0; i < 4; i++)
+    for (int i = 0; i < 5; i++)
         if (strcmp(name, crop_bitmap_names[i]) == 0) return i;
     return -1;
 }
@@ -398,7 +398,7 @@ static int overlay_choice_write(const char *id, const char *label, int option_in
     if (strcmp(id, "cropBitmap") == 0)
     {
         /* Bitmap is a select/cycle entry. Set it by its displayed BMP name. */
-        if (option_index < 0 || option_index >= 4) return 0;
+        if (option_index < 0 || option_index >= 5) return 0;
         return menu_set_str_value_from_script("Cropmarks", "Bitmap",
                                               (char *)crop_bitmap_files[option_index], -1) == 1 ? 1 : 0;
     }
@@ -556,7 +556,7 @@ static void sync_overlay_values_from_camera(void)
     n = menu_get_value_from_script("Overlay", "Cropmarks");
     if (n == 0 || n == 1) overlay_set_value("cropMarks", n ? "ON" : "OFF");
     n = menu_get_value_from_script("Cropmarks", "Bitmap");
-    if (n >= 0 && n < 4) overlay_set_value("cropBitmap", crop_bitmap_names[n]);
+    if (n >= 0 && n < 5) overlay_set_value("cropBitmap", crop_bitmap_names[n]);
     n = menu_get_value_from_script("Cropmarks", "Show in photo mode");
     if (n == 0 || n == 1) overlay_set_value("cropPhoto", n == 0 ? "ON" : "OFF");
     n = menu_get_value_from_script("Cropmarks", "Show in PLAY mode");

@@ -24,8 +24,8 @@ Recording tab is unchanged: AUX, MLV Advanced, Movie Tools.
 
 **Screen** (monitor icon; previously titled Monitoring) has three pages.
 Page1 is **CROPMARKS** and mirrors stock ML: a **Cropmarks** master toggle,
-then **Bitmap** with our four guides shown by friendly name only — **Academy**,
-**Cinemascope**, **Square**, **Widescreen** — with the ratio in gray beside
+then **Bitmap** with our five guides shown by friendly name only — **Academy**,
+**Cinemascope**, **Square**, **Vertical**, **Widescreen** — with the ratio in gray beside
 each name instead of a `.bmp` filename, **Show in photo mode** and
 **Show in PLAY mode**.
 The child rows appear only while Cropmarks is ON.
@@ -95,27 +95,30 @@ they could not draw on LiveView. The new rows call:
   so the UI inverts this one);
 - `Cropmarks → Show in PLAY mode`.
 
-The card now contains only our four guides and is preconfigured with
+The card now contains only our five guides and is preconfigured with
 `crop.enable=1` and `crop.index=0` (Academy). The selected filename plus the
 two display options persist in ML settings. A custom cropped `.bmp` can be
 dropped into `ML/CROPMKS/`; the camera loads at most nine files and only names
 ending `.bmp` / `.BMP` (not leading dot/underscore).
 
-**Our four Video OS cropmarks** are transparent guides, not opaque bars:
+**Our five Video OS cropmarks** are transparent guides, not opaque bars:
 
 - `Academy.bmp` — **Academy 1.37:1**, 659×480 at the centre (x31..689), full height;
 - `Cinemascope.bmp` — **2.39:1**, 720×301 at the centre (y89..390), full width;
 - `Square.bmp` — **1:1**, 480×480 at the centre (x120..599), full height;
+- `Vertical.bmp` — **2:3 portrait**, 320×480 at the centre (x200..519), for
+  social/phone vertical video;
 - `Widescreen.bmp` — **HD widescreen 16:9 / 1.78:1**, 720×405 (y38..442).
 
 Each has a thin white active-frame hairline with a black halo, orange corner
 brackets and centre reticle. The label has the **name in white** and the
 **ratio in gray** (palette index 10), both with a black halo.
 In the camera menu the Bitmap row and picker use the same presentation:
-`Academy 1.37:1`, `Cinemascope 2.39:1`, `Square 1:1`, `Widescreen 16:9`,
+`Academy 1.37:1`, `Cinemascope 2.39:1`, `Square 1:1`, `Vertical 2:3`,
+`Widescreen 16:9`,
 with the ratio in the dim gray column and no `.bmp` text. Internally the
 picker still selects the corresponding `Academy.bmp` / `Cinemascope.bmp` /
-`Square.bmp` / `Widescreen.bmp` files.
+`Square.bmp` / `Vertical.bmp` / `Widescreen.bmp` files.
 `MAX_CROP_NAME_LEN` was raised from 15 to 24 so `Cinemascope.bmp` fits the
 stock `cropmark_names` buffer without truncation. The default selected guide
 is now `Academy.bmp` (listed first by the stock sorted directory order).
@@ -222,7 +225,7 @@ fine-tuning. Frames43–54 cover Screen Scopes/Overlays, Global Draw enum
 round-trip, Zebras plus its thresholds/colour/record choice, Focus Peak plus
 threshold, Magic Zoom/Ghost/Level, Histogram/type and Waveform/size expansion
 and Vectorscope/Spotmeter toggles. Frames55–59 cover Cropmarks ON, the
-four custom bitmap choices, the inverted `Show in photo mode` value and
+five custom bitmap choices, the inverted `Show in photo mode` value and
 `Show in PLAY mode`; frames60–62 cover REC/STBY notify reading Red Crossout
 and writing OFF / REC/STBY. The host stub asserts that those rows reached the
 real menu paths with the right integer values or BMP name. It passes (`PASS`) with
