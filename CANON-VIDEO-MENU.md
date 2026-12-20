@@ -73,6 +73,8 @@ Known limits: mock settings only, no real callbacks; no touch hit-testing for
 the Canon rows yet (only the existing close-X touch remains); rows/options
 that exceed their width ellipsize.  Closed-choice and action rows use the
 right-chevron glyph (FontAwesome angle-right, already in the ML symbol font).
-Toggle rows use a Lucide-style toggle-left / toggle-right outline (42×24,
-2px stroke), with the Lucide-proportioned 8px dot left for OFF and right +
-green for ON; the ON value label is green.
+Toggle rows use a hand-rolled shadcn-style switch: a filled 44×26 rounded
+track with a 22px round thumb inset 2px. OFF is the muted track with the
+thumb on the left; ON slides the thumb right (20px) and makes the track +
+value label green. This is native LVGL geometry following shadcn's
+track/thumb model, not an import of shadcn's React component.

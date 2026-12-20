@@ -47,6 +47,7 @@ LV_FONT_DECLARE(ml_font_sans_28)
 #define C_OPTION      0x131517
 #define C_OPTION_ON   0x24272a
 #define C_TRACK_OFF   0x222426
+#define C_SWITCH_OFF  0x3b3f42
 
 /* FontAwesome angle-right (LV_SYMBOL_RIGHT, U+F054), a plain right chevron. */
 #define CHEVRON_RIGHT "\xEF\x81\x94"
@@ -408,14 +409,14 @@ static void fill_row(int slot, int row_index, int y, int focused)
     set_hidden(v.row_knob[slot], row->kind != CANON_KIND_TOGGLE);
     if (row->kind == CANON_KIND_TOGGLE)
     {
-        /* Lucide-style toggle-left / toggle-right: an outlined pill with a
-         * filled dot on the left when OFF and on the right when ON.  The ON
-         * dot and the ON value label are green. */
-        lv_obj_set_style_bg_opa(v.row_track[slot], LV_OPA_TRANSP, LV_PART_MAIN);
-        lv_obj_set_style_border_color(v.row_track[slot], canon_colour(on ? C_DIM : C_FAINT), LV_PART_MAIN);
-        lv_obj_set_style_border_width(v.row_track[slot], 2, LV_PART_MAIN);
-        lv_obj_set_pos(v.row_knob[slot], on ? 25 : 9, 8);
-        set_bg(v.row_knob[slot], on ? C_GREEN : C_DIM);
+        /* Hand-rolled shadcn-style switch: a filled rounded track with a
+         * large round thumb that slides across.  Off = muted track + light
+         * thumb; on = green track + dark thumb and the green ON value. */
+        lv_obj_set_style_bg_opa(v.row_track[slot], LV_OPA_COVER, LV_PART_MAIN);
+        lv_obj_set_style_border_width(v.row_track[slot], 0, LV_PART_MAIN);
+        set_bg(v.row_track[slot], on ? C_GREEN : C_SWITCH_OFF);
+        lv_obj_set_pos(v.row_knob[slot], on ? 20 : 2, 2);
+        set_bg(v.row_knob[slot], on ? C_SCREEN : C_TEXT);
     }
 }
 
@@ -613,15 +614,15 @@ void canon_menu_build(lv_obj_t *screen)
         v.row_value[i] = make_label(row, &ml_font_sans_28, C_TEXT, "", ROW_VALUE_X, 7, ROW_VALUE_W);
         v.row_chevron[i] = make_label(row, f20, C_FAINT, CHEVRON_RIGHT, ROW_ICON_X, 13, 24);
         lv_obj_set_style_text_align(v.row_chevron[i], LV_TEXT_ALIGN_CENTER, LV_PART_MAIN);
-        v.row_track[i] = make_box(row, C_TRACK_OFF, 664, 12, 42, 24);
-        lv_obj_set_style_bg_opa(v.row_track[i], LV_OPA_TRANSP, LV_PART_MAIN);
-        lv_obj_set_style_radius(v.row_track[i], 12, LV_PART_MAIN);
-        lv_obj_set_style_border_width(v.row_track[i], 2, LV_PART_MAIN);
-        lv_obj_set_style_border_color(v.row_track[i], canon_colour(C_FAINT), LV_PART_MAIN);
-        /* Lucide's circle is r=2 inside a 20x12 pill; at our 2x scale it is
-         * an 8px dot in the 42x24 outline, not a 16px disc. */
-        v.row_knob[i] = make_box(v.row_track[i], C_DIM, 9, 8, 8, 8);
-        lv_obj_set_style_radius(v.row_knob[i], 4, LV_PART_MAIN);
+        /* shadcn switch geometry scaled for the 70D's larger Canon rows:
+         * 44x26 track, 22px thumb, 2px inset.  The checked thumb is
+         * translated to the far right (20px), unchecked stays at 2px. */
+        v.row_track[i] = make_box(row, C_TRACK_OFF, 660, 11, 44, 26);
+        lv_obj_set_style_bg_opa(v.row_track[i], LV_OPA_COVER, LV_PART_MAIN);
+        lv_obj_set_style_radius(v.row_track[i], 13, LV_PART_MAIN);
+        lv_obj_set_style_border_width(v.row_track[i], 0, LV_PART_MAIN);
+        v.row_knob[i] = make_box(v.row_track[i], C_TEXT, 2, 2, 22, 22);
+        lv_obj_set_style_radius(v.row_knob[i], 11, LV_PART_MAIN);
         set_hidden(v.row_track[i], 1);
         set_hidden(v.row_knob[i], 1);
     }
