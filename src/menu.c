@@ -5408,6 +5408,10 @@ int handle_ml_menu_touch(struct event * event)
     int button_code = event->param;
     switch (button_code) {
         case BGMT_TOUCH_1_FINGER:
+#if defined(CONFIG_EOSM)
+            /* The event-object layout used by gui_touch_get_xy() is EOS M
+             * specific; other touchscreens keep their historical Q/Trash
+             * touch mapping until their coordinates are verified. */
             if (menu_renderer && !menu_renderer_refused &&
                 menu_renderer->touch && menu_renderer_drew_last)
             {
@@ -5416,6 +5420,7 @@ int handle_ml_menu_touch(struct event * event)
                     menu_renderer->touch(x, y))
                     return 0;
             }
+#endif
             fake_simple_button(BGMT_Q);
             return 0;
         case BGMT_TOUCH_2_FINGER:
