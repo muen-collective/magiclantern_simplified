@@ -616,9 +616,8 @@ int menu_set_value_from_script(const char *menu, const char *entry, int value)
 
 int menu_set_str_value_from_script(const char *menu, const char *entry, char *value, int value_int)
 {
-    static const char *const files[4] = {
-        "Academy.bmp", "Cinemascope.bmp", "Square.bmp", "Widescreen.bmp"
-    };
+    static const char *const files[4] =
+        { "Academy.bmp", "Cinemascope.bmp", "Square.bmp", "Widescreen.bmp" };
     if (strcmp(menu, "Cropmarks") == 0 && strcmp(entry, "Bitmap") == 0)
     {
         for (int i = 0; i < 4; i++)

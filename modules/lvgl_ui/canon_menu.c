@@ -334,6 +334,19 @@ static char zebra_over_text[16];
 static char zebra_under_text[16];
 static char focus_peak_thr_text[16];
 
+static const char *const crop_bitmap_names[] =
+    { "Academy", "Cinemascope", "Square", "Widescreen" };
+static const char *const crop_bitmap_files[] =
+    { "Academy.bmp", "Cinemascope.bmp", "Square.bmp", "Widescreen.bmp" };
+static const char *const crop_bitmap_ratios[] = { "1.37:1", "2.39:1", "1:1", "16:9" };
+
+static int crop_bitmap_index(const char *name)
+{
+    for (int i = 0; i < 4; i++)
+        if (strcmp(name, crop_bitmap_names[i]) == 0) return i;
+    return -1;
+}
+
 static void overlay_set_value(const char *id, const char *text)
 {
     int vid = find_value_id(id);
@@ -385,8 +398,9 @@ static int overlay_choice_write(const char *id, const char *label, int option_in
     if (strcmp(id, "cropBitmap") == 0)
     {
         /* Bitmap is a select/cycle entry. Set it by its displayed BMP name. */
+        if (option_index < 0 || option_index >= 4) return 0;
         return menu_set_str_value_from_script("Cropmarks", "Bitmap",
-                                              (char *)label, -1) == 1 ? 1 : 0;
+                                              (char *)crop_bitmap_files[option_index], -1) == 1 ? 1 : 0;
     }
     if (strcmp(id, "recNotify") == 0)
     {
@@ -480,8 +494,6 @@ static void sync_overlay_values_from_camera(void)
     static const char *const histogram_type_text[] =
         { "YUV-based, Luma", "YUV-based, RGB", "RAW-based (RGB)", "RAW HistoBar (MAX)" };
     static const char *const waveform_size_text[] = { "Small", "Large", "FullScreen" };
-    static const char *const crop_bitmap_text[] =
-        { "Academy.bmp", "Cinemascope.bmp", "Square.bmp", "Widescreen.bmp" };
     int n;
 
     n = menu_get_value_from_script("Overlay", "Global Draw");
@@ -544,7 +556,7 @@ static void sync_overlay_values_from_camera(void)
     n = menu_get_value_from_script("Overlay", "Cropmarks");
     if (n == 0 || n == 1) overlay_set_value("cropMarks", n ? "ON" : "OFF");
     n = menu_get_value_from_script("Cropmarks", "Bitmap");
-    if (n >= 0 && n < 4) overlay_set_value("cropBitmap", crop_bitmap_text[n]);
+    if (n >= 0 && n < 4) overlay_set_value("cropBitmap", crop_bitmap_names[n]);
     n = menu_get_value_from_script("Cropmarks", "Show in photo mode");
     if (n == 0 || n == 1) overlay_set_value("cropPhoto", n == 0 ? "ON" : "OFF");
     n = menu_get_value_from_script("Cropmarks", "Show in PLAY mode");
@@ -811,6 +823,20 @@ static void fill_row(int slot, int row_index, int y, int focused)
             set_text(v.row_meta[slot], meta);
             set_text_colour(v.row_meta[slot], C_DIM);
             set_hidden(v.row_meta[slot], 0);
+        }
+    }
+    else if (strcmp(row->id, "cropBitmap") == 0)
+    {
+        int bitmap = crop_bitmap_index(value);
+        if (bitmap >= 0)
+        {
+            set_text(v.row_meta[slot], crop_bitmap_ratios[bitmap]);
+            set_text_colour(v.row_meta[slot], C_DIM);
+            set_hidden(v.row_meta[slot], 0);
+        }
+        else
+        {
+            set_hidden(v.row_meta[slot], 1);
         }
     }
     else

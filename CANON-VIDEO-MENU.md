@@ -24,8 +24,9 @@ Recording tab is unchanged: AUX, MLV Advanced, Movie Tools.
 
 **Screen** (monitor icon; previously titled Monitoring) has three pages.
 Page1 is **CROPMARKS** and mirrors stock ML: a **Cropmarks** master toggle,
-then **Bitmap** with our four `Academy.bmp`, `Cinemascope.bmp`, `Square.bmp`
-and `Widescreen.bmp` guides, **Show in photo mode** and
+then **Bitmap** with our four guides shown by friendly name only — **Academy**,
+**Cinemascope**, **Square**, **Widescreen** — with the ratio in gray beside
+each name instead of a `.bmp` filename, **Show in photo mode** and
 **Show in PLAY mode**.
 The child rows appear only while Cropmarks is ON.
 
@@ -110,6 +111,11 @@ ending `.bmp` / `.BMP` (not leading dot/underscore).
 Each has a thin white active-frame hairline with a black halo, orange corner
 brackets and centre reticle. The label has the **name in white** and the
 **ratio in gray** (palette index 10), both with a black halo.
+In the camera menu the Bitmap row and picker use the same presentation:
+`Academy 1.37:1`, `Cinemascope 2.39:1`, `Square 1:1`, `Widescreen 16:9`,
+with the ratio in the dim gray column and no `.bmp` text. Internally the
+picker still selects the corresponding `Academy.bmp` / `Cinemascope.bmp` /
+`Square.bmp` / `Widescreen.bmp` files.
 `MAX_CROP_NAME_LEN` was raised from 15 to 24 so `Cinemascope.bmp` fits the
 stock `cropmark_names` buffer without truncation. The default selected guide
 is now `Academy.bmp` (listed first by the stock sorted directory order).

@@ -221,10 +221,10 @@ const canon_option_t canon_options[CANON_OPTION_COUNT] = {
     { "SDR104", "", 0 },
     { "English", "", 0 },
     { "日本語", "", 0 },
-    { "Academy.bmp", "", 0 },
-    { "Cinemascope.bmp", "", 0 },
-    { "Square.bmp", "", 0 },
-    { "Widescreen.bmp", "", 0 },
+    { "Academy", "1.37:1", 0 },
+    { "Cinemascope", "2.39:1", 0 },
+    { "Square", "1:1", 0 },
+    { "Widescreen", "16:9", 0 },
 };
 
 const canon_row_t canon_rows[CANON_ROW_COUNT] = {
@@ -418,7 +418,7 @@ const char *const canon_value_initial[CANON_VALUE_COUNT] = {
     "English",
     "Open gate 3:2",
     "OFF",
-    "Academy.bmp",
+    "Academy",
     "ON",
     "OFF",
     "",
