@@ -24,6 +24,7 @@
 
 #include "dryos.h"
 #include "lens.h"
+#include "videoos_hud.h"
 #include "property.h"
 #include "bmp.h"
 #include "config.h"
@@ -221,6 +222,10 @@ void
 update_lens_display(int top, int bottom)
 {
     if (top) draw_ml_topbar();
+#ifdef FEATURE_VIDEOOS_HUD
+    if (bottom && videoos_hud_redraw())
+        return;
+#endif
     if (bottom) draw_ml_bottombar();
     //~ lvinfo_display(top, bottom);
     //~ info_print_screen();
@@ -3023,7 +3028,7 @@ static LVINFO_UPDATE_FUNC(is_update)
     }
 }
 
-static LVINFO_UPDATE_FUNC(av_update)
+LVINFO_UPDATE_FUNC(av_update)
 {
     LVINFO_BUFFER(8);
 
@@ -3039,7 +3044,7 @@ static LVINFO_UPDATE_FUNC(av_update)
     }
 }
 
-static LVINFO_UPDATE_FUNC(tv_update)
+LVINFO_UPDATE_FUNC(tv_update)
 {
     LVINFO_BUFFER(16);
 
@@ -3066,7 +3071,7 @@ static LVINFO_UPDATE_FUNC(tv_update)
 static int (*dual_iso_is_active)() = MODULE_FUNCTION(dual_iso_is_active);
 static int (*dual_iso_get_alternate_iso)() = MODULE_FUNCTION(dual_iso_get_alternate_iso);
 
-static LVINFO_UPDATE_FUNC(iso_update)
+LVINFO_UPDATE_FUNC(iso_update)
 {
     LVINFO_BUFFER(16);
 
@@ -3171,7 +3176,7 @@ static LVINFO_UPDATE_FUNC(iso_update)
     }
 }
 
-static LVINFO_UPDATE_FUNC(wb_update)
+LVINFO_UPDATE_FUNC(wb_update)
 {
     LVINFO_BUFFER(16);
     

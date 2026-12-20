@@ -28,6 +28,14 @@ Validated both in the host renderer and in qemu-eos v4.2.1 with the EOS M model.
 The blue active tab, blue editable value, and orange "only works in LiveView"
 message render correctly at 720 × 480.
 
+## LiveView HUD trial (native BMP overlay)
+
+The `lvgl_ui` branch only renders ML menus. A first native LiveView HUD is now
+being tried separately in `src/videoos_hud.c`: four large bottom cards for
+SHUTTER, APERTURE, ISO and WHITE BALANCE, with a centered −/+ touch editor.
+It replaces the ML bottom info bar only in Movie LiveView; the top bar and the
+LVGL menu are untouched. See [LIVEVIEW-HUD-M1.md](LIVEVIEW-HUD-M1.md).
+
 ## Next design work
 
 1. **Information architecture.** The upstream menu shows many ML tabs (Audio,

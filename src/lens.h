@@ -364,6 +364,11 @@ int expo_value_rounding_ok(int raw, int is_aperture);
 
 void draw_ml_topbar();
 void draw_ml_bottombar();
+struct lvinfo_item;
+void av_update(struct lvinfo_item * item, int can_draw);
+void tv_update(struct lvinfo_item * item, int can_draw);
+void iso_update(struct lvinfo_item * item, int can_draw);
+void wb_update(struct lvinfo_item * item, int can_draw);
 
 // half shutter
 void SW1(int v, int wait);
