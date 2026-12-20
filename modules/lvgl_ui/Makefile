@@ -23,7 +23,7 @@ LVGL_OBJS = $(patsubst $(LVGL_DIR)/%.c,$(BUILD_DIR)/lvgl/%.o,$(LVGL_SRCS))
 LVGL_UI_FONT_SIZES = 20 24 28
 LVGL_UI_FONT_BPP = 2
 LVGL_UI_TTF_DIR = $(LVGL_DIR)/scripts/generators/built_in_font
-LVGL_UI_TTFS = $(LVGL_UI_TTF_DIR)/Montserrat-Medium.ttf                $(LVGL_UI_TTF_DIR)/DejaVuSans.ttf                $(LVGL_UI_TTF_DIR)/FontAwesome5-Solid+Brands+Regular.woff
+LVGL_UI_TTFS = fonts/RobotoCondensed-Medium.ttf $(LVGL_UI_TTF_DIR)/DejaVuSans.ttf $(LVGL_UI_TTF_DIR)/FontAwesome5-Solid+Brands+Regular.woff
 LVGL_UI_FONT_OBJS = $(patsubst %,$(BUILD_DIR)/ml_font_sans_%.o,$(LVGL_UI_FONT_SIZES))
 
 LVGL_UI_OBJS = $(BUILD_DIR)/lvgl_menu.o \

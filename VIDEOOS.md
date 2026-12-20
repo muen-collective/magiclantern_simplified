@@ -52,6 +52,15 @@ These are the compiled defaults in `src/histogram.c` and `src/zebra.c`. A
 `magic.cfg` saved on a card before this change can still supply the old values;
 turn the two items off once (or clear that saved setting) after installing.
 
+## Typography
+
+The UI primary face is now **Roboto Condensed Medium** (Apache 2.0, notice at
+`modules/lvgl_ui/fonts/Roboto-NOTICE.txt`).  `modules/lvgl_ui/Makefile` and the
+host-test Makefile generate the 20/24/28px fonts from that TTF.  The existing
+`lvgl_font.c` glyph backend maps these into ML's `FONT_SANS_23/28/32` slots, so
+the LVGL menu and the core `bmp_printf` LiveView HUD both use the condensed face.
+The former Montserrat Medium source is no longer the primary face.
+
 ## LiveView HUD trial (native BMP overlay)
 
 The `lvgl_ui` branch only renders ML menus. A first native LiveView HUD is now

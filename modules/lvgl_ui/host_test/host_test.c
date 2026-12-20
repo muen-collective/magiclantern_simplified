@@ -409,7 +409,12 @@ static const struct menu_text_page about_page = {
             "Works for photos and for raw video.  Set the second ISO in "
             "the submenu; the difference between the two decides the "
             "extra range.  Two stops are a safe start, more needs care "
-            "with the transition between the two exposures.",
+            "with the transition between the two exposures.\n\n"
+            "For video, use a fast card and check that the raw buffer is "
+            "filling steadily before recording a long take.  Start with "
+            "14-bit lossless, then compare against 12-bit if the card or "
+            "buffer complains; this extra paragraph keeps the About page "
+            "scroll test meaningful with the condensed UI font.",
     .footer = "Author: example\nLicense: GPL\n"
               "Built on 2026-11-30 by host_test.",
 };
@@ -797,7 +802,8 @@ int main(int argc, char **argv)
     // help scrolling: the help + help2 above don't fit in 3 lines
     // once there's a warning too; check the scroll position over time
     m_expo->infos[2].warning_level = MENU_WARN_NOT_WORKING;
-    m_expo->infos[2].warning = "Shutter speed is automatic - cannot adjust manually.";
+    m_expo->infos[2].warning =
+        "Shutter speed is automatic; cannot be adjusted manually in Movie mode. Choose a fixed shutter.";
     fake_ms = 100000;
     frame(dir, "13d_help_scroll_0s", 0, 0);     // text changed: top
     if (renderer->frame_delay() <= 0)
