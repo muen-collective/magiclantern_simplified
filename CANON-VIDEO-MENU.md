@@ -41,7 +41,13 @@ actions were folded in during generation.
 - **Left / Right**: previous / next page. At the first/last page of a tab it
   wraps to the previous/next tab (so all 7 tabs are reachable without touch).
 - **Q / Back** closes an open choice; with no choice open it closes the menu.
-- Options per picker: 7 visible at once, scrolled to keep the cursor visible.
+- Rows: 28px primary type (was 20), 48px tall, 7 visible at a time.  Nine-row
+  pages (Movie Tools) scroll vertically to keep the focused row visible.
+  Long benchmark labels fall to 22px so the full names fit; details are 18px.
+  Help text is 18px and wraps to two lines in the 48px help bar.
+- Options per picker: 6 visible at once (46px rows), scrolled to keep the
+  cursor visible.  The 28px labels align with the value column; detail text
+  is clipped/ellipsized to the picker width.
 
 ## Build / verification
 
@@ -54,10 +60,11 @@ make -C modules/lvgl_ui/host_test && modules/lvgl_ui/host_test/build/host_test o
 
 The host test now adds frames 20–28 for the Canon screen: default Record page,
 Sensor Mode row focus/open, the D-pad cursor on the locked 1:1 choice, applied
-choice, AUX page, Media Benchmarks OFF -> ON and its action note. It passes
-with `l8 unhandled 0, unused draws 0`, and the LVGL heap peak is 77,600 /
-149,624 bytes on the 64-bit host. The 70D build uses a 96 kB LVGL pool.
-The 70D ARM build also completes.
+choice, AUX page, Media Benchmarks OFF -> ON and its action note. It also
+checks the enlarged seven-row window scrolling on the 9-row Movie Tools page
+(frames 29–30). It passes with `l8 unhandled 0, unused draws 0`, and the LVGL
+heap peak is about 77.6 kB on the 64-bit host. The 70D build uses a 96 kB
+LVGL pool. The 70D ARM build also completes.
 
 Known limits: mock settings only, no real callbacks; no touch hit-testing for
 the Canon rows yet (only the existing close-X touch remains); v chevrons are

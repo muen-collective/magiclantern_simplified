@@ -1132,6 +1132,18 @@ int main(int argc, char **argv)
     frame(dir, "25_canon_aux_page", 0, 0);
     renderer->close();
 
+    // Scale test: page 4 (Movie Tools) has 9 rows, but the enlarged 48px
+    // rows show only 7.  Moving down must scroll the seven-row window.
+    renderer->open();
+    set_view(m_movie, NULL, 0);
+    renderer->key(MENU_RENDERER_KEY_RIGHT);  // AUX
+    renderer->key(MENU_RENDERER_KEY_RIGHT);  // MLV Advanced
+    renderer->key(MENU_RENDERER_KEY_RIGHT);  // Movie Tools (9 rows)
+    frame(dir, "29_canon_movie_tools_top", 0, 0);
+    for (int i = 0; i < 7; i++) renderer->key(MENU_RENDERER_KEY_DOWN);
+    frame(dir, "30_canon_movie_tools_scrolled", 0, 0);
+    renderer->close();
+
     // Fresh state: the Media page's Benchmark toggle reveals its actions.
     renderer->open();
     set_view(m_movie, NULL, 0);

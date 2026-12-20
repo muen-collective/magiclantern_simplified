@@ -23,8 +23,11 @@
 
 LV_FONT_DECLARE(ml_font_sans_14)
 LV_FONT_DECLARE(ml_font_sans_16)
+LV_FONT_DECLARE(ml_font_sans_18)
 LV_FONT_DECLARE(ml_font_sans_20)
+LV_FONT_DECLARE(ml_font_sans_22)
 LV_FONT_DECLARE(ml_font_sans_24)
+LV_FONT_DECLARE(ml_font_sans_28)
 
 #define C_SCREEN      0x0c0d0e
 #define C_TOPBAR      0x121212
@@ -47,17 +50,30 @@ LV_FONT_DECLARE(ml_font_sans_24)
 
 #define CANON_TAB_SLOTS      7
 #define CANON_PAGE_SLOTS     4
-#define CANON_ROW_SLOTS      9
-#define CANON_OPTION_SLOTS   7
+#define CANON_ROW_SLOTS      7
+#define CANON_OPTION_SLOTS   6
 
+/* Camera-test scale: 28px primary text (was 20), 48px rows (was 37).
+ * Seven rows fit; longer pages scroll to keep the focused row visible. */
+#define TOPBAR_H     52
+#define PAGEBAR_Y    52
+#define PAGEBAR_H    44
 #define ROW_X        0
-#define ROW_Y        84
+#define ROW_Y        96
 #define ROW_W        720
-#define ROW_H        37
-#define ROW_LABEL_X  32
-#define ROW_VALUE_X  282
-#define ROW_VALUE_W  377
-#define ROW_ICON_X   684
+#define ROW_H        48
+#define ROW_LABEL_X  28
+#define ROW_LABEL_W  288
+#define ROW_VALUE_X  322
+#define ROW_VALUE_W  330
+#define ROW_ICON_X   680
+#define BOTTOM_Y     432
+#define ACCORDION_X  298
+#define ACCORDION_W  422
+#define OPTION_X     (ACCORDION_X + 2)
+#define OPTION_W     (720 - OPTION_X - 2)
+#define OPTION_H     46
+#define OPTION_Y     (ROW_Y + ROW_H + 2)
 
 static const char *const tab_icon[CANON_TAB_SLOTS] =
 {
@@ -82,6 +98,7 @@ struct canon_ui
     int open;                   /* canonical row index, -1 when closed */
     int option_cursor;
     int option_scroll;
+    int row_scroll;
     char note[256];
     int note_warning;
 
@@ -268,6 +285,24 @@ static int next_visible_row(const canon_page_t *page, int from, int delta)
     return idx[at];
 }
 
+static void ensure_focus_visible(const canon_page_t *page)
+{
+    int n = 0, index = 0;
+    for (int i = 0; i < page->row_count; i++)
+    {
+        int ri = page->row_start + i;
+        if (!row_visible(ri)) continue;
+        if (ri == v.focus) index = n;
+        n++;
+    }
+    if (n <= CANON_ROW_SLOTS) { v.row_scroll = 0; return; }
+    if (index < v.row_scroll) v.row_scroll = index;
+    if (index >= v.row_scroll + CANON_ROW_SLOTS) v.row_scroll = index - CANON_ROW_SLOTS + 1;
+    int max_scroll = n - CANON_ROW_SLOTS;
+    if (v.row_scroll < 0) v.row_scroll = 0;
+    if (v.row_scroll > max_scroll) v.row_scroll = max_scroll;
+}
+
 static int option_applied(const canon_row_t *row, const canon_option_t *option)
 {
     if (strcmp(row->id, "resolution") == 0)
@@ -350,6 +385,11 @@ static void fill_row(int slot, int row_index, int y, int focused)
     lv_obj_set_style_border_color(box, canon_colour(C_ORANGE), LV_PART_MAIN);
     set_hidden(v.row_line[slot], focused ? 1 : 0);
 
+    /* 28px is the camera-test scale.  Only the three long ML card-benchmark
+     * labels fall to 22px so the settings keep their real names. */
+    lv_obj_set_style_text_font(v.row_label[slot],
+                               strlen(row->label) > 24 ? &ml_font_sans_22 : &ml_font_sans_28,
+                               LV_PART_MAIN);
     set_text(v.row_label[slot], row->label);
     set_text_colour(v.row_label[slot], focused ? C_TEXT_ACTIVE : C_TEXT);
 
@@ -368,7 +408,7 @@ static void fill_row(int slot, int row_index, int y, int focused)
     {
         set_bg(v.row_track[slot], on ? C_ORANGE : C_TRACK_OFF);
         lv_obj_set_style_border_color(v.row_track[slot], canon_colour(on ? C_ORANGE : C_BORDER), LV_PART_MAIN);
-        lv_obj_set_pos(v.row_knob[slot], on ? 19 : 3, 3);
+        lv_obj_set_pos(v.row_knob[slot], on ? 23 : 3, 3);
         set_bg(v.row_knob[slot], on ? 0x151515 : 0xc0c0c0);
     }
 }
@@ -406,17 +446,19 @@ static void update_standard_page(void)
         set_hidden(v.option_line[i], 1);
     }
 
-    int visible_index = 0;
-    for (int i = 0; i < page->row_count; i++)
+    ensure_focus_visible(page);
+    int n = visible_row_count(page);
+    int shown = n < CANON_ROW_SLOTS ? n : CANON_ROW_SLOTS;
+    for (int i = 0; i < CANON_ROW_SLOTS; i++)
     {
-        int ri = page->row_start + i;
-        if (!row_visible(ri)) continue;
-        if (visible_index >= CANON_ROW_SLOTS) break;
-        fill_row(visible_index, ri, ROW_Y + visible_index * ROW_H, ri == v.focus);
-        visible_index++;
+        if (i >= shown || v.row_scroll + i >= n)
+        {
+            set_hidden(v.row_box[i], 1);
+            continue;
+        }
+        int ri = nth_visible_row(page, v.row_scroll + i);
+        fill_row(i, ri, ROW_Y + i * ROW_H, ri == v.focus);
     }
-    for (int i = visible_index; i < CANON_ROW_SLOTS; i++)
-        set_hidden(v.row_box[i], 1);
 }
 
 static void update_open_choice(void)
@@ -434,7 +476,7 @@ static void update_open_choice(void)
 
     int count = row->option_count;
     int shown = count < CANON_OPTION_SLOTS ? count : CANON_OPTION_SLOTS;
-    lv_obj_set_size(v.panel, 462, 4 + shown * 40);
+    lv_obj_set_size(v.panel, ACCORDION_W, 4 + shown * OPTION_H);
     lv_obj_set_style_border_width(v.panel, 2, LV_PART_MAIN);
     lv_obj_set_style_border_color(v.panel, canon_colour(C_ORANGE), LV_PART_MAIN);
     set_hidden(v.panel, 0);
@@ -458,11 +500,11 @@ static void update_open_choice(void)
         }
         const canon_option_t *option = &options[oi];
         int cursor = oi == v.option_cursor;
-        int oy = 123 + i * 40;
-        lv_obj_set_pos(v.option_box[i], 260, oy);
+        int oy = OPTION_Y + i * OPTION_H;
+        lv_obj_set_pos(v.option_box[i], OPTION_X, oy);
         set_bg(v.option_box[i], cursor ? C_OPTION_ON : C_OPTION);
         set_text(v.option_label[i], option->label);
-        lv_obj_set_pos(v.option_label[i], 24, 5);
+        lv_obj_set_pos(v.option_label[i], 24, 6);
         set_text_colour(v.option_label[i], option->locked ? C_FAINT : (cursor ? 0xffffff : C_TEXT));
 
         if (option->detail[0])
@@ -471,10 +513,10 @@ static void update_open_choice(void)
             int label_w = lv_obj_get_width(v.option_label[i]);
             set_text(v.option_detail[i], option->detail);
             set_text_colour(v.option_detail[i], option->locked ? C_FAINT : C_DIM);
-            int detail_x = 24 + label_w + 8;
-            int detail_w = 458 - detail_x - 8;
+            int detail_x = 24 + label_w + 10;
+            int detail_w = OPTION_W - detail_x - 8;
             lv_obj_set_width(v.option_detail[i], detail_w > 20 ? detail_w : 20);
-            lv_obj_set_pos(v.option_detail[i], detail_x, 10);
+            lv_obj_set_pos(v.option_detail[i], detail_x, 13);
             set_hidden(v.option_detail[i], 0);
         }
         else
@@ -488,7 +530,7 @@ static void update_open_choice(void)
     if (v.option_cursor >= v.option_scroll)
     {
         int slot = v.option_cursor - v.option_scroll;
-        lv_obj_set_pos(v.marker, 248, 123 + slot * 40 + 10);
+        lv_obj_set_pos(v.marker, ACCORDION_X - 11, OPTION_Y + slot * OPTION_H + 11);
         set_hidden(v.marker, 0);
     }
 
@@ -529,71 +571,72 @@ void canon_menu_build(lv_obj_t *screen)
     refresh_resolution_text();
 
     const lv_font_t *f20 = &ml_font_sans_20;
-    const lv_font_t *f16 = &ml_font_sans_16;
-    const lv_font_t *f14 = &ml_font_sans_14;
+    const lv_font_t *f18 = &ml_font_sans_18;
 
     v.root = make_box(screen, C_SCREEN, 0, 0, 720, 480);
-    make_box(v.root, C_TOPBAR, 0, 0, 720, 46);
-    make_box(v.root, C_PAGEBAR, 0, 46, 720, 37);
-    make_box(v.root, C_TOPBAR, 0, 83, 720, 1);
+    make_box(v.root, C_TOPBAR, 0, 0, 720, TOPBAR_H);
+    make_box(v.root, C_PAGEBAR, 0, PAGEBAR_Y, 720, PAGEBAR_H);
+    make_box(v.root, C_TOPBAR, 0, ROW_Y - 1, 720, 1);
 
     for (int i = 0; i < CANON_TAB_SLOTS; i++)
     {
-        v.tab_box[i] = make_box(v.root, C_TOPBAR, 8 + i * 44, 4, 42, 36);
-        v.tab_text[i] = make_label(v.tab_box[i], f20, 0xa6a6a6, tab_icon[i], 0, 4, 42);
+        v.tab_box[i] = make_box(v.root, C_TOPBAR, 8 + i * 54, 5, 50, 40);
+        v.tab_text[i] = make_label(v.tab_box[i], &ml_font_sans_28, 0xa6a6a6, tab_icon[i], 0, 4, 50);
         lv_obj_set_style_text_align(v.tab_text[i], LV_TEXT_ALIGN_CENTER, LV_PART_MAIN);
     }
 
     for (int i = 0; i < CANON_PAGE_SLOTS; i++)
     {
         char num[3] = { (char)('1' + i), 0, 0 };
-        v.page_text[i] = make_label(v.root, f20, 0xa4a4a4, num, 14 + i * 30, 51, 29);
+        v.page_text[i] = make_label(v.root, &ml_font_sans_28, 0xa4a4a4, num, 12 + i * 44, 58, 36);
         lv_obj_set_style_text_align(v.page_text[i], LV_TEXT_ALIGN_CENTER, LV_PART_MAIN);
-        v.page_line[i] = make_box(v.root, C_ORANGE, 14 + i * 30, 80, 29, 3);
+        v.page_line[i] = make_box(v.root, C_ORANGE, 12 + i * 44, 91, 36, 4);
     }
 
-    v.title = make_label(v.root, f20, 0xb6b6b6, "", 330, 51, 370);
+    v.title = make_label(v.root, &ml_font_sans_28, 0xb6b6b6, "", 300, 58, 400);
     lv_obj_set_style_text_align(v.title, LV_TEXT_ALIGN_RIGHT, LV_PART_MAIN);
 
-    v.close_glyph = make_label(v.root, &ml_font_sans_24, 0xd0d0d0, "\xC3\x97", 674, 9, 28);
+    v.close_glyph = make_label(v.root, &ml_font_sans_28, 0xd0d0d0, "\xC3\x97", 674, 10, 28);
     lv_obj_set_style_text_align(v.close_glyph, LV_TEXT_ALIGN_CENTER, LV_PART_MAIN);
 
     for (int i = 0; i < CANON_ROW_SLOTS; i++)
     {
         lv_obj_t *row = v.row_box[i] = make_box(v.root, C_ROW, 0, ROW_Y + i * ROW_H, ROW_W, ROW_H);
-        v.row_line[i] = make_box(row, C_LINE, 0, 35, ROW_W, 1);
-        v.row_label[i] = make_label(row, f20, C_TEXT, "", ROW_LABEL_X, 5, 250);
-        v.row_value[i] = make_label(row, f20, C_TEXT, "", ROW_VALUE_X, 5, ROW_VALUE_W);
-        v.row_chevron[i] = make_label(row, f16, C_FAINT, "v", ROW_ICON_X, 7, 20);
-        v.row_track[i] = make_box(row, C_TRACK_OFF, 668, 9, 34, 19);
-        lv_obj_set_style_radius(v.row_track[i], 9, LV_PART_MAIN);
+        v.row_line[i] = make_box(row, C_LINE, 0, ROW_H - 2, ROW_W, 1);
+        v.row_label[i] = make_label(row, &ml_font_sans_28, C_TEXT, "", ROW_LABEL_X, 7, ROW_LABEL_W);
+        v.row_value[i] = make_label(row, &ml_font_sans_28, C_TEXT, "", ROW_VALUE_X, 7, ROW_VALUE_W);
+        v.row_chevron[i] = make_label(row, f20, C_FAINT, "v", ROW_ICON_X, 13, 24);
+        v.row_track[i] = make_box(row, C_TRACK_OFF, 664, 13, 42, 22);
+        lv_obj_set_style_radius(v.row_track[i], 11, LV_PART_MAIN);
         lv_obj_set_style_border_width(v.row_track[i], 1, LV_PART_MAIN);
         lv_obj_set_style_border_color(v.row_track[i], canon_colour(C_BORDER), LV_PART_MAIN);
-        v.row_knob[i] = make_box(v.row_track[i], 0xc0c0c0, 3, 3, 12, 12);
-        lv_obj_set_style_radius(v.row_knob[i], 6, LV_PART_MAIN);
+        v.row_knob[i] = make_box(v.row_track[i], 0xc0c0c0, 3, 3, 16, 16);
+        lv_obj_set_style_radius(v.row_knob[i], 8, LV_PART_MAIN);
         set_hidden(v.row_track[i], 1);
         set_hidden(v.row_knob[i], 1);
     }
 
-    make_box(v.root, C_TOPBAR, 0, 438, 720, 1);
-    v.hint = make_label(v.root, f16, 0xa3a3a3, "", 19, 448, 530);
-    v.output = make_label(v.root, f16, 0xd2d2d2, "", 480, 450, 220);
+    make_box(v.root, C_TOPBAR, 0, BOTTOM_Y, 720, 1);
+    v.hint = make_label(v.root, f18, 0xa3a3a3, "", 19, 437, 482);
+    lv_label_set_long_mode(v.hint, LV_LABEL_LONG_MODE_WRAP);
+    lv_obj_set_style_max_height(v.hint, 42, LV_PART_MAIN);
+    v.output = make_label(v.root, f20, 0xd2d2d2, "", 510, 443, 190);
     lv_obj_set_style_text_align(v.output, LV_TEXT_ALIGN_RIGHT, LV_PART_MAIN);
 
-    v.panel = make_box(v.root, C_PANEL, 258, 121, 462, 124);
+    v.panel = make_box(v.root, C_PANEL, ACCORDION_X, ROW_Y + ROW_H, ACCORDION_W, 4 + OPTION_H);
     lv_obj_set_style_border_width(v.panel, 2, LV_PART_MAIN);
     lv_obj_set_style_border_color(v.panel, canon_colour(C_ORANGE), LV_PART_MAIN);
     for (int i = 0; i < CANON_OPTION_SLOTS; i++)
     {
-        lv_obj_t *option = v.option_box[i] = make_box(v.root, C_OPTION, 260, 123 + i * 40, 458, 40);
-        v.option_line[i] = make_box(option, C_LINE, 0, 39, 458, 1);
-        v.option_label[i] = make_label(option, f20, C_TEXT, "", 24, 5, 0);
-        v.option_detail[i] = make_label(option, f14, C_DIM, "", 0, 10, 0);
+        lv_obj_t *option = v.option_box[i] = make_box(v.root, C_OPTION, OPTION_X, OPTION_Y + i * OPTION_H, OPTION_W, OPTION_H);
+        v.option_line[i] = make_box(option, C_LINE, 0, OPTION_H - 1, OPTION_W, 1);
+        v.option_label[i] = make_label(option, &ml_font_sans_28, C_TEXT, "", 24, 6, 0);
+        v.option_detail[i] = make_label(option, f18, C_DIM, "", 0, 12, 0);
         set_hidden(option, 1);
         set_hidden(v.option_label[i], 1);
         set_hidden(v.option_detail[i], 1);
     }
-    v.marker = make_box(v.root, C_GREEN, 248, 133, 4, 20);
+    v.marker = make_box(v.root, C_GREEN, ACCORDION_X - 11, OPTION_Y + 11, 5, 24);
     lv_obj_set_style_radius(v.marker, 2, LV_PART_MAIN);
     set_hidden(v.marker, 1);
     set_hidden(v.panel, 1);
@@ -627,6 +670,7 @@ void canon_menu_close(void)
      * prototype's default.  Values are kept for the module lifetime. */
     v.tab = 2;
     v.page = 0;
+    v.row_scroll = 0;
     v.focus = canon_pages[canon_tabs[2].page_start].row_start;
 }
 
@@ -714,6 +758,7 @@ int canon_menu_key(enum menu_renderer_key key)
             }
             page = &canon_pages[tab->page_start + v.page];
             v.focus = nth_visible_row(page, 0);
+            v.row_scroll = 0;
             v.note[0] = 0;
             v.note_warning = 0;
             return 1;

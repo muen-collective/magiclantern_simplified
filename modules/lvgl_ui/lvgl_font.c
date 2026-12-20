@@ -33,7 +33,9 @@
 
 LV_FONT_DECLARE(ml_font_sans_14)
 LV_FONT_DECLARE(ml_font_sans_16)
+LV_FONT_DECLARE(ml_font_sans_18)
 LV_FONT_DECLARE(ml_font_sans_20)
+LV_FONT_DECLARE(ml_font_sans_22)
 LV_FONT_DECLARE(ml_font_sans_24)
 LV_FONT_DECLARE(ml_font_sans_28)
 
@@ -219,8 +221,8 @@ static void one_pass_letter_cb(lv_draw_task_t *t, lv_draw_glyph_dsc_t *glyph,
 static int is_our_font(const lv_font_t *font)
 {
     return font == &ml_font_sans_14 || font == &ml_font_sans_16
-        || font == &ml_font_sans_20 || font == &ml_font_sans_24
-        || font == &ml_font_sans_28;
+        || font == &ml_font_sans_18 || font == &ml_font_sans_20
+        || font == &ml_font_sans_24 || font == &ml_font_sans_28;
 }
 
 void __real_lv_draw_sw_label(lv_draw_task_t *t, const lv_draw_label_dsc_t *dsc, const lv_area_t *coords);
