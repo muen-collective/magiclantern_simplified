@@ -567,6 +567,19 @@ void select_menu_by_name(char *name, const char *entry_name)
     }
 }
 
+/* Host-only stand-in for menu.c's real value setter.  Records the actual
+ * RAW settings our Canon UI pushes through the supported ML API. */
+static int host_real_aspect = -1, host_real_format = -1, host_real_preview = -1, host_real_raw = -1;
+int menu_set_value_from_script(const char *menu, const char *entry, int value)
+{
+    if (strcmp(menu, "RAW video") == 0 && strcmp(entry, "Aspect ratio") == 0) host_real_aspect = value;
+    else if (strcmp(menu, "RAW video") == 0 && strcmp(entry, "Data format") == 0) host_real_format = value;
+    else if (strcmp(menu, "RAW video") == 0 && strcmp(entry, "Preview") == 0) host_real_preview = value;
+    else if (strcmp(menu, "Movie") == 0 && strcmp(entry, "RAW video") == 0) host_real_raw = value;
+    printf("  real menu.set(%s -> %s) = %d\n", menu, entry, value);
+    return 1;
+}
+
 // ---- checks and output ----
 
 static int failures = 0;
@@ -1120,6 +1133,12 @@ int main(int argc, char **argv)
     renderer->open();
     set_view(m_movie, NULL, 0);
     frame(dir, "20_canon_raw_simple", 1, 0);
+    if (host_real_aspect != 12 || host_real_format != 3 || host_real_preview != 1)
+    {
+        printf("FAIL: open-gate defaults not sent to real ML menus (aspect=%d format=%d preview=%d)\n",
+               host_real_aspect, host_real_format, host_real_preview);
+        failures++;
+    }
     renderer->key(MENU_RENDERER_KEY_DOWN);          // Frame rate
     renderer->key(MENU_RENDERER_KEY_SET);            // open 24p/25p/30p
     frame(dir, "21_canon_fps_choices", 0, 0);
@@ -1232,8 +1251,10 @@ int main(int argc, char **argv)
     frame(dir, "41_canon_guides_colored", 0, 0);
     renderer->key(MENU_RENDERER_KEY_DOWN);         //3x3 grid
     renderer->key(MENU_RENDERER_KEY_DOWN);         // Preview guides
-    renderer->key(MENU_RENDERER_KEY_SET);          // show overlay preview
+    renderer->key(MENU_RENDERER_KEY_SET);          // show transparent cropmark overlay
+    view.lv_transparent_mode = 1;                  // host has no LiveView: allow index0
     frame(dir, "42_canon_guides_preview", 1, 0);
+    view.lv_transparent_mode = 0;
     renderer->key(MENU_RENDERER_KEY_SET);          // close preview
     frame(dir, "43_canon_guides_page_after_preview", 0, 0);
     renderer->key(MENU_RENDERER_KEY_RIGHT);         // Screen page2: OVERLAYS

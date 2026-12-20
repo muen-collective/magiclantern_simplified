@@ -290,6 +290,26 @@ static void refresh_resolution_text(void)
     values[rid] = resbuf;
 }
 
+/* Apply a real mlv_lite value through ML's supported menu-script API.  The
+ * submenu created by menu_add_internal("RAW video", ...) is looked up by
+ * that name.  Returns 1 on success; INT_MIN if the menu was not found. */
+static int real_raw_set(const char *entry, int value)
+{
+    return menu_set_value_from_script("RAW video", entry, value);
+}
+
+/* One-time base profile required for a sensible open-gate screen on70D:
+ * aspect3:2 (index12 in the 18-choice aspect list),14-bit lossless
+ * (index3), and Preview=Real-time (actual ML order: Auto0, Real-time1). */
+static int apply_real_open_gate_defaults(void)
+{
+    int ok = 1;
+    if (real_raw_set("Aspect ratio", 12) != 1) ok = 0;
+    if (real_raw_set("Data format", 3) != 1) ok = 0;
+    if (real_raw_set("Preview", 1) != 1) ok = 0;
+    return ok;
+}
+
 static int row_visible(int row_index)
 {
     const canon_row_t *row = &canon_rows[row_index];
@@ -413,6 +433,26 @@ static void apply_option(const canon_option_t *option)
         return;
     }
     values[row->value_id] = option->label;
+    int option_index = (int)(option - &canon_options[0]) - row->option_start;
+    const char *apply_warning = NULL;
+    if (strcmp(row->id, "aspect") == 0)
+    {
+        if (real_raw_set("Aspect ratio", option_index) != 1)
+            apply_warning = "Could not apply Aspect ratio to the camera.";
+    }
+    else if (strcmp(row->id, "dataFormat") == 0)
+    {
+        if (real_raw_set("Data format", option_index) != 1)
+            apply_warning = "Could not apply Data format to the camera.";
+    }
+    else if (strcmp(row->id, "preview") == 0)
+    {
+        int actual = strcmp(option->label, "Auto") == 0 ? 0 :
+                     strcmp(option->label, "Real-time") == 0 ? 1 :
+                     strcmp(option->label, "Framing") == 0 ? 2 : 3;
+        if (real_raw_set("Preview", actual) != 1)
+            apply_warning = "Could not apply Preview mode to the camera.";
+    }
     if (strcmp(row->id, "resolution") == 0 || strcmp(row->id, "aspect") == 0)
         refresh_resolution_text();
     if (strcmp(row->id, "language") == 0)
@@ -430,6 +470,11 @@ static void apply_option(const canon_option_t *option)
     }
     close_options();
     v.focus = (int)(row - canon_rows);
+    if (apply_warning)
+    {
+        snprintf(v.note, sizeof(v.note), "%s", apply_warning);
+        v.note_warning = 1;
+    }
 }
 
 static int is_aspect_guide(const canon_row_t *row)
@@ -710,6 +755,38 @@ static void update_guide_preview(void)
     set_hidden(v.preview, 0);
 }
 
+/* Transparent guide-overlay mode.  Index0 is the BMP overlay's transparent
+ * colour, so LiveView shows through everywhere except the guide lines and
+ * footer.  This uses LVGL's existing transparent-overlay path, not the slow
+ * raw_rec_update_preview() replacement renderer.  Menu chrome is hidden
+ * while active; SET/BACK restores the normal opaque Canon menu. */
+static void set_guide_preview_mode(int on)
+{
+    v.guide_preview = on ? 1 : 0;
+    if (!v.built || v.preview == NULL) return;
+
+    uint32_t n = lv_obj_get_child_count(v.root);
+    if (on)
+    {
+        for (uint32_t i = 0; i < n; i++)
+        {
+            lv_obj_t *ch = lv_obj_get_child(v.root, (int32_t)i);
+            if (ch != v.preview) set_hidden(ch, 1);
+        }
+        /* gray(0) => palette index0 = transparent in the BMP overlay. */
+        lv_obj_set_style_bg_color(v.root, lv_color_black(), LV_PART_MAIN);
+        lv_obj_set_style_bg_opa(v.root, LV_OPA_COVER, LV_PART_MAIN);
+        update_guide_preview();
+    }
+    else
+    {
+        for (uint32_t i = 0; i < n; i++)
+            set_hidden(lv_obj_get_child(v.root, (int32_t)i), 0);
+        set_hidden(v.preview, 1);
+        set_bg(v.root, C_SCREEN);
+    }
+}
+
 void canon_menu_build(lv_obj_t *screen)
 {
     if (v.built) return;
@@ -719,6 +796,7 @@ void canon_menu_build(lv_obj_t *screen)
     v.page = 0;
     for (int i = 0; i < CANON_VALUE_COUNT; i++) values[i] = canon_value_initial[i];
     refresh_resolution_text();
+    apply_real_open_gate_defaults();
 
     const lv_font_t *f20 = &ml_font_sans_20;
     const lv_font_t *f18 = &ml_font_sans_18;
@@ -799,6 +877,7 @@ void canon_menu_build(lv_obj_t *screen)
     /* Guide preview. It is a static view-only layout check (dark backing,
      * not a camera image), with the same boxes shown in the React study. */
     v.preview = make_box(v.root, C_SCREEN, 0, 0, 720, 480);
+    lv_obj_set_style_bg_opa(v.preview, LV_OPA_TRANSP, LV_PART_MAIN);
     v.g43 = make_guide_box(v.preview, 0xff5147, 41, 1, 638, 478);
     v.g169 = make_guide_box(v.preview, 0xffd60a, 1, 38, 718, 404);
     v.g239 = make_guide_box(v.preview, 0x35d65a, 1, 90, 718, 300);
@@ -845,6 +924,7 @@ void canon_menu_set_visible(int visible)
 void canon_menu_close(void)
 {
     v.open = -1;
+    if (v.guide_preview) set_guide_preview_mode(0);
     v.guide_preview = 0;
     v.note[0] = 0;
     v.note_warning = 0;
@@ -889,11 +969,7 @@ int canon_menu_key(enum menu_renderer_key key)
     if (v.guide_preview)
     {
         if (key == MENU_RENDERER_KEY_SET || key == MENU_RENDERER_KEY_BACK)
-        {
-            v.guide_preview = 0;
-            update_guide_preview();
-            set_hidden(v.preview, 1);
-        }
+            set_guide_preview_mode(0);
         return 1;
     }
 
@@ -971,6 +1047,15 @@ int canon_menu_key(enum menu_renderer_key key)
                 values[row->value_id] = strcmp(values[row->value_id], "ON") == 0 ? "OFF" : "ON";
                 v.note[0] = 0;
                 v.note_warning = 0;
+                if (strcmp(row->id, "rawVideo") == 0)
+                {
+                    int on = strcmp(values[row->value_id], "ON") == 0;
+                    if (menu_set_value_from_script("Movie", "RAW video", on ? 1 : 0) != 1)
+                    {
+                        snprintf(v.note, sizeof(v.note), "%s", "Could not change RAW video on the camera.");
+                        v.note_warning = 1;
+                    }
+                }
             }
             else if (row->kind == CANON_KIND_CHOICE)
             {
@@ -982,8 +1067,7 @@ int canon_menu_key(enum menu_renderer_key key)
                 {
                     v.note[0] = 0;
                     v.note_warning = 0;
-                    v.guide_preview = 1;
-                    update_guide_preview();
+                    set_guide_preview_mode(1);
                     return 1;
                 }
                 snprintf(v.note, sizeof(v.note), "%s",

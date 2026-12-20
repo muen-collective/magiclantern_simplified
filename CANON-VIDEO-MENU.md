@@ -108,6 +108,35 @@ and Waveform/size appear directly beneath each parent while it is ON. It passes
 the LVGL heap peak is about79.8 kB on the64-bit host. The70D build uses a96 kB
 LVGL pool. The70D ARM build completes.
 
+## Functional wiring + transparent cropmark overlay (latest iteration)
+
+The RAW video choices are no longer all mock:
+
+- On first Canon-screen build the module calls ML's supported
+  `menu_set_value_from_script("RAW video", ...)` to set `Aspect ratio = 12`
+  (3:2), `Data format = 3` (14-bit lossless), and `Preview = 1` (Real-time).
+- Changing **Aspect ratio / Data format / Preview** in the ADVANCED RAW or AUX
+  page makes the same real call, mapped to actual ML option indices.
+- Toggling **RAW video** calls `menu_set_value_from_script("Movie", "RAW video",
+  1/0)`.
+- Resolution/fine-tune remains whatever the camera already has (on this card:
+  preset 1920 with fine −88 = 1832). Sensor mode is still mock. **Frame rate is
+  still chosen by Canon's camera movie mode**; the 24/25/30 selector does not
+  change Canon's FPS.
+- The card's saved `ML/SETTINGS/mlv_lite.cfg` was backed up and now contains
+  `raw.aspect.ratio = 12`, `raw.preview = 1`, `raw.output_format = 3`
+  (alongside the existing enabled=1, fine=−88). This fixes the old 2.67:1
+  wide live-view frame immediately at boot.
+
+**Transparent cropmark preview:** Entering Preview cropmarks now hides the
+menu chrome and sets the LVGL root background to palette index0 (transparent)
+while drawing only the cropmark rectangles/labels,3×3 grid and footer. It uses
+the existing LVGL BMP-overlay/transparent path, **not**
+`raw_rec_update_preview()`. The host test confirms the frame uses transparent
+index0; on-camera persistence while shooting still needs verification. This is
+a transparent preview mode inside the open ML menu, not yet a background
+overlay after the menu closes.
+
 ## Japanese localization framework
 
 My Menu → Language offers the languages that currently have both a
