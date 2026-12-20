@@ -2,8 +2,8 @@
 """Generate Magic Lantern bitmap cropmarks for the Video OS HUD.
 
 The 720x480 BMPs use ML palette indices directly. Index 0 is transparent;
-indices 1/2 are warm white/black, 10 is gray, and 19 is the Video OS orange
-accent.
+indices 1/2 are warm white/black and 62 is gray. Each guide is the familiar
+pro-monitor pattern: frame rectangle, centre crosshair and centre-edge nubs.
 Run from this repository root with a Python that has Pillow installed.
 """
 
@@ -21,19 +21,17 @@ FONT_PATH = ROOT / "modules" / "lvgl_ui" / "fonts" / "RobotoCondensed-Medium.ttf
 W, H = 720, 480
 BLACK = (0, 0, 0, 255)
 WHITE = (235, 235, 235, 255)
-ORANGE = (232, 109, 1, 255)
-GRAY = (211, 211, 211, 255)
+GRAY = (152, 152, 152, 255)
 
 # ML's palette entries for colors we deliberately use.
 MASK_INDEX = 0
 WHITE_INDEX = 1
 BLACK_INDEX = 2
-ORANGE_INDEX = 19
-GRAY_INDEX = 10
+GRAY_INDEX = 62
 
 
-def label_pill(fg, shadow, xy, name, ratio, font, accent=True):
-    """Name in white, ratio in gray, with a black halo and an orange tick."""
+def label_pill(fg, shadow, xy, name, ratio, font):
+    """Name in white, ratio in gray, with a black halo."""
     draw_fg = ImageDraw.Draw(fg)
     draw_sh = ImageDraw.Draw(shadow)
     gap = 7
@@ -44,12 +42,6 @@ def label_pill(fg, shadow, xy, name, ratio, font, accent=True):
     for part, pos, color in ((name, xy, WHITE), (ratio, ratio_xy, GRAY)):
         draw_sh.text(pos, part, font=font, fill=BLACK, stroke_width=2, stroke_fill=BLACK)
         draw_fg.text(pos, part, font=font, fill=color)
-
-    if accent:
-        bar_x = xy[0] - 11
-        draw_sh.line([(bar_x, xy[1] + 2), (bar_x, xy[1] + 18)], fill=BLACK, width=4)
-        draw_fg.line([(bar_x, xy[1] + 2), (bar_x, xy[1] + 18)], fill=ORANGE, width=2)
-
 
 def cropmarks(name, rect, title, ratio):
     left, top, right, bottom = rect
@@ -62,24 +54,21 @@ def cropmarks(name, rect, title, ratio):
     ds.rectangle((left, top, right, bottom), outline=BLACK, width=3)
     df.rectangle((left, top, right, bottom), outline=WHITE, width=1)
 
-    # Short orange corner brackets sit just inside the white frame.
-    inset = 3
-    length = 24
-    corners = [
-        (left + inset, top + inset, 1, 1),
-        (right - inset, top + inset, -1, 1),
-        (left + inset, bottom - inset, 1, -1),
-        (right - inset, bottom - inset, -1, -1),
-    ]
-    for x, y, sx, sy in corners:
-        for draw, color, width in ((ds, BLACK, 5), (df, ORANGE, 2)):
-            draw.line([(x + sx * length, y), (x, y), (x, y + sy * length)], fill=color, width=width)
-
-    # Small orange centre reticle with the same black halo.
+    # Standard pro-monitor centre marks: a crosshair and a short inward nub at
+    # the midpoint of every frame edge.
     cx, cy = W // 2, H // 2
-    for draw, color, width in ((ds, BLACK, 4), (df, ORANGE, 1)):
-        draw.line([(cx - 8, cy), (cx + 8, cy)], fill=color, width=width)
-        draw.line([(cx, cy - 8), (cx, cy + 8)], fill=color, width=width)
+    nub = 16
+    centre_marks = [
+        ((cx, top), (cx, top + nub)),
+        ((cx, bottom - nub), (cx, bottom)),
+        ((left, cy), (left + nub, cy)),
+        ((right - nub, cy), (right, cy)),
+        ((cx - 18, cy), (cx + 18, cy)),
+        ((cx, cy - 18), (cx, cy + 18)),
+    ]
+    for draw, color, width in ((ds, BLACK, 4), (df, WHITE, 2)):
+        for start, end in centre_marks:
+            draw.line([start, end], fill=color, width=width)
 
     font = ImageFont.truetype(str(FONT_PATH), 18)
     if name == "Academy":
@@ -109,10 +98,9 @@ def to_ml_palette(rgba):
     candidates = np.array([
         (235, 235, 235),  # index 1: warm white
         (0, 0, 0),        # index 2: black halo
-        (211, 211, 211),  # index 10: gray ratio
-        (232, 109, 1),    # index 19: Video OS orange
+        (152, 152, 152),  # index 62: gray ratio
     ], dtype=np.int32)
-    colors = np.array([WHITE_INDEX, BLACK_INDEX, GRAY_INDEX, ORANGE_INDEX], dtype=np.uint8)
+    colors = np.array([WHITE_INDEX, BLACK_INDEX, GRAY_INDEX], dtype=np.uint8)
     dist = ((rgb[:, :, None, :] - candidates[None, None, :, :]) ** 2).sum(axis=3)
     indices = colors[dist.argmin(axis=2)]
     indices[alpha < 128] = MASK_INDEX

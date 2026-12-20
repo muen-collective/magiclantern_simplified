@@ -110,9 +110,11 @@ ending `.bmp` / `.BMP` (not leading dot/underscore).
   social/phone vertical video;
 - `Widescreen.bmp` — **HD widescreen 16:9 / 1.78:1**, 720×405 (y38..442).
 
-Each has a thin white active-frame hairline with a black halo, orange corner
-brackets and centre reticle. The label has the **name in white** and the
-**ratio in gray** (palette index 10), both with a black halo.
+Each uses the standard pro-monitor guide layout: a thin white frame hairline
+with a black halo, a centre white crosshair (2px, black halo), and four short
+white nubs at the midpoint of the top/bottom/left/right frame edges. The
+label has the **name in white** and the **ratio in gray** (palette index 62),
+both with a black halo. There are no orange accents on the BMPs.
 In the camera menu the Bitmap row and picker use the same presentation:
 `Academy 1.37:1`, `Cinemascope 2.39:1`, `Square 1:1`, `Vertical 2:3`,
 `Widescreen 16:9`,
