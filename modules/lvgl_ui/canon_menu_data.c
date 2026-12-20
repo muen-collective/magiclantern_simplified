@@ -80,7 +80,7 @@ const canon_option_t canon_options[CANON_OPTION_COUNT] = {
     { "1", "", 0 },
     { "2", "", 0 },
     { "FULL WIDTH", "3×3 · standard video field of view", 0 },
-    { "1:1 CROP · 3×", "requires crop_new", 1 },
+    { "1:1 CROP · 3X", "requires crop_new", 1 },
     { "1×3 ANAMORPHIC", "read all · bin 3 cols", 1 },
     { "640", "", 0 },
     { "960", "", 0 },
