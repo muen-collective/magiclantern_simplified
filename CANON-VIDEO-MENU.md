@@ -208,11 +208,11 @@ instead of the old opaque white-filled disc. Untouched frame pixels are left
 alone; only target marks, sampled pixels and 1px orange graticule are written:
 
 - outer ring, 12 degree ticks and crosshair axes;
-- six larger colored target squares with big bitmap labels R, M, B, C, G, Y
-  at the stock 70D positions. Each bracket and its letter uses the target hue
-  (red, magenta, blue, cyan, green, yellow). The letters are 2× the previous
-  5×7 bitmap (10×14 px) inside 25×25 px brackets. The trace is drawn over the
-  targets so a hit stays visible, then the orange graticule is drawn last;
+- six bright yellow (palette `COLOR_YELLOW`) labels R, M, B, C, G, Y in the
+  Blackmagic Video Assist arrangement: the big 10×14 px bitmap letter sits
+  outside a small 17×17 px corner-bracket target at the stock 70D positions.
+  The trace is drawn over the targets so a hit stays visible, then the orange
+  graticule is drawn last;
 - a warm salmon skin-tone guide from the centre toward the gap between the
   R and Y targets. It uses palette index `0x11` and is drawn under the trace;
 - sample density remains palette black-to-white, with the existing out-of-gamut
@@ -220,9 +220,9 @@ alone; only target marks, sampled pixels and 1px orange graticule are written:
 
 The accepted **CAMERA 1:1 / MlNativeHud** React view uses the same idea. Its
 `ML OVERLAY → VECTORSCOPE` preview toggle shows a transparent 256×256 scope
-at the native overlay position (32,64), with orange circle/axes, six larger
-color-coded R/M/B/C/G/Y bracket-and-letter targets and a salmon skin-tone guide
-between R and Y, with no `VEC` label. The older concept
+at the native overlay position (32,64), with orange circle/axes, six large
+yellow R/M/B/C/G/Y labels beside small target brackets and a salmon skin-tone
+guide between R and Y, with no `VEC` label. The older concept
 LiveView is left unchanged. The purpose is to compare the skin-tone trace
 against the target colors themselves. This is built; exact line weight and
 legibility on the 70D LCD still need an on-camera look.
