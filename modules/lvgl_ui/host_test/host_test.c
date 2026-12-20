@@ -23,6 +23,7 @@
 #include <menu.h>
 #include <module.h>
 #include "../lvgl_prof.h"
+#include "canon_menu_data.h"
 
 #define SCREEN_W 720
 #define SCREEN_H 480
@@ -1162,6 +1163,24 @@ int main(int argc, char **argv)
     frame(dir, "31_stock_ml_menu", 0, 0);
     select_menu_by_name("Movie", NULL);             // Movie tab returns to Canon
     frame(dir, "32_canon_returned", 1, 0);
+    renderer->close();
+
+    // White Balance: Auto must be the first item, before 5600 K and presets.
+    if (canon_rows[0].option_count != 7
+        || strcmp(canon_options[canon_rows[0].option_start].label, "Auto") != 0
+        || strcmp(canon_options[canon_rows[0].option_start + 1].label, "5600 K") != 0)
+    {
+        printf("FAIL: White Balance choices do not start with Auto\n");
+        failures++;
+    }
+    renderer->open();
+    set_view(m_movie, NULL, 0);
+    for (int i = 0; i < 4; i++) renderer->key(MENU_RENDERER_KEY_LEFT); // Exposure page 1
+    renderer->key(MENU_RENDERER_KEY_SET);          // open White Balance
+    frame(dir, "33_canon_white_balance", 0, 0);
+    renderer->key(MENU_RENDERER_KEY_UP);           // 5600 K -> Auto
+    renderer->key(MENU_RENDERER_KEY_SET);          // apply Auto
+    frame(dir, "34_canon_wb_auto", 0, 0);
     renderer->close();
 
 

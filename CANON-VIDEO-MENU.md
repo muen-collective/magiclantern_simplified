@@ -6,8 +6,8 @@ This branch draws the VIDEO MENU React design with LVGL so it can be tried on
 the 70D. It is a **presentation / interaction prototype**, not yet wired to
 the camera's real settings:
 
-- all 7 tabs, 14 pages and 83 rows are present (the 3 card benchmark actions
-  appear once Benchmarks is ON);
+- all 7 tabs, 14 pages and 83 rows are present — White Balance includes Auto;
+  the 3 card benchmark actions appear once Benchmarks is ON;
 - values and choices are the React prototype's mock state, kept in RAM for
   the module session;
 - toggling a row, moving the choice cursor, applying a choice and the
