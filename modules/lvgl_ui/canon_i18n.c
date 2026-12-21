@@ -179,6 +179,7 @@ static const struct { const char *en; const char *ja; } ja_table[] = {
     { "Magic Zoom", "マジックズーム" },
     { "Magnified focus inset drawn from the video stream.", "ビデオ ストリームから描画された拡大フォーカス インセット。" },
     { "Manual ISO or Auto ISO in movie mode.", "動画モードではマニュアルISOまたはオートISO。" },
+    { "Marker", "マーカー" },
     { "Master ML overlay switch. OFF hides all ML graphics.", "マスター ML オーバーレイ スイッチ。 OFF はすべての ML グラフィックを非表示にします。" },
     { "Max Movie AutoISO", "ムービーAutoISO最大" },
     { "Media & Playback", "メディア＆再生" },

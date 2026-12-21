@@ -308,7 +308,7 @@ const canon_row_t canon_rows[CANON_ROW_COUNT] = {
     { "sdFrequency", "SD Frequency", "SD overclock. Restart the camera to apply.", 68, 212, 4, 0xffff, 1 },
     { "language", "Language", "Menu language. English and Japanese are loaded; more 70D stock languages can be added.", 74, 218, 2, 0xffff, 1 },
     { "cropMarks", "Cropmarks", "Show a stock bitmap from ML/CROPMKS. Never recorded.", 76, 0, 0, 0xffff, 0 },
-    { "cropBitmap", "Bitmap", "Choose one of our five Video OS cropmark guides: Academy, Cinemascope, Square, Vertical or Widescreen.", 77, 220, 5, 76, 1 },
+    { "cropBitmap", "Marker", "Choose one of our five Video OS cropmark guides: Academy, Cinemascope, Square, Vertical or Widescreen.", 77, 220, 5, 76, 1 },
     { "cropPhoto", "Show in photo mode", "Show cropmarks outside movie mode. ON displays them in still photo mode.", 78, 0, 0, 76, 0 },
     { "cropPlay", "Show in PLAY mode", "Also show cropmarks while playing back images.", 79, 0, 0, 76, 0 },
 };
