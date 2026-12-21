@@ -1,111 +1,74 @@
 #!/usr/bin/env python3
 """Generate Magic Lantern bitmap cropmarks for the Video OS HUD.
 
-The 720x480 BMPs use ML palette indices directly. Index 0 is transparent;
-indices 1/2 are warm white/black and 62 is gray. Each guide is the familiar
-pro-monitor pattern: frame rectangle, centre crosshair and centre-edge nubs.
-Run from this repository root with a Python that has Pillow installed.
+The 720x480 BMPs use ML palette indices directly: index 0 is transparent and
+index 8 is COLOR_RED. The active picture frame is a plain solid red rectangle.
+Standard 90% action-safe and 80% title-safe frames sit inside it.
+
+ML's 8-bit BMP path has only binary transparency; it cannot alpha-blend a
+palette colour. The safe frames therefore approximate 25% opacity with a
+periodic dither: exactly one red pixel in four along each axis.
+
+Run from this repository root with a Python that has Pillow and numpy.
 """
 
 from pathlib import Path
 
 import numpy as np
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw
 
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "data" / "cropmks_videoos"
 PALETTE_SOURCE = ROOT / "data" / "cropmks" / "CrssMtr2.bmp"
-FONT_PATH = ROOT / "modules" / "lvgl_ui" / "fonts" / "RobotoCondensed-Medium.ttf"
 
 W, H = 720, 480
-BLACK = (0, 0, 0, 255)
-WHITE = (235, 235, 235, 255)
-GRAY = (152, 152, 152, 255)
-
-# ML's palette entries for colors we deliberately use.
+RED = (233, 39, 0, 255)  # ML palette index 8, COLOR_RED
 MASK_INDEX = 0
-WHITE_INDEX = 1
-BLACK_INDEX = 2
-GRAY_INDEX = 62
+RED_INDEX = 8
+SAFE_PERCENTAGES = (90, 80)  # action-safe, title-safe
 
 
-def label_pill(fg, shadow, xy, name, ratio, font):
-    """Name in white, ratio in gray, with a black halo."""
-    draw_fg = ImageDraw.Draw(fg)
-    draw_sh = ImageDraw.Draw(shadow)
-    gap = 7
-    name_w = round(draw_fg.textlength(name, font=font))
-    ratio_xy = (xy[0] + name_w + gap, xy[1])
-
-    # A solid black halo keeps both text colors legible over bright shots.
-    for part, pos, color in ((name, xy, WHITE), (ratio, ratio_xy, GRAY)):
-        draw_sh.text(pos, part, font=font, fill=BLACK, stroke_width=2, stroke_fill=BLACK)
-        draw_fg.text(pos, part, font=font, fill=color)
-
-def cropmarks(name, rect, title, ratio):
+def safe_rect(rect, percent):
+    """Return a centred percent-sized copy of an inclusive rectangle."""
     left, top, right, bottom = rect
+    width = right - left + 1
+    height = bottom - top + 1
+    new_w = round(width * percent / 100)
+    new_h = round(height * percent / 100)
+    x = left + (width - new_w) // 2
+    y = top + (height - new_h) // 2
+    return (x, y, x + new_w - 1, y + new_h - 1)
+
+
+def cropmarks(rect):
+    """Solid red picture-frame rectangle plus dithered red safe frames."""
     fg = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    shadow = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    df = ImageDraw.Draw(fg)
-    ds = ImageDraw.Draw(shadow)
+    draw = ImageDraw.Draw(fg)
+    draw.rectangle(rect, outline=RED, width=2)
 
-    # Full active-frame boundary: high-contrast hairline over a black halo.
-    ds.rectangle((left, top, right, bottom), outline=BLACK, width=3)
-    df.rectangle((left, top, right, bottom), outline=WHITE, width=1)
+    # Build a one-pixel mask for both safe frames, then apply the 25% dither.
+    safe = Image.new("L", (W, H), 0)
+    safe_draw = ImageDraw.Draw(safe)
+    for percent in SAFE_PERCENTAGES:
+        safe_draw.rectangle(safe_rect(rect, percent), outline=255, width=1)
 
-    # Standard pro-monitor centre marks: a crosshair and a short inward nub at
-    # the midpoint of every frame edge.
-    cx, cy = W // 2, H // 2
-    nub = 16
-    centre_marks = [
-        ((cx, top), (cx, top + nub)),
-        ((cx, bottom - nub), (cx, bottom)),
-        ((left, cy), (left + nub, cy)),
-        ((right - nub, cy), (right, cy)),
-        ((cx - 18, cy), (cx + 18, cy)),
-        ((cx, cy - 18), (cx, cy + 18)),
-    ]
-    for draw, color, width in ((ds, BLACK, 4), (df, WHITE, 2)):
-        for start, end in centre_marks:
-            draw.line([start, end], fill=color, width=width)
-
-    font = ImageFont.truetype(str(FONT_PATH), 18)
-    if name == "Academy":
-        label_pill(fg, shadow, (56, 53), title, ratio, font)
-    elif name == "Cinemascope":
-        label_pill(fg, shadow, (14, 100), title, ratio, font)
-    elif name == "Widescreen":
-        label_pill(fg, shadow, (18, 50), title, ratio, font)
-    elif name == "Square":
-        label_pill(fg, shadow, (135, 53), title, ratio, font)
-    elif name == "Vertical":
-        label_pill(fg, shadow, (214, 53), title, ratio, font)
-
-    return Image.alpha_composite(shadow, fg)
+    fg_px = fg.load()
+    safe_px = safe.load()
+    for y in range(H):
+        for x in range(W):
+            if safe_px[x, y] and (x - y) % 4 == 0:
+                fg_px[x, y] = RED
+    return fg
 
 
 def to_ml_palette(rgba):
     """Convert RGBA art to an index-0-transparent BMP using ML palette indices."""
-    source = Image.open(PALETTE_SOURCE).convert("P")
-    palette = source.getpalette()
-    rgba = np.asarray(rgba).astype(np.int32)
-    alpha = rgba[:, :, 3]
-    rgb = rgba[:, :, :3]
-
-    # Anti-aliased text edges are flattened to the three deliberate palette
-    # colours; ML's 8-bit overlay path does not alpha-blend the bitmap.
-    candidates = np.array([
-        (235, 235, 235),  # index 1: warm white
-        (0, 0, 0),        # index 2: black halo
-        (152, 152, 152),  # index 62: gray ratio
-    ], dtype=np.int32)
-    colors = np.array([WHITE_INDEX, BLACK_INDEX, GRAY_INDEX], dtype=np.uint8)
-    dist = ((rgb[:, :, None, :] - candidates[None, None, :, :]) ** 2).sum(axis=3)
-    indices = colors[dist.argmin(axis=2)]
-    indices[alpha < 128] = MASK_INDEX
-
-    image = Image.frombytes("P", (W, H), indices.astype(np.uint8).tobytes())
+    palette = Image.open(PALETTE_SOURCE).convert("P").getpalette()
+    rgba = np.asarray(rgba)
+    indices = np.zeros((H, W), dtype=np.uint8)
+    indices[rgba[:, :, 3] > 0] = RED_INDEX
+    image = Image.frombytes("P", (W, H), indices.tobytes())
     image.putpalette(palette)
     return image
 
@@ -113,14 +76,14 @@ def to_ml_palette(rgba):
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     specs = [
-        ("Academy", (31, 0, 689, 479), "ACADEMY", "1.37:1"),
-        ("Cinemascope", (0, 89, 719, 390), "CINEMASCOPE", "2.39:1"),
-        ("Square", (120, 0, 599, 479), "SQUARE", "1:1"),
-        ("Vertical", (225, 0, 494, 479), "VERTICAL", "9:16"),
-        ("Widescreen", (0, 38, 719, 442), "HD WIDESCREEN", "16:9"),
+        ("Academy", (31, 0, 689, 479)),
+        ("Cinemascope", (0, 89, 719, 390)),
+        ("Square", (120, 0, 599, 479)),
+        ("Vertical", (225, 0, 494, 479)),
+        ("Widescreen", (0, 38, 719, 442)),
     ]
-    for name, rect, title, ratio in specs:
-        image = to_ml_palette(cropmarks(name, rect, title, ratio))
+    for name, rect in specs:
+        image = to_ml_palette(cropmarks(rect))
         path = OUT / f"{name}.bmp"
         image.save(path, format="BMP")
         print(f"{path}  {image.size[0]}x{image.size[1]}  8-bit indexed")

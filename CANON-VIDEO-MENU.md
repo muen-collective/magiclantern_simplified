@@ -111,11 +111,15 @@ ending `.bmp` / `.BMP` (not leading dot/underscore).
   TikTok / social phone vertical video;
 - `Widescreen.bmp` — **HD widescreen 16:9 / 1.78:1**, 720×405 (y38..442).
 
-Each uses the standard pro-monitor guide layout: a thin white frame hairline
-with a black halo, a centre white crosshair (2px, black halo), and four short
-white nubs at the midpoint of the top/bottom/left/right frame edges. The
-label has the **name in white** and the **ratio in gray** (palette index 62),
-both with a black halo. There are no orange accents on the BMPs.
+Each BMP is now a plain pro-monitor guide: a solid red 2px rectangle for the
+active picture frame, with no centre crosshair, edge nubs or baked-in text.
+Inside it are two standard safe frames: 90% action-safe and 80% title-safe.
+They use ML palette index 8 (`COLOR_RED`) like the picture frame.
+
+ML's 8-bit BMP path has binary transparency only; it cannot actually
+alpha-blend a palette colour. The safe frames therefore approximate **25%
+opacity** with a one-pixel periodic dither: one red pixel in four along each
+axis. The ratio name and value remain in the camera menu only.
 In the camera menu the **Marker** row and picker use the same presentation:
 `Academy 1.37:1`, `Cinemascope 2.39:1`, `Square 1:1`, `Vertical 9:16`,
 `Widescreen 16:9`,
