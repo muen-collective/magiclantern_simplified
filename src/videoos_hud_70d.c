@@ -25,15 +25,11 @@
 #define VO70_W 720
 #define VO70_BAR_H 32
 
-#define VO70_VU_COUNT 20
 #define VO70_VU_X 24
-#define VO70_VU_W 6
-#define VO70_VU_GAP 1
-#define VO70_VU_H 7
-#define VO70_VU_ROW1 9
-#define VO70_VU_ROW2 20
-#define VO70_VU_TARGET 14
-#define VO70_VU_HOLD_MS 1500
+#define VO70_VU_W 140
+#define VO70_VU_H 10
+#define VO70_VU_GAP 2
+#define VO70_VU_ROW1 5
 
 /* FULL is the default for this first proof so the meters can be inspected
  * immediately.  RED ONLY follows the accepted automatic-reveal behaviour. */
@@ -43,9 +39,10 @@ static int vo70_drawn;
 static int vo70_drawn_y;
 static int vo70_prev_recording;
 static uint32_t vo70_rec_start_ms;
-static int vo70_peak_block[2] = { -1, -1 };
-static uint32_t vo70_peak_time[2];
-static int vo70_peak_hold[2];
+static uint32_t vo70_last_draw_ms;
+static int vo70_status_state = -1;
+static int vo70_status_x;
+static int vo70_status_w;
 static volatile int vo70_write_speed_x100 = -1;
 static volatile int vo70_write_speed_fits;
 
@@ -68,9 +65,6 @@ static void vo70_centered_text(uint32_t font, int y, int width, const char *text
 
 static void vo70_timecode(char *buf, size_t buf_size)
 {
-    int fps = video_mode_fps;
-    if (fps < 1) fps = 24;
-
     uint32_t elapsed_ms = 0;
     if (RECORDING && vo70_rec_start_ms)
     {
@@ -78,16 +72,15 @@ static void vo70_timecode(char *buf, size_t buf_size)
         if (now >= vo70_rec_start_ms) elapsed_ms = now - vo70_rec_start_ms;
     }
 
-    uint32_t frames = elapsed_ms * (uint32_t)fps / 1000;
-    uint32_t ff = frames % (uint32_t)fps;
-    uint32_t seconds = frames / (uint32_t)fps;
+    uint32_t seconds = elapsed_ms / 1000;
 
-    /* ML's tiny printf path does not render %u; use signed integers. */
+    /* HH:MM:SS only.  The old frame field was derived from a coarse camera
+     * clock, not the MLV frame counter, so it could not be trusted as FF.
+     * ML's tiny printf path does not render %u; use signed integers. */
     int hh = (int)(seconds / 3600);
     int mm = (int)((seconds / 60) % 60);
     int ss = (int)(seconds % 60);
-    int fr = (int)ff;
-    snprintf(buf, buf_size, "%02d:%02d:%02d:%02d", hh, mm, ss, fr);
+    snprintf(buf, buf_size, "%02d:%02d:%02d", hh, mm, ss);
 }
 
 static void vo70_update_recording_clock(void)
@@ -112,70 +105,21 @@ static void vo70_draw_tiny_channel(int x, int y, int right)
                 bmp_fill(COLOR_WHITE, x + col, y + row, 1, 1);
 }
 
-static int vo70_db_to_blocks(int db)
-{
-    if (db < -40) db = -40;
-    if (db > 0) db = 0;
-    return (db + 40) * VO70_VU_COUNT / 40;
-}
-
-static void vo70_draw_vu_row(int channel, int row_y, int blocks, uint32_t now)
-{
-    int top = blocks - 1;
-    if (top > vo70_peak_block[channel])
-    {
-        vo70_peak_block[channel] = top;
-        vo70_peak_time[channel] = now;
-        vo70_peak_hold[channel] = top >= 0;
-    }
-    else if (vo70_peak_hold[channel] &&
-             (uint32_t)(now - vo70_peak_time[channel]) >= VO70_VU_HOLD_MS)
-    {
-        vo70_peak_hold[channel] = 0;
-    }
-    if (!vo70_peak_hold[channel])
-        vo70_peak_block[channel] = top;
-
-    vo70_draw_tiny_channel(11, row_y + 1, channel == 1);
-    for (int i = 0; i < VO70_VU_COUNT; i++)
-    {
-        int x = VO70_VU_X + i * (VO70_VU_W + VO70_VU_GAP);
-        int colour = COLOR_GRAY(12);
-        if (i < blocks)
-            colour = i >= VO70_VU_COUNT - 1 ? COLOR_RED :
-                     i >= VO70_VU_TARGET     ? COLOR_YELLOW : COLOR_WHITE;
-        if (vo70_peak_hold[channel] && i == vo70_peak_block[channel])
-            colour = COLOR_ORANGE;
-        bmp_fill(colour, x, row_y, VO70_VU_W, VO70_VU_H);
-    }
-}
-
 static void vo70_draw_vu(int bar_y)
 {
     if (!sound_recording_enabled())
         return;
 
     struct audio_level *levels = get_audio_levels();
-    int db[2] =
-    {
-        audio_level_to_db(levels[0].peak_fast),
-        audio_level_to_db(levels[1].peak_fast),
-    };
-
-    if (videoos_hud_vu_mode == 0 && db[0] < -3 && db[1] < -3)
+    int db0 = audio_level_to_db(levels[0].peak_fast);
+    int db1 = audio_level_to_db(levels[1].peak_fast);
+    if (videoos_hud_vu_mode == 0 && db0 < -3 && db1 < -3)
         return;
 
-    uint32_t now = get_ms_clock();
-    int blocks[2] = { vo70_db_to_blocks(db[0]), vo70_db_to_blocks(db[1]) };
-
-    /* No tiny scale text: it was unreadable and touched the top edge on
-     * the camera.  The green line is the -12 dB target. */
-    int target_x = VO70_VU_X + VO70_VU_TARGET * (VO70_VU_W + VO70_VU_GAP) - 1;
-
-    vo70_draw_vu_row(0, bar_y + VO70_VU_ROW1, blocks[0], now);
-    vo70_draw_vu_row(1, bar_y + VO70_VU_ROW2, blocks[1], now);
-    bmp_fill(COLOR_GREEN1, target_x, bar_y + VO70_VU_ROW1,
-             1, VO70_VU_ROW2 + VO70_VU_H - VO70_VU_ROW1);
+    vo70_draw_tiny_channel(10, bar_y + VO70_VU_ROW1 + 2, 0);
+    vo70_draw_tiny_channel(10, bar_y + VO70_VU_ROW1 + VO70_VU_H + VO70_VU_GAP + 2, 1);
+    audio_draw_hud_meter(VO70_VU_X, bar_y + VO70_VU_ROW1,
+                         VO70_VU_W, VO70_VU_H, VO70_VU_GAP);
 }
 
 static void vo70_draw_status(int bar_y)
@@ -194,6 +138,13 @@ static void vo70_draw_status(int bar_y)
     int x = (VO70_W - total) / 2;
     int y = bar_y + (VO70_BAR_H - fontspec_font(state_font)->height) / 2;
 
+    /* Clear only the previous state/timecode box when STBY <-> REC changes
+     * its width (the REC dot makes it wider).  Normal timecode ticks have a
+     * fixed width and redraw in place. */
+    int recording = RECORDING ? 1 : 0;
+    if (vo70_status_state >= 0 && vo70_status_state != recording)
+        bmp_fill(COLOR_BLACK, vo70_status_x, bar_y, vo70_status_w, VO70_BAR_H);
+
     if (RECORDING)
     {
         fill_circle(x + 3, bar_y + VO70_BAR_H / 2, 3, COLOR_RED);
@@ -202,16 +153,30 @@ static void vo70_draw_status(int bar_y)
     bmp_printf(state_font, x, y, "%s", state);
     x += state_w + gap;
     bmp_printf(tc_font, x, y, "%s", tc);
+    vo70_status_state = recording;
+    vo70_status_x = (VO70_W - total) / 2;
+    vo70_status_w = total;
 }
 
 static void vo70_draw_top(void)
 {
     int y = get_ml_topbar_pos();
-    if (vo70_drawn && y != vo70_drawn_y)
+    uint32_t now = get_ms_clock();
+    int first = !vo70_drawn || y != vo70_drawn_y;
+    int resumed = vo70_drawn && (uint32_t)(now - vo70_last_draw_ms) > 500;
+    if (first && vo70_drawn)
+    {
+        /* Also repairs the old location if the screen layout changes. */
         bmp_fill(COLOR_EMPTY, 0, vo70_drawn_y, VO70_W, VO70_BAR_H);
+    }
 
     vo70_update_recording_clock();
-    bmp_fill(COLOR_BLACK, 0, y, VO70_W, VO70_BAR_H);
+    /* Do not clear and redraw the whole strip every tick: that was visibly
+     * flickering on the camera.  Text uses opaque background glyphs, VU
+     * draws its own background.  Only paint the full background on first
+     * use, after a layout change, or when returning from the menu. */
+    if (first || resumed)
+        bmp_fill(COLOR_BLACK, 0, y, VO70_W, VO70_BAR_H);
     vo70_draw_vu(y);
     vo70_draw_status(y);
 
@@ -226,17 +191,15 @@ static void vo70_draw_top(void)
     int temp = EFIC_CELSIUS;
     /* Always show the live EFIC temperature left of RAW.  It is useful for
      * monitoring heat even below the original 50 C warning threshold. */
-    char tbuf[8];
-    snprintf(tbuf, sizeof(tbuf), "%d"SYM_DEGREE"C", temp);
     uint32_t tf = FONT(FONT_MED,
                        temp >= 60 ? COLOR_RED :
                        temp >= 50 ? COLOR_ORANGE : COLOR_WHITE,
                        COLOR_BLACK);
-    int tw = bmp_string_width(tf, tbuf);
+    int tw = bmp_string_width(tf, "100"SYM_DEGREE"C");
     info_x -= tw;
     bmp_printf(tf, info_x,
                y + (VO70_BAR_H - fontspec_font(tf)->height) / 2,
-               "%s", tbuf);
+               "%3d"SYM_DEGREE"C", temp);
     info_x -= 12;
     #endif
 
@@ -244,7 +207,7 @@ static void vo70_draw_top(void)
     {
         int speed = vo70_write_speed_x100;
         char sbuf[20];
-        snprintf(sbuf, sizeof(sbuf), "%d.%dMB/s", speed / 100, (speed / 10) % 10);
+        snprintf(sbuf, sizeof(sbuf), "%5d.%dMB/s", speed / 100, (speed / 10) % 10);
         uint32_t sf = FONT(FONT_MED,
                            vo70_write_speed_fits ? COLOR_GREEN1 : COLOR_ORANGE,
                            COLOR_BLACK);
@@ -256,6 +219,13 @@ static void vo70_draw_top(void)
 
     vo70_drawn = 1;
     vo70_drawn_y = y;
+    vo70_last_draw_ms = now;
+}
+
+void videoos_hud_70d_audio_tick(void)
+{
+    if (vo70_active())
+        vo70_draw_top();
 }
 
 int videoos_hud_70d_redraw(int top, int bottom)
@@ -273,6 +243,7 @@ int videoos_hud_70d_redraw(int top, int bottom)
     {
         bmp_fill(COLOR_EMPTY, 0, vo70_drawn_y, VO70_W, VO70_BAR_H);
         vo70_drawn = 0;
+        vo70_status_state = -1;
     }
     if (!RECORDING)
     {
@@ -295,6 +266,10 @@ void videoos_hud_70d_write_speed_update(int speed_x100, int fits)
 {
     (void)speed_x100;
     (void)fits;
+}
+
+void videoos_hud_70d_audio_tick(void)
+{
 }
 
 #endif

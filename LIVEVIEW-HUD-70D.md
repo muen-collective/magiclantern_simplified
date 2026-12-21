@@ -11,14 +11,13 @@ for the 70D.
   70D by `FEATURE_VIDEOOS_HUD_70D`.
 - A dark 720 × 32 top strip replacing the stock ML top bar in Movie LiveView.
   It respects Global Draw and menu state: the stock bar remains in the ML menu.
-- Two real audio VU rows from `get_audio_levels()` / `audio_level_to_db()`:
-  20 blocks per channel, −40…0 dB mapping, white up to −12 dB, yellow above
-  −12 dB, red at 0 dB, and the fixed green −12 dB target line.
-- Orange peak-hold on the highest block reached, for 1500 ms.
+- Two real audio VU rows using ML's own `peak_fast` bar and `peak` marker
+  ballistics from `audio-common.c`. The continuous scanline meter is green
+  below −12 dB, yellow from −12 dB, red from −3 dB, with an orange peak marker.
 - Centre state: green `STBY` in standby, or red dot + `REC` while recording.
-- White `HH:MM:SS:FF` timecode. This first proof derives it from the real
-  `RECORDING` transition, `video_mode_fps` and `get_ms_clock()`; it is not read
-  back from the MLV file's frame counter.
+- White `HH:MM:SS` timecode. It derives whole seconds from the real
+  `RECORDING` transition and `get_ms_clock()`; the earlier frame field was
+  removed because it was only an approximation, not the MLV frame counter.
 - White `RAW` at top right, with live EFIC temperature immediately to its left:
   white normally, orange at 50 °C, red at 60 °C. Revision 3 makes it always
   visible for heat monitoring instead of only appearing at the warning level.
@@ -41,9 +40,9 @@ for the 70D.
    menu still opens and closes and Canon LiveView remains live.
 2. In Movie LiveView, confirm the top strip is dark and shows L/R meters,
    STBY/timecode and RAW; the stock bottom bar should remain below it.
-3. Make sound at the mic. Confirm the rows follow real level, the green target
-   line stays at −12 dB, and the highest reached block stays orange for about
-   1.5 s.
+3. Make sound at the mic. Confirm the continuous rows follow ML's normal VU
+   attack/decay, turn yellow at −12 dB / red at −3 dB, and show ML's orange
+   peak marker.
 4. Press REC. Confirm STBY changes to a red dot + REC and the timecode advances.
    Stop; confirm it returns to STBY and resets.
 5. Open and close the ML menu while in Movie LiveView. Confirm the top strip
@@ -86,8 +85,31 @@ Lite's RAW-video menu: **green** when the estimate is below the measured card
 write speed (`raw.write.speed`) and **amber** when it is not. This is the
 predictive write-load estimate, not an SD benchmark result. `raw.write.speed`
 is in hundredths of a MB/s; the HUD updates it whenever `mlv_lite` polls.
-The centre timecode uses `%02d:%02d:%02d:%02d`, so hours, minutes, seconds and
-frames are each always exactly two digits with leading zeroes.
+At this revision the centre clock was still `HH:MM:SS:FF`; revision 5 below
+removes the unreliable frame field and uses `HH:MM:SS`.
+
+## Revision 5 — ML VU renderer and HH:MM:SS
+
+The bespoke 20-block meter and its separate 1.5-second hold timer are gone.
+`audio-common.c` now exposes `audio_draw_hud_meter()`, which uses the same
+`peak_fast` continuous bar and decaying `peak` marker as ML's classic
+`draw_meter()`. It is moved up into the 32 px header (10 px rows, 2 px gap,
+5 px top margin) with no block gaps, so the top cannot be clipped. The only
+new part is the palette: green below −12 dB, yellow from −12 dB, red from
+−3 dB, orange peak marker.
+
+The same renderer also removed the visible flicker. The first HUD cleared the
+whole 720 × 32 strip and painted all fields on every 100 ms redraw. Revision 5
+paints the background only on first entry, layout change, or return from the
+menu; temperature and write-rate strings use fixed-width opaque fields; the
+STBY/REC rectangle is cleared only when that state changes. The audio task
+now calls `videoos_hud_70d_audio_tick()` every 50 ms while its real meter is
+active, matching the classic ML meter cadence instead of quantising a second
+animation at 10 Hz.
+
+The centre clock is `HH:MM:SS` (`%02d:%02d:%02d`) only. It no longer displays
+frames, because this HUD does not have the MLV frame counter; the prior FF
+field was derived from a coarse timer and was not trustworthy.
 
 ## Source map
 

@@ -4,6 +4,7 @@
 #include "raw.h"
 #include "zebra.h"
 #include "ml-cbr.h"
+#include "videoos_hud_70d.h"
 
 int sound_recording_enabled_canon()
 {
@@ -297,6 +298,55 @@ draw_meter(
     bmp_printf( FONT(FONT_SMALL, COLOR_WHITE, COLOR_BLACK), x_origin, y_origin, "%s %02d", label, MIN(db_peak, -1) );
 }
 
+/* Same peak_fast bar + decaying peak marker as draw_meter(), but sized for
+ * the Video OS header.  This deliberately shares ML's audio level/peak state
+ * instead of reimplementing the ballistics with a second hold timer. */
+static uint8_t audio_hud_bar_colour(int db)
+{
+    if (db < -12) return COLOR_GREEN1;
+    if (db < -3)  return COLOR_YELLOW;
+    return COLOR_RED;
+}
+
+void audio_draw_hud_meter(int x, int y, int width, int meter_height, int row_gap)
+{
+    const uint32_t pitch = BMPPITCH;
+    uint32_t *base = (uint32_t *) bmp_vram();
+    if (!base || width < 4 || x < 0 || (x & 3) || (width & 3)) return;
+
+    for (int channel = 0; channel < 2; channel++)
+    {
+        struct audio_level *level = &audio_levels[channel];
+        uint32_t *row = base + (pitch / 4) * (y + channel * (meter_height + row_gap))
+                      + x / 4;
+
+        int db_fast = audio_level_to_db(level->peak_fast);
+        int db_peak = audio_level_to_db(level->peak);
+        int x_fast = (width + db_fast * width / 40) / 4;
+        int x_peak = (width + db_peak * width / 40) / 4;
+
+        uint32_t bar_word = color_word(audio_hud_bar_colour(db_fast));
+        uint32_t peak_word = color_word(COLOR_ORANGE);
+        uint32_t bg_word = color_word(COLOR_BLACK);
+
+        for (int row_i = 0; row_i < meter_height; row_i++)
+        {
+            for (int xw = 0; xw < width / 4; xw++)
+            {
+                if (xw < x_fast)
+                    row[xw] = bar_word;
+                else if (xw < x_peak)
+                    row[xw] = bg_word;
+                else if (xw < x_peak + 4)
+                    row[xw] = peak_word;
+                else
+                    row[xw] = bg_word;
+            }
+            row += pitch / 4;
+        }
+    }
+}
+
 
 static void
 draw_ticks(
@@ -550,6 +600,7 @@ static void audio_common_task(void * unused)
         if(meters_slept_times >= meters_sleep_cycles) {
             reconfig_audio = audio_meters_step(reconfig_audio);
             meters_slept_times = 0;
+            BMP_LOCK(videoos_hud_70d_audio_tick());
         }
     }
 

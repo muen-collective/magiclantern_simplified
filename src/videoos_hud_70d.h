@@ -8,4 +8,7 @@ int videoos_hud_70d_redraw(int top, int bottom);
  * hundredths of a MB/s, matching raw.write.speed. */
 void videoos_hud_70d_write_speed_update(int speed_x100, int fits);
 
+/* Called from audio_common_task at the stock 50 ms meter cadence. */
+void videoos_hud_70d_audio_tick(void);
+
 #endif
