@@ -96,6 +96,12 @@ they could not draw on LiveView. The new rows call:
   so the UI inverts this one);
 - `Cropmarks → Show in PLAY mode`.
 
+The stock Bitmap menu entry now keeps the stable name `Bitmap`; it no longer
+renames itself to `Bitmap (n/N)`. The Canon-screen Marker row addresses it via
+`menu_get_str_value_from_script` / `menu_set_str_value_from_script`, which use
+exact name lookup. With the old dynamic name that lookup failed, so on the 70D
+the picker stayed on Academy even after choosing another guide.
+
 The card now contains only our five guides and is preconfigured with
 `crop.enable=1` and `crop.index=0` (Academy). The selected filename plus the
 two display options persist in ML settings. A custom cropped `.bmp` can be

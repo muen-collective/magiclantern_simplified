@@ -143,10 +143,13 @@ static MENU_UPDATE_FUNC(crop_display_submenu)
 {
     int index = crop_index;
     index = COERCE(index, 0, num_cropmarks-1);
-    MENU_SET_NAME(
-        "Bitmap (%d/%d)",
-         index+1, num_cropmarks
-    );
+    /*
+     * Keep this menu entry's name stable.  The Canon-screen Bitmap row
+     * addresses it by name through menu_get/set_*_from_script(); a dynamic
+     * "Bitmap (n/N)" name makes those lookups fail and leaves crop.index
+     * stuck on the first bitmap (only Academy appeared on the 70D).
+     */
+    MENU_SET_NAME("Bitmap");
     MENU_SET_VALUE(
         "%s",
          num_cropmarks ? cropmark_names[index] : "N/A"
