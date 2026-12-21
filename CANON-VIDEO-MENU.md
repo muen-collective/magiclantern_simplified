@@ -52,7 +52,8 @@ presentation state. Use the stock ML menus for those unwired settings.
 RAW video toggle; **Frame rate** 24p/25p/30p; read-only **Frame = Open gate
 3:2** with the dimensions `1832 × 1222 px` in gray; read-only **Quality =
 14-bit lossless**; then the legacy Sensor Mode, Resolution, Aspect ratio and
-Data format controls directly below. The page scrolls to reach the lower
+Data format controls directly below. **Sensor Mode = FULL WIDTH** carries a
+gray **3×3** readout tag beside its value. The page scrolls to reach the lower
 rows; there is no separate ADVANCED RAW page. The pixel readout is computed
 with ML's height formula and data-format alignment. Recording now has four
 pages: RAW VIDEO, AUX, MLV Advanced and Movie Tools.

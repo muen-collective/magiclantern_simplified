@@ -83,7 +83,8 @@ the icon row and pages on the numbered row.
 Recording now has one eight-row RAW VIDEO page instead of separate simple and
 ADVANCED RAW pages. The first four rows stay the simple fixed-frame summary;
 the legacy Sensor Mode, Resolution, Aspect ratio and Data format controls sit
-directly below and the page scrolls to them.
+directly below and the page scrolls to them. Sensor Mode shows **FULL WIDTH**
+with a gray **3×3** binning tag.
 
 ### Media — unwired custom Benchmark rows removed
 

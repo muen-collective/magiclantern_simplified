@@ -892,6 +892,14 @@ static void fill_row(int slot, int row_index, int y, int focused)
             set_hidden(v.row_meta[slot], 1);
         }
     }
+    else if (strcmp(row->id, "sensor") == 0)
+    {
+        /* FULL WIDTH reads the sensor in 3x3 binning mode.  Keep the
+         * mode name as the white value and show its readout in gray. */
+        set_text(v.row_meta[slot], "3\xC3\x97" "3");
+        set_text_colour(v.row_meta[slot], C_DIM);
+        set_hidden(v.row_meta[slot], 0);
+    }
     else
     {
         set_hidden(v.row_meta[slot], 1);
