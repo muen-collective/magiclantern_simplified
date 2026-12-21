@@ -1273,7 +1273,7 @@ int main(int argc, char **argv)
     // ---- Canon-style video menu: redesigned RAW + Screen guides ----
     // Recording has one merged RAW page; the unwired custom Benchmark rows
     // are gone. The real bench.mo is managed from stock ML's Modules tab.
-    if (canon_tabs[2].page_count != 4 || canon_pages[4].row_count != 8)
+    if (canon_tabs[2].page_count != 4 || canon_pages[4].row_count != 6)
     {
         printf("FAIL: Recording RAW pages were not merged\n");
         failures++;
@@ -1308,7 +1308,7 @@ int main(int argc, char **argv)
     renderer->key(MENU_RENDERER_KEY_DOWN);          // 25p -> 30p
     renderer->key(MENU_RENDERER_KEY_SET);            // apply 30p
     frame(dir, "22_canon_raw_30p", 0, 0);
-    press_key_n(MENU_RENDERER_KEY_DOWN, 6);          // Frame rate -> Data format (merged page bottom)
+    press_key_n(MENU_RENDERER_KEY_DOWN, 4);          // Frame rate -> Data format (merged page bottom)
     frame(dir, "22b_canon_raw_merged_bottom", 0, 0);
     renderer->key(MENU_RENDERER_KEY_RIGHT);          // page 1: AUX
     frame(dir, "23_canon_aux_page", 0, 0);
@@ -1390,7 +1390,7 @@ int main(int argc, char **argv)
     renderer->open();
     set_view(m_movie, NULL, 0);
     press_key_n(MENU_RENDERER_KEY_RIGHT, 4);        // Audio, Screen, Media, My Menu
-    canon_focus_row_from_top(0, 7);                 // Language row
+    canon_focus_row_from_top(0, 6);                 // Language row
     frame(dir, "35_canon_language_focus", 0, 0);
     renderer->key(MENU_RENDERER_KEY_SET);          // open language list (English current)
     for (int i = 0; i < 24; i++) renderer->key(MENU_RENDERER_KEY_DOWN); // 日本語 is last

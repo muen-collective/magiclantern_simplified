@@ -78,13 +78,13 @@ the icon row and pages on the numbered row.
 
 ### Merged RAW VIDEO page — LVGL host-test render
 
-![Merged RAW page scrolled to its lower rows](docs/images/raw-video-merged-bottom.png)
+![Merged RAW page compact layout](docs/images/raw-video-merged-bottom.png)
 
-Recording now has one eight-row RAW VIDEO page instead of separate simple and
-ADVANCED RAW pages. The first four rows stay the simple fixed-frame summary;
-the legacy Sensor Mode, Resolution, Aspect ratio and Data format controls sit
-directly below and the page scrolls to them. Sensor Mode shows **FULL WIDTH**
-with a gray **3×3** binning tag.
+Recording now has one compact six-row RAW VIDEO page instead of separate
+simple and ADVANCED RAW pages. It shows RAW video, Frame rate, fixed Quality,
+Sensor Mode (**FULL WIDTH** with gray **3×3** tag), Aspect ratio (**3:2** with
+gray **1832 × 1222 px** dimensions), and Data format. The redundant Frame and
+Resolution rows were removed.
 
 ### Media — unwired custom Benchmark rows removed
 
@@ -205,8 +205,8 @@ opacity is approximated by a periodic red dither, not real alpha blending.
 - Exposure, Look, Audio, Media & Playback and Movie Tools rows outside the
   listed monitoring controls remain prototype/presentation state. Use the
   stock ML menus for those settings.
-- The legacy Sensor Mode and Resolution rows on the merged RAW page are mock
-  overrides; Aspect ratio and Data format make real ML writes.
+- The Sensor Mode row on the merged RAW page is a mock override; Aspect ratio
+  and Data format make real ML writes. Resolution is no longer a visible row.
 
 ### Not implemented
 

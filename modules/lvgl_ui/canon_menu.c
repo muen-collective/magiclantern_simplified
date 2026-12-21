@@ -228,6 +228,11 @@ static lv_obj_t *make_label(lv_obj_t *parent, const lv_font_t *font, uint32_t rg
 
 static int find_value_id(const char *id)
 {
+    /* Resolution is no longer a visible choice row — its dimensions now
+     * live in gray beside Aspect ratio — but the computed value is still
+     * stored so the aspect readout can refresh. */
+    if (strcmp(id, "resolution") == 0)
+        return 21;
     for (int i = 0; i < CANON_ROW_COUNT; i++)
         if (strcmp(canon_rows[i].id, id) == 0)
             return canon_rows[i].value_id;
@@ -866,8 +871,10 @@ static void fill_row(int slot, int row_index, int y, int focused)
     }
     set_text_colour(v.row_value[slot], value_colour);
 
-    if (strcmp(row->id, "captureInfo") == 0)
+    if (strcmp(row->id, "aspect") == 0)
     {
+        /* The dimensions belong to the aspect row now.  Keep the chosen
+         * ratio as the white value and show the resulting raster in gray. */
         int rid = find_value_id("resolution");
         if (rid >= 0)
         {

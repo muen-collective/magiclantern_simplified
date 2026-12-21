@@ -48,15 +48,15 @@ presentation state. Use the stock ML menus for those unwired settings.
 
 ## Simplified RAW + Screen cropmarks
 
-**Recording → RAW VIDEO** is now one merged page (page1) with eight rows:
-RAW video toggle; **Frame rate** 24p/25p/30p; read-only **Frame = Open gate
-3:2** with the dimensions `1832 × 1222 px` in gray; read-only **Quality =
-14-bit lossless**; then the legacy Sensor Mode, Resolution, Aspect ratio and
-Data format controls directly below. **Sensor Mode = FULL WIDTH** carries a
-gray **3×3** readout tag beside its value. The page scrolls to reach the lower
-rows; there is no separate ADVANCED RAW page. The pixel readout is computed
-with ML's height formula and data-format alignment. Recording now has four
-pages: RAW VIDEO, AUX, MLV Advanced and Movie Tools.
+**Recording → RAW VIDEO** is now one compact merged page (page1) with six rows:
+RAW video toggle; **Frame rate** 24p/25p/30p; read-only **Quality = 14-bit
+lossless**; **Sensor Mode = FULL WIDTH** with gray **3×3** binning tag;
+**Aspect ratio = 3:2** with the resulting `1832 × 1222 px` dimensions in gray;
+and **Data format**. The separate read-only **Frame** row and the redundant
+**Resolution** choice are gone — the computed raster now lives on Aspect
+ratio. The readout uses ML's height formula and data-format alignment. There
+is no separate ADVANCED RAW page. Recording has four pages: RAW VIDEO, AUX,
+MLV Advanced and Movie Tools.
 
 **Screen** (monitor icon; previously titled Monitoring) has three pages.
 Page1 is **CROPMARKS** and mirrors stock ML: a **Cropmarks** master toggle,
@@ -329,9 +329,10 @@ Playback, SD Frequency and Access Mode.
   behaviour. The Video OS home entry is latched only for a fresh menu open;
   after Back hands over to the simplified menu, the latch is cleared so its
   Movie and Modules tabs remain reachable.
-- Rows: 28px primary type (was 20), 48px tall, 7 visible at a time. Eight-row
-  pages (merged RAW VIDEO, Movie Tools) scroll vertically to keep the focused
-  row visible. Long labels fall to 22px so the full names fit; details are 18px.
+- Rows: 28px primary type (was 20), 48px tall, 7 visible at a time. Pages with
+  more than seven visible rows (My Menu, expanded overlay tuning) scroll
+  vertically to keep the focused row visible. Long labels fall to 22px so the
+  full names fit; details are 18px.
   Help text is 18px and wraps to two lines in the 48px help bar.
 - Options per picker: 6 visible at once (46px rows), scrolled to keep the
   cursor visible.  The 28px labels align with the value column; detail text
@@ -348,7 +349,7 @@ make -C modules/lvgl_ui/host_test && modules/lvgl_ui/host_test/build/host_test o
 
 The host test drives the Canon screen: frames20,20a,20b cover icon-row ->
 page-row -> first-item focus;21–22b cover the24p/25p/30p picker, selected30p
-and scrolling the merged eight-row RAW page;23–26 cover AUX, MLV Advanced and
+and the merged six-row RAW page;23–26 cover AUX, MLV Advanced and
 Movie Tools. Frame28/28b cover Media with Benchmarks removed;31 covers Back to
 the stock simplified menu,32/32b verify its Movie and Modules tabs stay
 stock, and33–34 cover White Balance Auto;35–38 cover Japanese/fallback;39–42 cover Shutter
