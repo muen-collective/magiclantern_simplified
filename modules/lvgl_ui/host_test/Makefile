@@ -24,7 +24,7 @@ LVGL_OBJS = $(patsubst $(LVGL_DIR)/%.c,$(BUILD)/lvgl/%.o,$(LVGL_SRCS))
 FONT_SIZES = 14 16 18 20 22 24 28
 FONT_BPP = 2
 TTF_DIR = $(LVGL_DIR)/scripts/generators/built_in_font
-TTFS = ../fonts/RobotoCondensed-Medium.ttf $(TTF_DIR)/DejaVuSans.ttf        $(TTF_DIR)/FontAwesome5-Solid+Brands+Regular.woff ../fonts/NotoSansJP-subset.ttf
+TTFS = ../fonts/RobotoCondensed-Medium.ttf $(TTF_DIR)/DejaVuSans.ttf        $(TTF_DIR)/FontAwesome5-Solid+Brands+Regular.woff ../fonts/MPLUSRounded1c-Medium-subset.ttf
 FONT_OBJS = $(patsubst %,$(BUILD)/ml_font_sans_%.o,$(FONT_SIZES))
 
 OBJS = $(BUILD)/host_test.o $(BUILD)/lvgl_menu.o $(BUILD)/canon_menu.o $(BUILD)/canon_menu_data.o $(BUILD)/canon_i18n.o $(BUILD)/lvgl_port.o \

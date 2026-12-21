@@ -446,10 +446,15 @@ unsupported language (if added to the picker later) falls back to English.
   English is the fallback. The table is sorted and must stay sorted.
 - `canon_menu.c` translates at display time only; the mock state and choice
   matching stay in English.
-- `fonts/japanese-chars.txt` + `fonts/NotoSansJP-subset.ttf` — only the 362
+- `fonts/japanese-chars.txt` + `fonts/MPLUSRounded1c-Medium-subset.ttf` — only the 363
   glyphs used by the Japanese table, generated into the 18/22/28px fonts
-  (the sizes the Canon menu uses). Font is Noto Sans JP, OFL; see
-  `fonts/NotoSansJP-OFL.txt`.
+  (the sizes the Canon menu uses). Font is M PLUS Rounded 1c Medium, OFL; see
+  `fonts/MPLUSRounded1c-OFL.txt`.
+- The previous font was the variable Noto Sans JP subset at its default
+  **Thin (wght 100)** instance, which made Japanese look much lighter than
+  the medium-weight Latin text. It was replaced with the static M PLUS
+  Rounded 1c Medium face; the glyph repertoire stays the same. Check the
+  refreshed `japanese-mymenu.png` / `japanese-record.png` renders in host tests.
 - Japanese strings are a **provisional machine translation** with common
   camera terms hand-corrected; native review is still worthwhile.
 - The other 23 stock 70D language names aren't shown in the picker yet:
@@ -462,7 +467,7 @@ as do the shared option names. Added in this pass: the current 24p/30p help,
 locked Open Gate 3:2 help, HDR ISO entries, REC/STBY help, shutter
 fine-tuning help, and the Customize Menus tags/instruction (`My Menu` →
 `マイメニュー`, `Hidden` → `非表示`). The translations use only glyphs already
-in the 363-character NotoSansJP subset, so no new font would be missing on
+in the 363-character M PLUS Rounded 1c subset, so no new font would be missing on
 camera. Numeric choices/angles/ranges, aspect ratios, card guide proper names
 and language names remain untranslated by design; `3:2 Open Gate` stays
 English so it fits beside its gray dimensions. Japanese is still a provisional
