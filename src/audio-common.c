@@ -306,6 +306,12 @@ draw_meter(
 #define AUDIO_HUD_WARN_DB (-12)
 #define AUDIO_HUD_PEAK_PX 8
 
+/* Pure threshold tests flicker when a noisy peak hovers on the boundary:
+ * orange/red alternate around -12 dB, and the square blinks in/out at the
+ * -40 dB floor.  Keep a little hysteresis per channel. */
+static int audio_hud_peak_visible[2];
+static int audio_hud_peak_red[2];
+
 void audio_draw_hud_meter(int x, int y, int width, int meter_height, int row_gap)
 {
     const uint32_t pitch = BMPPITCH;
@@ -323,16 +329,25 @@ void audio_draw_hud_meter(int x, int y, int width, int meter_height, int row_gap
         int x_fast = (width + db_fast * width / 40) / 4;
         int x_peak = (width + db_peak * width / 40) / 4;
 
+        if (!audio_hud_peak_red[channel] && db_peak > AUDIO_HUD_WARN_DB)
+            audio_hud_peak_red[channel] = 1;
+        else if (audio_hud_peak_red[channel] && db_peak < -15)
+            audio_hud_peak_red[channel] = 0;
+        if (!audio_hud_peak_visible[channel] && db_peak > -38)
+            audio_hud_peak_visible[channel] = 1;
+        else if (audio_hud_peak_visible[channel] && db_peak <= -40)
+            audio_hud_peak_visible[channel] = 0;
+
         uint32_t bar_word = color_word(COLOR_WHITE);
-        uint32_t peak_word = color_word(db_peak > AUDIO_HUD_WARN_DB ? COLOR_RED : COLOR_ORANGE);
+        uint32_t peak_word = color_word(audio_hud_peak_red[channel] ? COLOR_RED : COLOR_ORANGE);
         uint32_t bg_word = color_word(COLOR_BLACK);
         int peak_words = AUDIO_HUD_PEAK_PX / 4;
         int peak_top = (meter_height - AUDIO_HUD_PEAK_PX) / 2;
         int peak_right = width / 4 - peak_words;
         if (x_peak < 0) x_peak = 0;
         if (x_peak > peak_right) x_peak = peak_right;
-        /* At the -40 dB floor there is no meaningful peak to mark. */
-        int show_peak = db_peak > -40;
+        /* Hide only once the peak reaches the -40 dB floor (see hysteresis). */
+        int show_peak = audio_hud_peak_visible[channel];
 
         for (int row_i = 0; row_i < meter_height; row_i++)
         {

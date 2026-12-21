@@ -122,6 +122,16 @@ inside the right edge so it cannot disappear at full scale. Removed the small
 hand-drawn L/R glyphs, including the stray mark visible at the start of row 1.
 Bar length and peak movement remain ML's real `peak_fast` / `peak` values.
 
+## Revision 7 — stable peak-square colour and visibility
+
+The orange/red peak square now has per-channel hysteresis. It turns red when
+the ML peak passes −12 dB and stays red until the peak falls below −15 dB,
+so a noisy peak hovering around the boundary no longer alternates colour every
+refresh. It appears once the peak rises above −38 dB and is hidden only when
+it reaches the −40 dB floor, preventing the square from blinking at the floor.
+Bar length and peak position still come directly from ML's `peak_fast` and
+`peak` values at the normal 50 ms cadence.
+
 ## Source map
 
 - `src/videoos_hud_70d.c/.h` — new native top strip and level/time logic.
