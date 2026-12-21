@@ -4,6 +4,20 @@ This is a work-in-progress Magic Lantern fork for the **Canon EOS 70D**
 (firmware 1.1.2). It adds a Canon-style, seven-tab LVGL settings menu and
 connects the monitoring controls to real Magic Lantern settings.
 
+## Why this project exists
+
+**Inspired by the Canon EOS R5 C, this is a “hybrid” camera project.** Stills
+stay on **stock Canon firmware**, while video uses **Magic Lantern RAW Video
+(MLV)**. It does not replace Canon's still capture or firmware.
+
+The **EOS 70D** was chosen as the first test camera because it is one of the
+Magic Lantern cameras where RAW video works with **phase-detect autofocus
+(PDAF / Dual Pixel CMOS AF)** — a strong basis for a compact hybrid rig.
+To work around Magic Lantern RAW's limitations, video mode is **intentionally
+fixed to open-gate 3:2 at maximum width (1832×1222), 14-bit lossless**. That
+mode was thoroughly tested for stability and production shooting as a **B or
+C camera**, rather than exposing every unstable RAW resolution experiment.
+
 > **Paused WIP snapshot — 2026-12-20.** This is not release-ready.
 > The menu works, but LiveView cropmark drawing is still intermittent.
 > See [Known bugs](#known-bugs).

@@ -2,6 +2,14 @@
 
 Branch: `video-os-canon-menu` (based on `video-os-ui` at `e112954af`).
 
+**Concept.** Inspired by the Canon EOS R5 C's hybrid split, this project keeps
+stills on **stock Canon firmware** and uses **Magic Lantern RAW Video** for
+movie capture. The EOS 70D is the first test camera because its RAW mode works
+with phase-detect autofocus (PDAF / Dual Pixel CMOS AF). ML RAW's limitations
+are handled deliberately: video is fixed to open-gate **3:2, 1832×1222,
+14-bit lossless** — the thoroughly tested, stable production mode for B/C
+camera work — rather than offering every experimental RAW resolution.
+
 **Pause state — 2026-12-20.** This branch is committed as a work-in-progress
 snapshot, not release-ready. The 70D menu and cropmark engine work, but the
 last camera trial still showed intermittent cropmark presentation: a
