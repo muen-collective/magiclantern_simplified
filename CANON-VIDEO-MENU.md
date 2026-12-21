@@ -11,9 +11,11 @@ are handled deliberately: video is fixed to open-gate **3:2, 1832×1222,
 camera work — rather than offering every experimental RAW resolution.
 
 **SD cards used on the test 70D:** SanDisk Extreme Pro, Lexar Professional
-1066x (confirmed working), Samsung EVO and Samsung PRO Plus. These are the owner-tested cards for
+1067X (UHS; tested and confirmed working), Samsung EVO and Samsung PRO Plus. These are the owner-tested cards for
 the project; exact capacities/model suffixes and separate throughput results
 are not recorded yet. This is not a universal compatibility guarantee.
+Owner's field note: most UHS cards work, but UHS cards are more expensive;
+this is guidance from testing, not a guarantee for every UHS card.
 
 **Autofocus uniqueness check (2026-12-20).** EOSHD's 2015 70D report confirms
 Dual Pixel CMOS AF works during RAW recording, and its 2017 RAW camera survey

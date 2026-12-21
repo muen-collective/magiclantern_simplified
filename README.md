@@ -26,13 +26,17 @@ C camera**, rather than exposing every unstable RAW resolution experiment.
 The project's test camera has been used with these cards:
 
 - **SanDisk Extreme Pro**
-- **Lexar Professional 1066x** — confirmed working
+- **Lexar Professional 1067X** (UHS) — tested and confirmed working
 - **Samsung EVO**
 - **Samsung PRO Plus**
 
 This is the card set exercised during on-camera testing, not a guarantee for
 every capacity, revision or seller variant. Exact capacities and separate
 throughput results are not recorded here yet.
+
+Owner's field note: most UHS cards work, but UHS cards are more expensive.
+That is practical guidance from testing, not a compatibility guarantee for
+every UHS card.
 
 > **Paused WIP snapshot — 2026-12-20.** This is not release-ready.
 > The menu works, but LiveView cropmark drawing is still intermittent.
