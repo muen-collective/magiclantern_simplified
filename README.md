@@ -85,13 +85,16 @@ ADVANCED RAW pages. The first four rows stay the simple fixed-frame summary;
 the legacy Sensor Mode, Resolution, Aspect ratio and Data format controls sit
 directly below and the page scrolls to them.
 
-### Media — Benchmarks removed
+### Media — unwired custom Benchmark rows removed
 
 ![Media page with only Playback, SD Frequency and Access Mode](docs/images/media-no-benchmarks.png)
 
-The Benchmarks toggle and its three actions were removed. That module is not
-available in this build and was never wired, so Media shows only Playback, SD
-Frequency and Access Mode.
+The custom UI's Benchmarks toggle and three actions were removed because they
+only changed local state and never launched the benchmark. They did not
+remove Magic Lantern's real benchmark module: `ML/modules/bench.mo` is on the
+card together with `ML/SETTINGS/bench.en`, and the stock simplified menu's
+**Modules** tab can now be reached to check/manage it. Media in the custom
+Video OS shows only Playback, SD Frequency and Access Mode.
 
 ### Simplified ML menu — every stock tab stays reachable
 

@@ -278,9 +278,12 @@ Time Indicator.
 
 `canon_menu_data.c/h` are generated from the VIDEO MENU React prototype
 (`video-ui/prototype`) — regenerate rather than hand-editing when the design
-changes. The obsolete hidden `benchmark*` rows were removed from both: the
-Benchmarks module is not shipped or wired in this build, so the Media page
-shows only Playback, SD Frequency and Access Mode.
+changes. The obsolete hidden `benchmark*` rows were removed from both because
+that custom toggle/actions only changed local state and were never wired to
+the benchmark. This does not remove ML's real module: `ML/modules/bench.mo`
+is on the card with `ML/SETTINGS/bench.en`; use the stock simplified menu's
+Modules tab and its own benchmark menus. The custom Media page shows only
+Playback, SD Frequency and Access Mode.
 
 ## Interaction on the 70D
 

@@ -1271,7 +1271,8 @@ int main(int argc, char **argv)
     renderer->close();
 
     // ---- Canon-style video menu: redesigned RAW + Screen guides ----
-    // Recording has one merged RAW page; unavailable Benchmarks are gone.
+    // Recording has one merged RAW page; the unwired custom Benchmark rows
+    // are gone. The real bench.mo is managed from stock ML's Modules tab.
     if (canon_tabs[2].page_count != 4 || canon_pages[4].row_count != 8)
     {
         printf("FAIL: Recording RAW pages were not merged\n");
