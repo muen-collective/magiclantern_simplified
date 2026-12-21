@@ -825,8 +825,10 @@ static void fill_row(int slot, int row_index, int y, int focused)
                                strlen(row->label) > 24 ? &ml_font_sans_22 : &ml_font_sans_28,
                                LV_PART_MAIN);
     int child = row->show_if != 0xffff;
-    lv_obj_set_pos(v.row_label[slot], ROW_LABEL_X + (child ? 16 : 0), 7);
-    lv_obj_set_width(v.row_label[slot], ROW_LABEL_W - (child ? 16 : 0));
+    /* Condition rows (Marker, Zebra tuning, etc.) keep the same left edge as
+     * top-level rows; only their visibility depends on the parent. */
+    lv_obj_set_pos(v.row_label[slot], ROW_LABEL_X, 7);
+    lv_obj_set_width(v.row_label[slot], ROW_LABEL_W);
     set_text(v.row_label[slot], canon_i18n(row->label));
     set_text_colour(v.row_label[slot], focused ? C_TEXT_ACTIVE : (child ? 0xb9b9b9 : C_TEXT));
 

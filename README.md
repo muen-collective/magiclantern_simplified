@@ -164,6 +164,9 @@ cropmarks as experimental until this is fixed.
 - The simplified LVGL ML menu's top-right X sent the 70D touch tap through
   Q/BACK into the first row instead of exiting. Q/BACK at its top level now
   calls `gui_stop_menu()`; submenus and help still go back one level.
+- Conditional child rows (Marker, Zebra tuning, etc.) no longer get an
+  extra 16px label indent. All page labels now share the same left edge and
+  the value column stays aligned.
 - Safe-frame dither was too faint at 1px; it is now 2px wide at the same
   nominal 25% coverage.
 

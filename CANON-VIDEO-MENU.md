@@ -37,13 +37,18 @@ each name instead of a `.bmp` filename, **Show in photo mode** and
 **Show in PLAY mode**.
 The child rows appear only while Cropmarks is ON.
 
-Page2 **OVERLAYS** puts each advanced row directly under its master, indented
-and visible only while the master toggle is ON: Zebras → Zebra overexposure,
+Page2 **OVERLAYS** puts each advanced row directly under its master and
+visible only while the master toggle is ON. All row labels share the same
+left edge as top-level rows (no extra child indent): Zebras → Zebra overexposure,
 Zebra underexposure, Zebra Color Space, When recording; Focus peaking →
 Peaking threshold. Magic Zoom, Ghost image and Level Indicator follow.
 Page3 **SCOPES** does the same: Histogram → Histogram type, Waveform → Waveform
 size, plus False color, Vectorscope and Spotmeter. The old separate Detail
 Tuning page is gone.
+
+Conditional child rows (Marker and the overlay/scope tuning rows included) use
+the same left alignment as every top-level label; only their visibility is
+conditional. This keeps labels and value columns consistent across pages.
 
 The legacy synthetic 4:3 / 16:9 / 2.39:1 guide rows and menu-only preview were
 removed from the camera. Cropmarks now use ML's real bitmap overlay
