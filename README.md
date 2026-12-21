@@ -217,8 +217,9 @@ opacity is approximated by a periodic red dither, not real alpha blending.
 - **Native always-on 70D HUD — first proof only.** The new
   `src/videoos_hud_70d.c` is now linked into the candidate autoexec: a real
   top strip with L/R VU blocks, orange peak-hold, STBY/REC + derived timecode
-  and RAW. The stock bottom bar remains; the touch gear, bottom strip and
-  on-camera validation are still outstanding. See
+  and RAW, live EFIC Celsius, and MLV Lite's predicted write rate with its
+  green/amber fit colour. The stock bottom bar remains; the touch gear, bottom
+  strip and on-camera validation are still outstanding. See
   [LIVEVIEW-HUD-70D.md](LIVEVIEW-HUD-70D.md).
 - **Customize Menus stays in the LVGL renderer.** Prefs → Customize Menus uses
   the same dark menu with green `My Menu` and red `Hidden` tags instead of

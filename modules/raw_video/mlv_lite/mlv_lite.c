@@ -76,6 +76,7 @@
 #include "ml-cbr.h"
 #include "../../silent/lossless.h"
 #include "ml-cbr.h"
+#include "../../../src/videoos_hud_70d.h"
 
 THREAD_ROLE(RawRecTask);            /* our raw recording task */
 THREAD_ROLE(ShootTask);             /* polling CBR */
@@ -912,6 +913,18 @@ static MENU_UPDATE_FUNC(write_speed_update)
             );
         }
     }
+}
+
+/* Feed the native Video OS header the same estimate and fit result shown
+ * by MLV Lite's RAW-video menu.  Called from polling so it follows FPS,
+ * resolution and data-format changes while shooting. */
+static void videoos_hud_publish_write_speed(void)
+{
+    int fps = fps_get_current_x1000();
+    if (fps == 0) return;
+    int speed = (res_x * res_y * BPP/8 / 1024) * fps / 1024
+        * get_estimated_compression_ratio() / 100 / 10;
+    videoos_hud_70d_write_speed_update(speed, speed < measured_write_speed);
 }
 
 /* for lossless compression: on recording start/stop, in standby
@@ -2022,6 +2035,7 @@ unsigned int raw_rec_polling_cbr(unsigned int unused)
     if (!compress_mq) return 0;
 
     raw_lv_request_update();
+    videoos_hud_publish_write_speed();
 
     /* auto-disable raw video in photo mode or outside LiveView */
     int raw_video_active = raw_video_enabled && lv && is_movie_mode();

@@ -46,6 +46,14 @@ static uint32_t vo70_rec_start_ms;
 static int vo70_peak_block[2] = { -1, -1 };
 static uint32_t vo70_peak_time[2];
 static int vo70_peak_hold[2];
+static volatile int vo70_write_speed_x100 = -1;
+static volatile int vo70_write_speed_fits;
+
+void videoos_hud_70d_write_speed_update(int speed_x100, int fits)
+{
+    vo70_write_speed_x100 = speed_x100;
+    vo70_write_speed_fits = fits;
+}
 
 static int vo70_active(void)
 {
@@ -213,6 +221,7 @@ static void vo70_draw_top(void)
     int raw_y = y + (VO70_BAR_H - fontspec_font(raw_font)->height) / 2;
     bmp_printf(raw_font, raw_x, raw_y, "RAW");
 
+    int info_x = raw_x - 12;
     #ifdef EFIC_CELSIUS
     int temp = EFIC_CELSIUS;
     /* Always show the live EFIC temperature left of RAW.  It is useful for
@@ -223,10 +232,27 @@ static void vo70_draw_top(void)
                        temp >= 60 ? COLOR_RED :
                        temp >= 50 ? COLOR_ORANGE : COLOR_WHITE,
                        COLOR_BLACK);
-    bmp_printf(tf, raw_x - 12 - bmp_string_width(tf, tbuf),
+    int tw = bmp_string_width(tf, tbuf);
+    info_x -= tw;
+    bmp_printf(tf, info_x,
                y + (VO70_BAR_H - fontspec_font(tf)->height) / 2,
                "%s", tbuf);
+    info_x -= 12;
     #endif
+
+    if (vo70_write_speed_x100 >= 0)
+    {
+        int speed = vo70_write_speed_x100;
+        char sbuf[20];
+        snprintf(sbuf, sizeof(sbuf), "%d.%dMB/s", speed / 100, (speed / 10) % 10);
+        uint32_t sf = FONT(FONT_MED,
+                           vo70_write_speed_fits ? COLOR_GREEN1 : COLOR_ORANGE,
+                           COLOR_BLACK);
+        info_x -= bmp_string_width(sf, sbuf);
+        bmp_printf(sf, info_x,
+                   y + (VO70_BAR_H - fontspec_font(sf)->height) / 2,
+                   "%s", sbuf);
+    }
 
     vo70_drawn = 1;
     vo70_drawn_y = y;
@@ -263,6 +289,12 @@ int videoos_hud_70d_redraw(int top, int bottom)
     (void)top;
     (void)bottom;
     return 0;
+}
+
+void videoos_hud_70d_write_speed_update(int speed_x100, int fits)
+{
+    (void)speed_x100;
+    (void)fits;
 }
 
 #endif

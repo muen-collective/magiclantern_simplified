@@ -76,6 +76,19 @@ It is white below 50 °C, orange from 50 °C and red from 60 °C. This is the
 same temperature source the stock ML temperature item uses; it is deliberately
 not a mock value or a fixed warning token.
 
+## Revision 4 — live write-speed estimate beside temperature
+
+The header adds MLV Lite's live **required write rate**, e.g. `53.7MB/s`,
+immediately left of the temperature. `mlv_lite` publishes its existing
+estimate from the real current width, height, bits per pixel, FPS and its
+estimated compression ratio. The colour follows the same fit test as MLV
+Lite's RAW-video menu: **green** when the estimate is below the measured card
+write speed (`raw.write.speed`) and **amber** when it is not. This is the
+predictive write-load estimate, not an SD benchmark result. `raw.write.speed`
+is in hundredths of a MB/s; the HUD updates it whenever `mlv_lite` polls.
+The centre timecode uses `%02d:%02d:%02d:%02d`, so hours, minutes, seconds and
+frames are each always exactly two digits with leading zeroes.
+
 ## Source map
 
 - `src/videoos_hud_70d.c/.h` — new native top strip and level/time logic.
