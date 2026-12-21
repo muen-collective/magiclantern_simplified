@@ -124,8 +124,8 @@ Inside it is the standard 90% action-safe frame. It uses ML palette index 8
 
 ML's 8-bit BMP path has binary transparency only; it cannot actually
 alpha-blend a palette colour. The safe frames therefore approximate **25%
-opacity** with a one-pixel periodic dither: one red pixel in four along each
-axis. The ratio name and value remain in the camera menu only.
+opacity** with a two-pixel-wide periodic dither: one red pixel in four along
+each axis. The ratio name and value remain in the camera menu only.
 In the camera menu the **Marker** row and picker use the same presentation:
 `Academy 1.37:1`, `Cinemascope 2.39:1`, `Square 1:1`, `Vertical 9:16`,
 `Widescreen 16:9`,

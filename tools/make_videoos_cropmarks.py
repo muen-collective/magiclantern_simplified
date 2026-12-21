@@ -51,7 +51,7 @@ def cropmarks(rect):
     safe = Image.new("L", (W, H), 0)
     safe_draw = ImageDraw.Draw(safe)
     for percent in SAFE_PERCENTAGES:
-        safe_draw.rectangle(safe_rect(rect, percent), outline=255, width=1)
+        safe_draw.rectangle(safe_rect(rect, percent), outline=255, width=2)
 
     fg_px = fg.load()
     safe_px = safe.load()
