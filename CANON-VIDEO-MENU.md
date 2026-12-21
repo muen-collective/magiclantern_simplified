@@ -9,8 +9,11 @@ The EOS 70D is the first test camera because it was the only
 established Magic Lantern RAW-video camera with built-in phase-detect
 autofocus (PDAF / Dual Pixel CMOS AF) during recording. ML RAW's limitations
 are handled deliberately: video is fixed to open-gate **3:2, 1832×1222,
-14-bit lossless** — the thoroughly tested, stable production mode for B/C
-camera work — rather than offering every experimental RAW resolution.
+14-bit lossless** as the chosen production target for B/C camera work, rather
+than offering every experimental RAW resolution. **Sustained stability is not
+yet verified:** no sufficiently long full-resolution take has been recorded,
+and ML's green/amber write-speed indicator only predicts fit from measured
+throughput and compression estimates. It is not a recording endurance test.
 
 **SD cards used on the test 70D:** SanDisk Extreme Pro, Lexar Professional
 1067X (UHS; tested and confirmed working), Samsung EVO and Samsung PRO Plus. These are the owner-tested cards for

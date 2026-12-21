@@ -18,9 +18,12 @@ hybrid rig. It is not the only ML camera with *any* autofocus in RAW today:
 2026 experimental projects add contrast AF to the 5D Mark III and EOS M, but
 those are unfinished third-party modules/forks outside this stable baseline.
 To work around Magic Lantern RAW's limitations, video mode is **intentionally
-fixed to open-gate 3:2 at maximum width (1832×1222), 14-bit lossless**. That
-mode was thoroughly tested for stability and production shooting as a **B or
-C camera**, rather than exposing every unstable RAW resolution experiment.
+fixed to open-gate 3:2 at maximum width (1832×1222), 14-bit lossless** as the
+chosen production target for **B or C camera** work, rather than exposing
+every unstable RAW resolution experiment. **Sustained-recording stability is
+not yet verified** — no sufficiently long full-resolution take has been
+recorded. The ML menu's green/amber write-speed colour is only a predictive
+estimate, not proof of stable recording.
 
 ## SD cards tested on the 70D
 
