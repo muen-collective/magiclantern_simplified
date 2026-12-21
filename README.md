@@ -68,11 +68,30 @@ Only one tab row looks active. Changing a top-level tab leaves the page
 numbers neutral, keeps a quiet grey underline under the current page, and
 makes the active icon an orange pill. Changing a page (shown in the Marker
 picker below) makes that number and underline orange and turns the parent
-icon into a grey pill. On open, no item has a focus border yet — the first
-**Down** reveals the orange item outline. Changing tab or page returns to
-tab navigation with no item outline until **Down** is pressed again.
+icon into a grey pill. Navigation has three levels: Down moves from the icon
+row to the numbered page row, and another Down reveals the orange item
+outline on the first setting. Up from the first setting returns to the page
+row, and another Up returns to the icon row. Left/Right changes top tabs on
+the icon row and pages on the numbered row.
 
 ![Item outline revealed by Down](docs/images/row-focus-after-down.png)
+
+### Merged RAW VIDEO page — LVGL host-test render
+
+![Merged RAW page scrolled to its lower rows](docs/images/raw-video-merged-bottom.png)
+
+Recording now has one eight-row RAW VIDEO page instead of separate simple and
+ADVANCED RAW pages. The first four rows stay the simple fixed-frame summary;
+the legacy Sensor Mode, Resolution, Aspect ratio and Data format controls sit
+directly below and the page scrolls to them.
+
+### Media — Benchmarks removed
+
+![Media page with only Playback, SD Frequency and Access Mode](docs/images/media-no-benchmarks.png)
+
+The Benchmarks toggle and its three actions were removed. That module is not
+available in this build and was never wired, so Media shows only Playback, SD
+Frequency and Access Mode.
 
 ### Marker picker — LVGL host-test render
 
@@ -120,8 +139,12 @@ always-on camera HUD capture.
   both look active. Changing a top-level tab leaves page numbers neutral with
   a grey underline under the current page (orange icon pill); changing a page
   makes the number orange with underline and turns the parent icon grey.
-  No item focus border appears on open or after changing tab/page. The first
-  Down reveals an orange outline around the current row.
+No item focus border appears on open or after changing tab/page. Down moves
+  from the icon row to the numbered page row, then again to the first setting;
+  that second Down reveals the orange outline around the current row. Up from
+  the first setting returns to the page row, and another Up returns to the
+  icon row. Left/Right switches top tabs on the icon row and pages on the
+  numbered row.
 - **Real ML wiring** for:
   - Global Draw;
   - Zebras, over/under thresholds, colour space and when-recording;
@@ -167,7 +190,8 @@ opacity is approximated by a periodic red dither, not real alpha blending.
 - Exposure, Look, Audio, Media & Playback and Movie Tools rows outside the
   listed monitoring controls remain prototype/presentation state. Use the
   stock ML menus for those settings.
-- Advanced RAW sensor/resolution/aspect/format controls are mock overrides.
+- The legacy Sensor Mode and Resolution rows on the merged RAW page are mock
+  overrides; Aspect ratio and Data format make real ML writes.
 
 ### Not implemented
 

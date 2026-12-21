@@ -1373,7 +1373,34 @@ int canon_menu_key(enum menu_renderer_key key)
             if (!v.content_active)
             {
                 if (key == MENU_RENDERER_KEY_DOWN)
-                    v.content_active = 1;
+                {
+                    if (v.tab_row == 0)
+                    {
+                        v.tab_row = 1;       /* icon row -> numbered pages */
+                    }
+                    else
+                    {
+                        v.content_active = 1;
+                        v.focus = nth_visible_row(page, 0);
+                        v.row_scroll = 0;
+                    }
+                }
+                else if (v.tab_row == 1)
+                {
+                    v.tab_row = 0;           /* numbered pages -> icon row */
+                }
+                v.note[0] = 0;
+                v.note_warning = 0;
+                return 1;
+            }
+            /* The first setting's Up leaves the list and activates the page
+             * row, just like R5 C's orange selection frame returning to tabs. */
+            if (key == MENU_RENDERER_KEY_UP && v.focus == nth_visible_row(page, 0))
+            {
+                v.content_active = 0;
+                v.tab_row = 1;
+                v.note[0] = 0;
+                v.note_warning = 0;
                 return 1;
             }
             v.focus = next_visible_row(page, v.focus,
@@ -1406,28 +1433,22 @@ int canon_menu_key(enum menu_renderer_key key)
                 v.note_warning = 0;
                 return 1;
             }
-            int tab_count = CANON_TAB_COUNT;
             int step = key == MENU_RENDERER_KEY_RIGHT ? 1 : -1;
-            int old_tab = v.tab;
-            int old_page = v.page;
-            if (step > 0 && v.page + 1 < tab->page_count)
+            /* At the icon row Left/Right changes the top-level tab. */
+            if (!v.content_active && v.tab_row == 0)
             {
-                v.page++;
-            }
-            else if (step < 0 && v.page > 0)
-            {
-                v.page--;
+                v.tab = (v.tab + step + CANON_TAB_COUNT) % CANON_TAB_COUNT;
+                tab = &canon_tabs[v.tab];
+                v.page = 0;
             }
             else
             {
-                v.tab = (v.tab + step + tab_count) % tab_count;
-                tab = &canon_tabs[v.tab];
-                v.page = step > 0 ? 0 : tab->page_count - 1;
-            }
-            if (v.tab != old_tab)
-                v.tab_row = 0;
-            else if (v.page != old_page)
+                /* Page row (or a non-stepper setting row) changes pages
+                 * inside the current tab; Up returns to the icon row to
+                 * switch tabs. */
+                v.page = (v.page + step + tab->page_count) % tab->page_count;
                 v.tab_row = 1;
+            }
             v.content_active = 0;
             page = &canon_pages[tab->page_start + v.page];
             v.focus = nth_visible_row(page, 0);

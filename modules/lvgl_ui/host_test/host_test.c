@@ -264,6 +264,29 @@ void menu_renderer_unregister(struct menu_renderer *r)
         renderer = NULL;
 }
 
+static void press_key_n(enum menu_renderer_key key, int n)
+{
+    for (int i = 0; i < n; i++)
+        renderer->key(key);
+}
+
+/*
+ * From the freshly opened top-icon row on Recording page 1:
+ * Down -> numbered page row, Right x page, Down -> first setting row.
+ */
+static void canon_focus_page_from_top(int page)
+{
+    renderer->key(MENU_RENDERER_KEY_DOWN);
+    press_key_n(MENU_RENDERER_KEY_RIGHT, page);
+    renderer->key(MENU_RENDERER_KEY_DOWN);
+}
+
+static void canon_focus_row_from_top(int page, int row_offset)
+{
+    canon_focus_page_from_top(page);
+    press_key_n(MENU_RENDERER_KEY_DOWN, row_offset);
+}
+
 void menu_get_view_state(struct menu_view_state *state)
 {
     *state = view;
@@ -1247,6 +1270,21 @@ int main(int argc, char **argv)
     renderer->close();
 
     // ---- Canon-style video menu: redesigned RAW + Screen guides ----
+    // Recording has one merged RAW page; unavailable Benchmarks are gone.
+    if (canon_tabs[2].page_count != 4 || canon_pages[4].row_count != 8)
+    {
+        printf("FAIL: Recording RAW pages were not merged\n");
+        failures++;
+    }
+    for (int i = 0; i < CANON_ROW_COUNT; i++)
+    {
+        if (strstr(canon_rows[i].id, "benchmark") != NULL)
+        {
+            printf("FAIL: unavailable benchmark row remains: %s\n", canon_rows[i].id);
+            failures++;
+            break;
+        }
+    }
     // open() lands on the Movie top-level menu, which activates Canon UI.
     renderer->open();
     set_view(m_movie, NULL, 0);
@@ -1257,43 +1295,38 @@ int main(int argc, char **argv)
                host_real_aspect, host_real_format, host_real_preview);
         failures++;
     }
-    renderer->key(MENU_RENDERER_KEY_DOWN);          // reveal focus on RAW video; no action
+    renderer->key(MENU_RENDERER_KEY_DOWN);          // icon row -> numbered page row
+    frame(dir, "20a_canon_page_row_focus", 0, 0);
+    renderer->key(MENU_RENDERER_KEY_DOWN);          // page row -> RAW video row focus
     frame(dir, "20b_canon_row_focus", 0, 0);
-    renderer->key(MENU_RENDERER_KEY_DOWN);          // Frame rate
+    renderer->key(MENU_RENDERER_KEY_DOWN);          // RAW video -> Frame rate
     renderer->key(MENU_RENDERER_KEY_SET);            // open 24p/25p/30p
     frame(dir, "21_canon_fps_choices", 0, 0);
     renderer->key(MENU_RENDERER_KEY_DOWN);          // 24p -> 25p
     renderer->key(MENU_RENDERER_KEY_DOWN);          // 25p -> 30p
     renderer->key(MENU_RENDERER_KEY_SET);            // apply 30p
     frame(dir, "22_canon_raw_30p", 0, 0);
-    renderer->key(MENU_RENDERER_KEY_RIGHT);          // page 1: ADVANCED RAW
-    frame(dir, "23_canon_advanced_raw", 0, 0);
-    renderer->key(MENU_RENDERER_KEY_RIGHT);          // page 2: AUX
-    frame(dir, "24_canon_aux_page", 0, 0);
-    renderer->key(MENU_RENDERER_KEY_RIGHT);          // page 3: MLV ADVANCED
-    frame(dir, "25_canon_mlv_advanced", 0, 0);
-    renderer->key(MENU_RENDERER_KEY_RIGHT);          // page 4: MOVIE TOOLS (6 rows)
-    frame(dir, "26_canon_movie_tools_top", 0, 0);
-    renderer->key(MENU_RENDERER_KEY_DOWN);          // reveal first row, do not move yet
-    for (int i = 0; i < 5; i++) renderer->key(MENU_RENDERER_KEY_DOWN);
-    frame(dir, "27_canon_movie_tools_time_indicator", 0, 0);
+    press_key_n(MENU_RENDERER_KEY_DOWN, 6);          // Frame rate -> Data format (merged page bottom)
+    frame(dir, "22b_canon_raw_merged_bottom", 0, 0);
+    renderer->key(MENU_RENDERER_KEY_RIGHT);          // page 1: AUX
+    frame(dir, "23_canon_aux_page", 0, 0);
+    renderer->key(MENU_RENDERER_KEY_RIGHT);          // page 2: MLV ADVANCED
+    frame(dir, "24_canon_mlv_advanced", 0, 0);
+    renderer->key(MENU_RENDERER_KEY_RIGHT);          // page 3: MOVIE TOOLS
+    frame(dir, "25_canon_movie_tools_top", 0, 0);
+    renderer->key(MENU_RENDERER_KEY_DOWN);          // page row -> first Movie Tools row
+    press_key_n(MENU_RENDERER_KEY_DOWN, 5);          // Time Indicator
+    frame(dir, "26_canon_movie_tools_time_indicator", 0, 0);
     renderer->close();
 
-    // Fresh state: the Media page's Benchmark toggle reveals its actions.
+    // The Media page no longer exposes the Benchmarks toggle: that module is
+    // neither shipped nor wired to an action in this build.
     renderer->open();
     set_view(m_movie, NULL, 0);
-    for (int i = 0; i < 6; i++) renderer->key(MENU_RENDERER_KEY_LEFT); // Media
+    press_key_n(MENU_RENDERER_KEY_RIGHT, 3);       // Audio -> Screen -> Media
     frame(dir, "28_canon_media", 0, 0);
-    renderer->key(MENU_RENDERER_KEY_DOWN);          // reveal first row, do not move yet
-    renderer->key(MENU_RENDERER_KEY_DOWN);
-    renderer->key(MENU_RENDERER_KEY_DOWN);
-    renderer->key(MENU_RENDERER_KEY_DOWN);         // Benchmarks
-    renderer->key(MENU_RENDERER_KEY_SET);           // toggle ON
-    frame(dir, "29_canon_benchmark_on", 0, 0);
-    renderer->key(MENU_RENDERER_KEY_DOWN);          // Quick R/W benchmark
-    renderer->key(MENU_RENDERER_KEY_SET);           // action note
-    frame(dir, "30_canon_benchmark_action", 0, 0);
-    renderer->key(MENU_RENDERER_KEY_BACK);          // close choice -> benchmarks list
+    canon_focus_row_from_top(0, 2);                // Access Mode is now the last row
+    frame(dir, "28b_canon_media_last_row", 0, 0);
     renderer->key(MENU_RENDERER_KEY_BACK);          // leave Canon -> stock ML (Expo)
     frame(dir, "31_stock_ml_menu", 0, 0);
     select_menu_by_name("Movie", NULL);             // Movie tab returns to Canon
@@ -1310,7 +1343,8 @@ int main(int argc, char **argv)
     }
     renderer->open();
     set_view(m_movie, NULL, 0);
-    for (int i = 0; i < 4; i++) renderer->key(MENU_RENDERER_KEY_LEFT); // Exposure page 1
+    press_key_n(MENU_RENDERER_KEY_LEFT, 2);         // Recording -> Look -> Exposure
+    canon_focus_page_from_top(0);                   // top icon row -> page row -> first setting
     renderer->key(MENU_RENDERER_KEY_SET);          // open White Balance
     frame(dir, "33_canon_white_balance", 0, 0);
     renderer->key(MENU_RENDERER_KEY_UP);           // 5600 K -> Auto
@@ -1326,9 +1360,8 @@ int main(int argc, char **argv)
     }
     renderer->open();
     set_view(m_movie, NULL, 0);
-    for (int i = 0; i < 5; i++) renderer->key(MENU_RENDERER_KEY_LEFT); // My Menu tab
-    renderer->key(MENU_RENDERER_KEY_DOWN);          // reveal first row, do not move yet
-    for (int i = 0; i < 7; i++) renderer->key(MENU_RENDERER_KEY_DOWN); // Language row (8-row My Menu now)
+    press_key_n(MENU_RENDERER_KEY_RIGHT, 4);        // Audio, Screen, Media, My Menu
+    canon_focus_row_from_top(0, 7);                 // Language row
     frame(dir, "35_canon_language_focus", 0, 0);
     renderer->key(MENU_RENDERER_KEY_SET);          // open language list (English current)
     for (int i = 0; i < 24; i++) renderer->key(MENU_RENDERER_KEY_DOWN); // 日本語 is last
@@ -1359,9 +1392,8 @@ int main(int argc, char **argv)
     // resulting shutter speed rather than the raw offset.
     renderer->open();
     set_view(m_movie, NULL, 0);
-    for (int i = 0; i < 4; i++) renderer->key(MENU_RENDERER_KEY_LEFT); // Exposure page 1
-    renderer->key(MENU_RENDERER_KEY_DOWN);          // reveal first row, do not move yet
-    for (int i = 0; i < 3; i++) renderer->key(MENU_RENDERER_KEY_DOWN); // Shutter fine-tuning
+    press_key_n(MENU_RENDERER_KEY_LEFT, 2);         // Recording -> Look -> Exposure
+    canon_focus_row_from_top(0, 3);                 // Shutter fine-tuning
     frame(dir, "39_canon_shutter_finetune_off", 0, 0);
     if (host_shutter_finetune != 0)
     {
@@ -1396,7 +1428,10 @@ int main(int argc, char **argv)
     // real stock ML menu entries rather than only changing local mock text.
     renderer->open();
     set_view(m_movie, NULL, 0);
-    for (int i = 0; i < 7; i++) renderer->key(MENU_RENDERER_KEY_LEFT); // Screen, last page
+    press_key_n(MENU_RENDERER_KEY_RIGHT, 2);        // Audio, Screen
+    renderer->key(MENU_RENDERER_KEY_DOWN);          // icon row -> numbered page row
+    press_key_n(MENU_RENDERER_KEY_RIGHT, 2);        // Cropmarks -> Overlays -> Scopes
+    renderer->key(MENU_RENDERER_KEY_DOWN);          // page row -> first setting row
     frame(dir, "43_canon_screen_scopes", 0, 0);
     renderer->key(MENU_RENDERER_KEY_LEFT);         // Overlays
     frame(dir, "44_canon_screen_overlays", 0, 0);
@@ -1576,9 +1611,7 @@ int main(int argc, char **argv)
     // Screen > Cropmarks: stock bitmap cropmarks in ML/CROPMKS.
     renderer->open();
     set_view(m_movie, NULL, 0);
-    for (int i = 0; i < 7; i++) renderer->key(MENU_RENDERER_KEY_LEFT); // Screen, last page
-    renderer->key(MENU_RENDERER_KEY_LEFT);         // Overlays
-    renderer->key(MENU_RENDERER_KEY_LEFT);         // Cropmarks
+    press_key_n(MENU_RENDERER_KEY_RIGHT, 2);        // Audio, Screen (Cropmarks page)
     frame(dir, "55_canon_cropmarks_off", 0, 0);
     if (host_crop_enabled != 0)
     {
@@ -1626,8 +1659,9 @@ int main(int argc, char **argv)
     // switchable to OFF without the large red "NOT RECORDING" standby frame.
     renderer->open();
     set_view(m_movie, NULL, 0);
-    for (int i = 0; i < 4; i++) renderer->key(MENU_RENDERER_KEY_RIGHT); // Movie Tools
-    renderer->key(MENU_RENDERER_KEY_DOWN);         // reveal first row, do not move yet
+    renderer->key(MENU_RENDERER_KEY_DOWN);          // icon row -> page row
+    press_key_n(MENU_RENDERER_KEY_RIGHT, 3);        // RAW -> AUX -> MLV Advanced -> Movie Tools
+    renderer->key(MENU_RENDERER_KEY_DOWN);          // page row -> Movie Restart
     renderer->key(MENU_RENDERER_KEY_DOWN);         // REC/STBY notify
     frame(dir, "60_canon_recnotify_red_crossout", 0, 0);
     renderer->key(MENU_RENDERER_KEY_SET);          // open OFF / Red Crossout / REC/STBY

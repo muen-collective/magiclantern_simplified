@@ -48,13 +48,14 @@ presentation state. Use the stock ML menus for those unwired settings.
 
 ## Simplified RAW + Screen cropmarks
 
-**Recording → RAW VIDEO** is four rows: RAW video toggle; **Frame rate**
-24p/25p/30p; read-only **Frame = Open gate 3:2** with the dimensions
-`1832 × 1222 px` in gray to its right; read-only **Quality =14-bit lossless**.
-The pixel readout is computed with ML's height formula and data-format
-alignment. **ADVANCED RAW** (page2) keeps the old Sensor Mode, Resolution,
-Aspect ratio and Data format controls as mock overrides. The rest of the
-Recording tab is unchanged: AUX, MLV Advanced, Movie Tools.
+**Recording → RAW VIDEO** is now one merged page (page1) with eight rows:
+RAW video toggle; **Frame rate** 24p/25p/30p; read-only **Frame = Open gate
+3:2** with the dimensions `1832 × 1222 px` in gray; read-only **Quality =
+14-bit lossless**; then the legacy Sensor Mode, Resolution, Aspect ratio and
+Data format controls directly below. The page scrolls to reach the lower
+rows; there is no separate ADVANCED RAW page. The pixel readout is computed
+with ML's height formula and data-format alignment. Recording now has four
+pages: RAW VIDEO, AUX, MLV Advanced and Movie Tools.
 
 **Screen** (monitor icon; previously titled Monitoring) has three pages.
 Page1 is **CROPMARKS** and mirrors stock ML: a **Cropmarks** master toggle,
@@ -277,19 +278,26 @@ Time Indicator.
 
 `canon_menu_data.c/h` are generated from the VIDEO MENU React prototype
 (`video-ui/prototype`) — regenerate rather than hand-editing when the design
-changes. The prototype's `?experimental=1` mode and the hidden `benchmark*`
-actions were folded in during generation.
+changes. The obsolete hidden `benchmark*` rows were removed from both: the
+Benchmarks module is not shipped or wired in this build, so the Media page
+shows only Playback, SD Frequency and Access Mode.
 
 ## Interaction on the 70D
 
 - **Menu button** opens ML and lands on Recording / Format.
-- **Up / Down**: move the orange row focus; inside an open choice, move the
-  single D-pad cursor (option background + outside-border green bar move
-  together).
+- **Up / Down, three-level R5 C navigation**: the menu opens with the **top
+  icon row** active. Down moves to the **numbered page row**, and Down again
+  enters the first setting row with the orange item outline. Up from the first
+  setting returns to the page row, and Up again returns to the icon row.
+  Inside an open choice, Up / Down moves the single D-pad cursor (option
+  background + outside green bar move together).
 - **SET**: open the choice, apply the cursor option, toggle a switch, run an
   action note. Locked prototype modes show an amber note and do not apply.
-- **Left / Right**: previous / next page. At the first/last page of a tab it
-  wraps to the previous/next tab (so all 7 tabs are reachable without touch).
+- **Left / Right**: on the icon row this previous/next **top-level tab**
+  (wrapping through all seven, always landing on page1). On the numbered page
+  row it changes the page within the current tab (wrapping inside that tab).
+  On a setting row it also changes page, except on a stepper (Shutter
+  fine-tuning uses Left/Right to adjust its value).
 - **Active tab row**: the two navigation rows never both look selected.
   When an arrow changes the top-level tab, the icon row is active: that icon
   is an orange pill and all page numbers are neutral; the current page keeps
@@ -299,10 +307,9 @@ actions were folded in during generation.
   parent icon keeps a muted grey pill instead of orange. Opening the menu
   starts with the top-level row active.
   On open, and after changing tab/page, **no item has a focus border yet**.
-  The first Down reveals the R5 C-style orange outline on the current item;
-  subsequent Up/Down moves it. Pressing Set on a row also activates its
-  outline. This reservation of the item border until the user enters the
-  list is deliberate. ON states remain green.
+  The first Down activates the page row; the next Down reveals the R5 C-style
+  orange outline on the current item. Subsequent Up/Down moves it. Pressing
+  Set on a row also activates its outline. ON states remain green.
 - **Q / Back** closes an open choice; with no choice open it hands the screen
   back to the stock ML menu (Expo tab). Navigate to the Movie top-level tab
   to come back to the Canon screen. The stock RAW video rows carry ML's real
@@ -313,9 +320,9 @@ actions were folded in during generation.
   simplified menu's top-right X now exits instead of opening the first row.
   Submenu, pick-list and help BACK presses keep ML's normal one-level-back
   behaviour.
-- Rows: 28px primary type (was 20), 48px tall, 7 visible at a time.  Nine-row
-  pages (Movie Tools) scroll vertically to keep the focused row visible.
-  Long benchmark labels fall to 22px so the full names fit; details are 18px.
+- Rows: 28px primary type (was 20), 48px tall, 7 visible at a time. Eight-row
+  pages (merged RAW VIDEO, Movie Tools) scroll vertically to keep the focused
+  row visible. Long labels fall to 22px so the full names fit; details are 18px.
   Help text is 18px and wraps to two lines in the 48px help bar.
 - Options per picker: 6 visible at once (46px rows), scrolled to keep the
   cursor visible.  The 28px labels align with the value column; detail text
@@ -330,10 +337,11 @@ make -C modules/lvgl_ui -j$(nproc)      # build/lvgl_ui.mo
 make -C modules/lvgl_ui/host_test && modules/lvgl_ui/host_test/build/host_test out
 ```
 
-The host test drives the Canon screen: frames20–27 cover RAW
-VIDEO, the24p/25p/30p picker, selected30p, ADVANCED RAW, AUX, MLV Advanced and
-scrolling Movie Tools; frames28–34 cover the retained Media benchmark and
-White Balance Auto flows;35–38 cover Japanese/fallback;39–42 cover Shutter
+The host test drives the Canon screen: frames20,20a,20b cover icon-row ->
+page-row -> first-item focus;21–22b cover the24p/25p/30p picker, selected30p
+and scrolling the merged eight-row RAW page;23–26 cover AUX, MLV Advanced and
+Movie Tools. Frame28/28b cover Media with Benchmarks removed;31–34 cover Back
+and White Balance Auto;35–38 cover Japanese/fallback;39–42 cover Shutter
 fine-tuning. Frames43–54 cover Screen Scopes/Overlays, Global Draw enum
 round-trip, Zebras plus its thresholds/colour/record choice, Focus Peak plus
 threshold, Magic Zoom/Ghost/Level, Histogram/type and Waveform/size expansion
@@ -352,7 +360,7 @@ The RAW video choices are no longer all mock:
 - On first Canon-screen build the module calls ML's supported
   `menu_set_value_from_script("RAW video", ...)` to set `Aspect ratio = 12`
   (3:2), `Data format = 3` (14-bit lossless), and `Preview = 1` (Real-time).
-- Changing **Aspect ratio / Data format / Preview** in the ADVANCED RAW or AUX
+- Changing **Aspect ratio / Data format / Preview** on the merged RAW page or AUX
   page makes the same real call, mapped to actual ML option indices.
 - Toggling **RAW video** calls `menu_set_value_from_script("Movie", "RAW video",
   1/0)`.
