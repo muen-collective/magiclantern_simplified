@@ -816,7 +816,10 @@ static void fill_row(int slot, int row_index, int y, int focused)
     lv_obj_set_pos(box, ROW_X, y);
     set_bg(box, focused ? C_ROW_ACTIVE : C_ROW);
     lv_obj_set_style_border_width(box, focused ? 2 : 0, LV_PART_MAIN);
-    lv_obj_set_style_border_color(box, canon_colour(C_ORANGE), LV_PART_MAIN);
+    /* Orange is reserved for the active tab row.  The focused setting gets
+     * a neutral light outline so it cannot be mistaken for a second orange
+     * selection indicator. */
+    lv_obj_set_style_border_color(box, canon_colour(C_TEXT), LV_PART_MAIN);
     set_hidden(v.row_line[slot], focused ? 1 : 0);
 
     /* 28px is the camera-test scale.  Only the three long ML card-benchmark
@@ -928,12 +931,17 @@ static void update_standard_page(void)
         set_text_colour(v.tab_text[i], active ? (top_row ? 0x111111 : C_TEXT) : 0xa6a6a6);
     }
 
-    /* page numbers + title: only the currently active tab row is highlighted */
+    /* Page numbers + title.  Orange belongs only to the active tab row:
+     * top icon active -> current page keeps a quiet grey underline;
+     * numbered row active -> current page text/underline is orange. */
     for (int i = 0; i < CANON_PAGE_SLOTS; i++)
     {
         int exists = i < tab->page_count;
+        int current = exists && i == v.page;
         set_hidden(v.page_text[i], !exists);
-        set_hidden(v.page_line[i], !exists || v.tab_row == 0 || i != v.page);
+        set_hidden(v.page_line[i], !current);
+        if (current)
+            set_bg(v.page_line[i], v.tab_row == 1 ? C_ORANGE : C_DIM);
         if (exists)
         {
             set_text_colour(v.page_text[i],
@@ -985,7 +993,7 @@ static void update_open_choice(void)
     int shown = count < CANON_OPTION_SLOTS ? count : CANON_OPTION_SLOTS;
     lv_obj_set_size(v.panel, ACCORDION_W, 4 + shown * OPTION_H);
     lv_obj_set_style_border_width(v.panel, 2, LV_PART_MAIN);
-    lv_obj_set_style_border_color(v.panel, canon_colour(C_ORANGE), LV_PART_MAIN);
+    lv_obj_set_style_border_color(v.panel, canon_colour(C_DIM), LV_PART_MAIN);
     set_hidden(v.panel, 0);
 
     for (int i = 0; i < CANON_OPTION_SLOTS; i++)
@@ -1179,7 +1187,7 @@ void canon_menu_build(lv_obj_t *screen)
         char num[3] = { (char)('1' + i), 0, 0 };
         v.page_text[i] = make_label(v.root, &ml_font_sans_28, 0xa4a4a4, num, 12 + i * 44, 58, 36);
         lv_obj_set_style_text_align(v.page_text[i], LV_TEXT_ALIGN_CENTER, LV_PART_MAIN);
-        v.page_line[i] = make_box(v.root, C_ORANGE, 12 + i * 44, 91, 36, 4);
+        v.page_line[i] = make_box(v.root, C_DIM, 12 + i * 44, 91, 36, 4);
     }
 
     v.title = make_label(v.root, &ml_font_sans_28, 0xb6b6b6, "", 300, 58, 400);
@@ -1219,7 +1227,7 @@ void canon_menu_build(lv_obj_t *screen)
 
     v.panel = make_box(v.root, C_PANEL, ACCORDION_X, ROW_Y + ROW_H, ACCORDION_W, 4 + OPTION_H);
     lv_obj_set_style_border_width(v.panel, 2, LV_PART_MAIN);
-    lv_obj_set_style_border_color(v.panel, canon_colour(C_ORANGE), LV_PART_MAIN);
+    lv_obj_set_style_border_color(v.panel, canon_colour(C_DIM), LV_PART_MAIN);
     for (int i = 0; i < CANON_OPTION_SLOTS; i++)
     {
         lv_obj_t *option = v.option_box[i] = make_box(v.root, C_OPTION, OPTION_X, OPTION_Y + i * OPTION_H, OPTION_W, OPTION_H);

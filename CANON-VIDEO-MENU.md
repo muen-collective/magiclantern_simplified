@@ -3,7 +3,9 @@
 Branch: `video-os-canon-menu` (based on `video-os-ui` at `e112954af`).
 
 **Concept.** Inspired by the Canon EOS R5 C's hybrid split, this project keeps
-movie capture. The EOS 70D is the first test camera because it was the only
+stills on **stock Canon firmware** and uses **Magic Lantern RAW Video** for
+movie capture. The R5 C's video menu is the interaction and visual reference.
+The EOS 70D is the first test camera because it was the only
 established Magic Lantern RAW-video camera with built-in phase-detect
 autofocus (PDAF / Dual Pixel CMOS AF) during recording. ML RAW's limitations
 are handled deliberately: video is fixed to open-gate **3:2, 1832×1222,
@@ -290,11 +292,16 @@ actions were folded in during generation.
   wraps to the previous/next tab (so all 7 tabs are reachable without touch).
 - **Active tab row**: the two navigation rows never both look selected.
   When an arrow changes the top-level tab, the icon row is active: that icon
-  is an orange pill and all page numbers are neutral with no underline.
+  is an orange pill and all page numbers are neutral; the current page keeps
+  a quiet grey underline as position cue, not as a selected state.
   When an arrow changes only the page within the current tab, the numbered
   row is active: the current page number and underline are orange and the
   parent icon keeps a muted grey pill instead of orange. Opening the menu
   starts with the top-level row active.
+  Orange is reserved for the active tab row only. The focused setting uses a
+  pale neutral outline (never orange), its open-choice panel has a grey
+  border, and ON states stay green. This follows the R5 C video-menu
+  hierarchy: one orange selection location, with neutral focus elsewhere.
 - **Q / Back** closes an open choice; with no choice open it hands the screen
   back to the stock ML menu (Expo tab). Navigate to the Movie top-level tab
   to come back to the Canon screen. The stock RAW video rows carry ML's real

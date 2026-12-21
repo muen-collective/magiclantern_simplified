@@ -8,7 +8,8 @@ connects the monitoring controls to real Magic Lantern settings.
 
 **Inspired by the Canon EOS R5 C, this is a “hybrid” camera project.** Stills
 stay on **stock Canon firmware**, while video uses **Magic Lantern RAW Video
-(MLV)**. It does not replace Canon's still capture or firmware.
+(MLV)**. It does not replace Canon's still capture or firmware. The Video OS
+menu and its focus hierarchy take the **R5 C video menu** as their reference.
 
 The **EOS 70D** was chosen as the first test camera because it was the only
 established Magic Lantern RAW-video camera with **phase-detect autofocus
@@ -64,9 +65,11 @@ Widescreen all use a plain 2px red frame plus a 90% safe frame rendered as a
 ![Top-level tab row active](docs/images/tab-focus-top.png)
 
 Only one tab row looks active. Changing a top-level tab leaves the page
-numbers neutral and makes the active icon an orange pill. Changing a page
-(shown in the Marker picker below) highlights that page number and turns the
-parent icon into a grey pill.
+numbers neutral, keeps a quiet grey underline under the current page, and
+makes the active icon an orange pill. Changing a page (shown in the Marker
+picker below) makes that number and underline orange and turns the parent
+icon into a grey pill. Focused setting rows use a pale neutral outline, not
+orange; orange belongs only to the active tab row.
 
 ### Marker picker — LVGL host-test render
 
@@ -111,9 +114,10 @@ always-on camera HUD capture.
 - **Canon-style LVGL menu** with seven tabs: Exposure, Look, Recording /
   Media Setup, Audio, Screen, Media & Playback, and My Menu.
 - **Two-level tab focus**: the top icon row and the numbered page row never
-  both look active. Changing a top-level tab leaves page numbers neutral
-  (orange icon pill); changing a page makes the number orange with underline
-  and turns the parent icon grey.
+  both look active. Changing a top-level tab leaves page numbers neutral with
+  a grey underline under the current page (orange icon pill); changing a page
+  makes the number orange with underline and turns the parent icon grey.
+  Setting rows use a pale neutral focus outline instead of orange.
 - **Real ML wiring** for:
   - Global Draw;
   - Zebras, over/under thresholds, colour space and when-recording;
