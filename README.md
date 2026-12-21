@@ -1,40 +1,187 @@
-Magic Lantern
-=============
+# Magic Lantern Video OS for Canon EOS 70D
 
-> **EOS 70D Video OS fork — branch `video-os-canon-menu`**
->
-> This is a work-in-progress Magic Lantern fork for the Canon EOS 70D. It adds
-> the seven-tab Canon-style LVGL menu and wires the overlays, scopes, cropmark
-> engine and REC/STBY notify to real ML settings. It also includes the five
-> Video OS cropmark BMPs and their generator. See
-> [CANON-VIDEO-MENU.md](CANON-VIDEO-MENU.md) for the full build/status notes.
->
-> **Paused 2026-12-20 (not release-ready).** The installed cropmark build still
-> has an intermittent LiveView presentation problem: a half-press is sometimes
-> needed before the first draw, and occasionally not all rectangle/safe-frame
-> lines are painted. The menu wiring and pixels are otherwise in place; this
-> needs a follow-up display-layer fix before calling it stable.
+This is a work-in-progress Magic Lantern fork for the **Canon EOS 70D**
+(firmware 1.1.2). It adds a Canon-style, seven-tab LVGL settings menu and
+connects the monitoring controls to real Magic Lantern settings.
 
-Magic Lantern (ML) is a software enhancement that offers increased
-functionality to the excellent Canon DSLR cameras.
-  
-It's an open framework, licensed under GPL, for developing extensions to the
-official firmware.
+> **Paused WIP snapshot — 2026-12-20.** This is not release-ready.
+> The menu works, but LiveView cropmark drawing is still intermittent.
+> See [Known bugs](#known-bugs).
 
-Magic Lantern is not a *hack*, or a modified firmware, **it is an
-independent program that runs alongside Canon's own software**. 
-Each time you start your camera, Magic Lantern is loaded from your memory
-card. Our only modification was to enable the ability to run software
-from the memory card.
+Pause tag: `wip-70d-20261220`
 
-ML is being developed by photo and video enthusiasts, adding
-functionality such as: HDR images and video, timelapse, motion
-detection, focus assist tools, manual audio controls much more.
+Prototype: [muen-dev/magiclantern-video-os-design](https://github.com/muen-dev/magiclantern-video-os-design)
 
-For more details on Magic Lantern please see [http://www.magiclantern.fm/](http://www.magiclantern.fm/)
+Detailed build notes: [CANON-VIDEO-MENU.md](CANON-VIDEO-MENU.md)
 
-There is a sibling repo for our patched version of Qemu that adds support
-for emulating camera ROMs. This allows testing without access to a physical
-camera, and automating tests across a suite of cameras.  
-https://github.com/reticulatedpines/qemu-eos  
-https://github.com/reticulatedpines/qemu-eos/tree/qemu-eos-v4.2.1 (current ML team supported branch)
+## Screenshots
+
+### Cropmark guides — rendered preview
+
+![Five Video OS cropmark guides](docs/images/cropmarks-preview.png)
+
+Composite of the five actual 720×480 BMPs over a test frame. **This is a
+preview, not a camera capture.** Academy, Cinemascope, Square, Vertical and
+Widescreen all use a plain 2px red frame plus a 90% safe frame rendered as a
+25% red dither.
+
+### Marker picker — LVGL host-test render
+
+![Marker picker](docs/images/marker-picker.png)
+
+`Screen → CROPMARKS → Marker`. The menu shows friendly names and gray ratios,
+with no `.bmp` extension. The files behind them are still
+`Academy.bmp`, `Cinemascope.bmp`, `Square.bmp`, `Vertical.bmp` and
+`Widescreen.bmp`.
+
+### Screen overlays — LVGL host-test render
+
+![Overlay controls](docs/images/screen-overlays.png)
+
+The Screen tab exposes real ML overlay switches. Overlays, scopes and
+REC/STBY notify are wired to their ML settings; this page is the entry point
+for the monitoring stack.
+
+### Vectorscope — accepted design prototype
+
+![Vectorscope design](docs/images/vectorscope-prototype.png)
+
+Premiere-style vectorscope design used by the prototype and
+`src/vectorscope.c`: white outer circle and skin-tone axis, six hue targets
+with paired outer/inner tilted boxes, white target polygon, labels, and a
+centre crosshair. **This image is a prototype render**, not a native
+always-on camera HUD capture.
+
+## What this branch adds
+
+- **Canon-style LVGL menu** with seven tabs: Exposure, Look, Recording /
+  Media Setup, Audio, Screen, Media & Playback, and My Menu.
+- **Real ML wiring** for:
+  - Global Draw;
+  - Zebras, over/under thresholds, colour space and when-recording;
+  - Focus Peaking + threshold, Magic Zoom, Ghost image, Level Indicator and
+    False color;
+  - Histogram + type, Waveform + size, Vectorscope and Spotmeter;
+  - Cropmarks master, Marker choice, Show in photo mode and Show in PLAY mode;
+  - REC/STBY notify (`OFF`, Red Crossout, REC/STBY).
+- **Five custom cropmark BMPs** in `data/cropmks_videoos/`:
+  - `Academy.bmp` — 1.37:1, 527×384
+  - `Cinemascope.bmp` — 2.39:1, 720×301
+  - `Square.bmp` — 1:1, 384×384
+  - `Vertical.bmp` — 9:16, 216×384
+  - `Widescreen.bmp` — 16:9, 683×384
+- **Cropmark generator**: `tools/make_videoos_cropmarks.py`. The guides are
+  plain red rectangles with one 90% safe frame in red 25% dither. They are
+  centred in the HUD-safe band y48..431 so the full box stays visible between
+  ML's top and bottom strips.
+- **Stock ML stock cropmark cleanup**: the five stock photo-oriented BMPs were
+  removed from the card and the Marker picker now lists only the five Video
+  OS guides.
+
+The cropmark BMPs are display-only. They never burn into recorded video.
+Because ML's 8-bit BMP path supports binary transparency only, the 25%
+opacity is approximated by a periodic red dither, not real alpha blending.
+
+## Status
+
+### Working / wired to ML
+
+- Screen overlay and scope settings.
+- Cropmark engine settings and the custom BMP pack.
+- REC/STBY notify setting.
+- Premiere-style vectorscope code and its prototype design.
+- Host LVGL menu tests (`modules/lvgl_ui/host_test`), including cropmark
+  picker names and settings writes.
+
+### Presentation-only / not yet wired
+
+- Exposure, Look, Audio, Media & Playback and Movie Tools rows outside the
+  listed monitoring controls remain prototype/presentation state. Use the
+  stock ML menus for those settings.
+- Advanced RAW sensor/resolution/aspect/format controls are mock overrides.
+
+### Not implemented
+
+- **Native always-on 70D HUD.** The accepted HUD design exists only in the
+  React prototype; the camera still uses the stock ML/Canon display around
+  this menu.
+- External-monitor/HDMI cropmark geometry has not been validated.
+- No ready-to-flash installer or release archive is attached to this repo.
+
+## Known bugs
+
+### Current blocker — intermittent LiveView cropmark drawing
+
+Observed on the 70D after the latest install:
+
+- cropmarks sometimes do **not** appear until the shutter is half-pressed
+  once;
+- sometimes only some lines are painted — the full rectangle or the safe
+  frame may be incomplete.
+
+This persisted after the menu lookup fix, boot-time redraw request, thicker
+2px dither and HUD-safe inset geometry. It is an intermittent LiveView
+draw/refresh problem and the root cause has not yet been isolated. Treat
+cropmarks as experimental until this is fixed.
+
+### Fixes already in the tree
+
+- The stock ML cropmark entry renamed itself to `Bitmap (n/N)`, which broke
+  the custom menu's name lookup and left the picker stuck on Academy. The
+  entry now keeps the stable name `Bitmap`.
+- The cropmark task starts with `crop_dirty = 0`; a redraw is now requested
+  after the directory scan so the first bitmap can appear at boot.
+- Original full-frame guides had their top/bottom lines under ML's HUD
+  strips. All guides are now inset into the visible HUD-safe area while
+  preserving their ratios.
+- Safe-frame dither was too faint at 1px; it is now 2px wide at the same
+  nominal 25% coverage.
+
+### Other limitations
+
+- The five guides are scaled into the HUD-safe band and are therefore not
+  the exact full recorded pixel extent. They are framing guides only.
+- `crop.enable=1` and Global Draw must be on for cropmarks to draw.
+- A half-shutter temporarily clears overlays by design; distinguish that
+  from the current "half-press makes it appear" bug.
+- Only the 70D.112 target has been built and camera-tested; do not use this
+  tree for another camera model without a separate build and validation.
+- The working tree includes development-only experiments and stock modules;
+  they are not all part of the Video OS menu.
+
+## Repository guide
+
+| Path | Purpose |
+|---|---|
+| [modules/lvgl_ui/](modules/lvgl_ui/) | Canon-style LVGL menu, menu data, i18n, host tests |
+| [src/vectorscope.c](src/vectorscope.c) | Vectorscope renderer |
+| [src/cropmarks.c](src/cropmarks.c) | Stock bitmap cropmark engine plus fixes |
+| [data/cropmks_videoos/](data/cropmks_videoos/) | Five 720×480 palette-indexed BMP guides |
+| [tools/make_videoos_cropmarks.py](tools/make_videoos_cropmarks.py) | Reproducible cropmark generator |
+| [CANON-VIDEO-MENU.md](CANON-VIDEO-MENU.md) | Exact wiring, settings keys, addresses and test notes |
+| [docs/images/](docs/images/) | Screenshots and previews used above |
+
+## Testing
+
+The LVGL host test renders every menu page to 720×480 PPMs and asserts the
+settings writes. Build/run it from the module's `host_test` directory:
+
+```sh
+make -j4
+./build/host_test out
+```
+
+The last host run passed (`PASS`) with no unhandled l8 pixels or unused draws.
+That does not cover the LiveView refresh bug above — that requires camera
+testing.
+
+On a prepared 70D card the relevant pieces are `autoexec.bin`,
+`ML/modules/lvgl_ui.mo`, `ML/modules/70D_112.sym` and the five
+`ML/cropmks/*.bmp` files. The card used for the pause test has
+`crop.enable=1`, `crop.movieonly=1`, `crop.index=0` (Academy).
+
+## Credit and licence
+
+Magic Lantern is an independent, GPL-licensed open framework that runs
+alongside Canon firmware. This fork keeps the original ML authors' notices
+and GPL-2.0 licensing. Upstream project: [Magic Lantern](https://magiclantern.fm/).
