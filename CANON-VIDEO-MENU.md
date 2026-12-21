@@ -102,6 +102,11 @@ renames itself to `Bitmap (n/N)`. The Canon-screen Marker row addresses it via
 exact name lookup. With the old dynamic name that lookup failed, so on the 70D
 the picker stayed on Academy even after choosing another guide.
 
+`find_cropmarks()` now requests a redraw (`crop_set_dirty(10)`) after scanning
+the directory. `crop_dirty` starts at zero, so without that request the first
+bitmap did not appear after boot until a half-shutter/lens event changed the
+overlay state.
+
 The card now contains only our five guides and is preconfigured with
 `crop.enable=1` and `crop.index=0` (Academy). The selected filename plus the
 two display options persist in ML settings. A custom cropped `.bmp` can be

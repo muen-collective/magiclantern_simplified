@@ -93,6 +93,14 @@ static void find_cropmarks()
     num_cropmarks = k;
     sort_cropmarks();
     cropmarks_initialized = 1;
+
+    /*
+     * crop_dirty starts at 0.  Without a request here the bitmap cropmark
+     * did not draw after boot until a lens/half-shutter event happened to
+     * call crop_set_dirty().  Kick the normal cached redraw path once the
+     * directory has been scanned.
+     */
+    crop_set_dirty(10);
 }
 
 static void reload_cropmark()
