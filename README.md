@@ -215,9 +215,12 @@ opacity is approximated by a periodic red dither, not real alpha blending.
 
 ### Not implemented
 
-- **Native always-on 70D HUD.** The accepted HUD design exists only in the
-  React prototype; the camera still uses the stock ML/Canon display around
-  this menu.
+- **Native always-on 70D HUD — first proof only.** The new
+  `src/videoos_hud_70d.c` is now linked into the candidate autoexec: a real
+  top strip with L/R VU blocks, orange peak-hold, STBY/REC + derived timecode
+  and RAW. The stock bottom bar remains; the touch gear, bottom strip and
+  on-camera validation are still outstanding. See
+  [LIVEVIEW-HUD-70D.md](LIVEVIEW-HUD-70D.md).
 - External-monitor/HDMI cropmark geometry has not been validated.
 - No ready-to-flash installer or release archive is attached to this repo.
 

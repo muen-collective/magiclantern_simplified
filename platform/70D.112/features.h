@@ -33,3 +33,6 @@
 /* Audio Features */
 #define FEATURE_AUDIO_METERS
 #define FEATURE_AUDIO_REMOTE_SHOT
+
+/* Video OS native LiveView header, drawn by autoexec (top strip only). */
+#define FEATURE_VIDEOOS_HUD_70D

@@ -1,0 +1,58 @@
+# Video OS native 70D HUD — first top-header proof
+
+This is the first native implementation of the accepted minimal HUD in
+`autoexec.bin`. It is **not** the old EOS M four-card HUD in
+`src/videoos_hud.c`; that implementation remains EOS-M-only and is not enabled
+for the 70D.
+
+## What is implemented
+
+- Native BMP drawing in autoexec (`src/videoos_hud_70d.c`), enabled only on the
+  70D by `FEATURE_VIDEOOS_HUD_70D`.
+- A dark 720 × 32 top strip replacing the stock ML top bar in Movie LiveView.
+  It respects Global Draw and menu state: the stock bar remains in the ML menu.
+- Two real audio VU rows from `get_audio_levels()` / `audio_level_to_db()`:
+  20 blocks per channel, −40…0 dB mapping, white up to −12 dB, yellow above
+  −12 dB, red at 0 dB, and the fixed green −12 dB target line.
+- Orange peak-hold on the highest block reached, for 1500 ms.
+- Centre state: green `STBY` in standby, or red dot + `REC` while recording.
+- White `HH:MM:SS:FF` timecode. This first proof derives it from the real
+  `RECORDING` transition, `video_mode_fps` and `get_ms_clock()`; it is not read
+  back from the MLV file's frame counter.
+- White `RAW` at top right, and the temperature warning only at 50 °C (orange)
+  or 60 °C (red).
+- Persisted config value `videoos.hud.vu`: `1` = FULL (default for this first
+  proof so the meters can be inspected), `0` = RED ONLY / quiet-hide.
+
+## Deliberately not in this first proof
+
+- The stock ML bottom bar is unchanged. The accepted bottom strip (gear,
+  lens/aperture/ISO/WB/distance/AF/battery) is the next increment.
+- No touch gear yet. EOS M's `gui_touch_get_xy()` event layout is not trusted on
+  the 70D; touching an unverified hitbox would risk intercepting Canon Q.
+- No on-camera screenshot or performance measurement yet. The code builds
+  cleanly for the 70D, but a physical camera test is required.
+- VU mode has no menu row yet; change `videoos.hud.vu` in `ML/SETTINGS/magic.cfg`.
+
+## Test checklist
+
+1. Boot with the new `autoexec.bin` and matching `70D_112.sym`; confirm the ML
+   menu still opens and closes and Canon LiveView remains live.
+2. In Movie LiveView, confirm the top strip is dark and shows L/R meters,
+   STBY/timecode and RAW; the stock bottom bar should remain below it.
+3. Make sound at the mic. Confirm the rows follow real level, the green target
+   line stays at −12 dB, and the highest reached block stays orange for about
+   1.5 s.
+4. Press REC. Confirm STBY changes to a red dot + REC and the timecode advances.
+   Stop; confirm it returns to STBY and resets.
+5. Open and close the ML menu while in Movie LiveView. Confirm the top strip
+   restores cleanly and the bottom bar/menu is not corrupted.
+6. If the HUD is wrong or freezes the display, restore the previous core files
+   from `backups/card-before-nativehud-20261221-0530/`.
+
+## Source map
+
+- `src/videoos_hud_70d.c/.h` — new native top strip and level/time logic.
+- `src/lens.c` — `update_lens_display()` gives the top redraw to the HUD.
+- `platform/70D.112/features.h` — `FEATURE_VIDEOOS_HUD_70D`.
+- `platform/Makefile` — adds `videoos_hud_70d.o`.
