@@ -905,7 +905,7 @@ static void fill_row(int slot, int row_index, int y, int focused)
     const char *shown_value = value ? value : "";
     char shutter_display[32];
     if (strcmp(row->id, "aspect") == 0)
-        shown_value = "3:2";
+        shown_value = "3:2 Open Gate";
     if (row->kind == CANON_KIND_STEPPER)
     {
         if (strcmp(row->id, "shutterFineTune") == 0)
@@ -939,17 +939,15 @@ static void fill_row(int slot, int row_index, int y, int focused)
     lv_obj_set_width(v.row_meta[slot], 170);
     if (strcmp(row->id, "aspect") == 0)
     {
-        /* Locked Open Gate 3:2: show readout mode and resulting raster in
-         * the gray hint beside the white 3:2 value. */
+        /* Locked Open Gate 3:2: readout mode is part of the white value;
+         * only the resulting raster remains in the gray hint. */
         int rid = find_value_id("resolution");
         if (rid >= 0)
         {
             char meta[80];
-            snprintf(meta, sizeof(meta), "Open Gate · 3×3 · %s", values[rid]);
+            snprintf(meta, sizeof(meta), "%s", values[rid]);
             set_text(v.row_meta[slot], meta);
             set_text_colour(v.row_meta[slot], C_DIM);
-            lv_obj_set_pos(v.row_meta[slot], 400, 14);
-            lv_obj_set_width(v.row_meta[slot], 280);
             set_hidden(v.row_meta[slot], 0);
         }
     }

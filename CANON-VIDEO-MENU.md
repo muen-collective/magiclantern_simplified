@@ -54,7 +54,7 @@ presentation state. Use the stock ML menus for those unwired settings.
 ## Simplified RAW + Screen cropmarks
 
 **Recording → RAW VIDEO** is now a compact four-row page in this order:
-**Aspect ratio** (top, read-only: `3:2` with gray `Open Gate · 3×3 · 1832 ×
+**Aspect ratio** (top, read-only: white `3:2 Open Gate` with gray `1832 ×
 1222`), **Frame rate** (select 24p or 30p), **Data format** (selectable), and
 **RAW video** enable/disable at the bottom. The separate Frame, Resolution,
 Quality and Sensor Mode rows are gone. The readout uses ML's height formula
