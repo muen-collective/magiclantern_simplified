@@ -236,6 +236,12 @@ actions were folded in during generation.
   back to the stock ML menu (Expo tab). Navigate to the Movie top-level tab
   to come back to the Canon screen. The stock RAW video rows carry ML's real
   crop-factor readout (e.g. `1.60x`) and actual camera settings.
+  On the **simplified LVGL ML menu**, Q / Back at a top-level page now closes
+  the whole menu.  The 70D touchscreen still sends a tap through the legacy
+  Q mapping (renderer coordinate hit-testing is EOS-M-only), so the
+  simplified menu's top-right X now exits instead of opening the first row.
+  Submenu, pick-list and help BACK presses keep ML's normal one-level-back
+  behaviour.
 - Rows: 28px primary type (was 20), 48px tall, 7 visible at a time.  Nine-row
   pages (Movie Tools) scroll vertically to keep the focused row visible.
   Long benchmark labels fall to 22px so the full names fit; details are 18px.

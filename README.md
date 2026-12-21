@@ -147,6 +147,9 @@ cropmarks as experimental until this is fixed.
 - Original full-frame guides had their top/bottom lines under ML's HUD
   strips. All guides are now inset into the visible HUD-safe area while
   preserving their ratios.
+- The simplified LVGL ML menu's top-right X sent the 70D touch tap through
+  Q/BACK into the first row instead of exiting. Q/BACK at its top level now
+  calls `gui_stop_menu()`; submenus and help still go back one level.
 - Safe-frame dither was too faint at 1px; it is now 2px wide at the same
   nominal 25% coverage.
 

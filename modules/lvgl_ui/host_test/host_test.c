@@ -864,6 +864,20 @@ int main(int argc, char **argv)
         printf("FAIL: close button touch hit test\n");
         failures++;
     }
+
+    // On 70D a tap reaches the renderer as Q/BACK. At the top level of the
+    // simplified LVGL ML menu, BACK must close the whole settings UI.
+    set_view(m_expo, NULL, 0);
+    {
+        int stops = gui_stop_menu_calls;
+        if (!renderer->key(MENU_RENDERER_KEY_BACK) ||
+            gui_stop_menu_calls != stops + 1)
+        {
+            printf("FAIL: top-level simplified ML menu BACK did not close\n");
+            failures++;
+        }
+    }
+    set_view(m_overlay, NULL, 0);
 #ifdef LVGL_UI_PROFILE
     // what a full redraw costs (every menu open), without the first
     // time setup

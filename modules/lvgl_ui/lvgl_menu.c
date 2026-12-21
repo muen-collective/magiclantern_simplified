@@ -1285,9 +1285,29 @@ static int lvgl_ui_key(enum menu_renderer_key key)
 {
     struct menu_view_state state = { 0 };
     menu_get_view_state(&state);
-    if (!canon_menu_is_active(&state))
-        return 0;
-    return canon_menu_key(key);
+    if (canon_menu_is_active(&state))
+        return canon_menu_key(key);
+
+    /*
+     * The 70D touchscreen maps a tap to Q/back; renderer hit-testing is
+     * currently enabled only for EOS M.  While the simplified LVGL ML menu
+     * is at its top level, consume Q/BACK as "close the settings UI".
+     * Without this the top-right X sent Q into the first row's submenu and
+     * the menu never exited.  Submenus, pick lists and help still fall
+     * through to ML's normal one-level-back handling.
+     */
+    if (key == MENU_RENDERER_KEY_BACK &&
+        state.selected_menu != NULL &&
+        state.submenu == NULL &&
+        state.page == NULL &&
+        !state.edit_mode &&
+        !state.help_active &&
+        !state.lv_transparent_mode)
+    {
+        gui_stop_menu();
+        return 1;
+    }
+    return 0;
 }
 
 static struct menu_renderer lvgl_renderer = {
