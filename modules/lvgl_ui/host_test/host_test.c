@@ -1318,6 +1318,8 @@ int main(int argc, char **argv)
     frame(dir, "20a_canon_page_row_focus", 0, 0);
     renderer->key(MENU_RENDERER_KEY_DOWN);          // page row -> RAW video row focus
     frame(dir, "20b_canon_row_focus", 0, 0);
+    renderer->key(MENU_RENDERER_KEY_DOWN);          // RAW video -> locked 3:2 Open Gate
+    frame(dir, "20c_canon_open_gate_focus", 0, 0);
     renderer->key(MENU_RENDERER_KEY_DOWN);          // locked 3:2 -> Frame rate
     renderer->key(MENU_RENDERER_KEY_SET);            // open 24p/30p
     frame(dir, "21_canon_fps_choices", 0, 0);

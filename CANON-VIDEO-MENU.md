@@ -54,12 +54,14 @@ presentation state. Use the stock ML menus for those unwired settings.
 ## Simplified RAW + Screen cropmarks
 
 **Recording → RAW VIDEO** is now a compact four-row page in this order:
-**Aspect ratio** (top, read-only: white `3:2 Open Gate` with gray `1832 ×
-1222`), **Frame rate** (select 24p or 30p), **Data format** (selectable), and
-**RAW video** enable/disable at the bottom. The separate Frame, Resolution,
-Quality and Sensor Mode rows are gone. The readout uses ML's height formula
+**RAW video** enable/disable, **Aspect ratio** (read-only: white `3:2 Open
+Gate` with gray `1832 × 1222`), **Frame rate** (select 24p or 30p), and
+**Data format**. The separate Frame, Resolution, Quality and Sensor Mode
+rows are gone. The readout uses ML's height formula
 and data-format alignment. There is no separate ADVANCED RAW page. Recording
 has four pages: RAW VIDEO, AUX, MLV Advanced and Movie Tools.
+
+![RAW video as row1; 3:2 Open Gate with gray dimensions as the focused second row](docs/images/open-gate-focus.png)
 
 **Screen** (monitor icon; previously titled Monitoring) has three pages.
 Page1 is **CROPMARKS** and mirrors stock ML: a **Cropmarks** master toggle,

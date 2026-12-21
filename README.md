@@ -84,11 +84,10 @@ the icon row and pages on the numbered row.
 
 ![Merged RAW page compact layout](docs/images/raw-video-merged-bottom.png)
 
-Recording now has one compact four-row RAW VIDEO page: locked **Aspect
-ratio 3:2 Open Gate** with gray **1832 × 1222** at the top,
-**Frame rate** with 24p/30p choices, **Data format**, and the RAW video
-enable switch at the bottom. The separate Frame, Resolution, Quality and
-Sensor Mode rows were removed.
+Recording now has one compact four-row RAW VIDEO page: **RAW video** switch
+as row1, then locked **Aspect ratio 3:2 Open Gate** with gray **1832 × 1222**,
+**Frame rate** with 24p/30p choices, and **Data format**. The separate Frame,
+Resolution, Quality and Sensor Mode rows were removed.
 
 ### Media — unwired custom Benchmark rows removed
 
