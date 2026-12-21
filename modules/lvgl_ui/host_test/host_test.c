@@ -1257,6 +1257,8 @@ int main(int argc, char **argv)
                host_real_aspect, host_real_format, host_real_preview);
         failures++;
     }
+    renderer->key(MENU_RENDERER_KEY_DOWN);          // reveal focus on RAW video; no action
+    frame(dir, "20b_canon_row_focus", 0, 0);
     renderer->key(MENU_RENDERER_KEY_DOWN);          // Frame rate
     renderer->key(MENU_RENDERER_KEY_SET);            // open 24p/25p/30p
     frame(dir, "21_canon_fps_choices", 0, 0);
@@ -1272,6 +1274,7 @@ int main(int argc, char **argv)
     frame(dir, "25_canon_mlv_advanced", 0, 0);
     renderer->key(MENU_RENDERER_KEY_RIGHT);          // page 4: MOVIE TOOLS (6 rows)
     frame(dir, "26_canon_movie_tools_top", 0, 0);
+    renderer->key(MENU_RENDERER_KEY_DOWN);          // reveal first row, do not move yet
     for (int i = 0; i < 5; i++) renderer->key(MENU_RENDERER_KEY_DOWN);
     frame(dir, "27_canon_movie_tools_time_indicator", 0, 0);
     renderer->close();
@@ -1281,6 +1284,7 @@ int main(int argc, char **argv)
     set_view(m_movie, NULL, 0);
     for (int i = 0; i < 6; i++) renderer->key(MENU_RENDERER_KEY_LEFT); // Media
     frame(dir, "28_canon_media", 0, 0);
+    renderer->key(MENU_RENDERER_KEY_DOWN);          // reveal first row, do not move yet
     renderer->key(MENU_RENDERER_KEY_DOWN);
     renderer->key(MENU_RENDERER_KEY_DOWN);
     renderer->key(MENU_RENDERER_KEY_DOWN);         // Benchmarks
@@ -1323,6 +1327,7 @@ int main(int argc, char **argv)
     renderer->open();
     set_view(m_movie, NULL, 0);
     for (int i = 0; i < 5; i++) renderer->key(MENU_RENDERER_KEY_LEFT); // My Menu tab
+    renderer->key(MENU_RENDERER_KEY_DOWN);          // reveal first row, do not move yet
     for (int i = 0; i < 7; i++) renderer->key(MENU_RENDERER_KEY_DOWN); // Language row (8-row My Menu now)
     frame(dir, "35_canon_language_focus", 0, 0);
     renderer->key(MENU_RENDERER_KEY_SET);          // open language list (English current)
@@ -1355,6 +1360,7 @@ int main(int argc, char **argv)
     renderer->open();
     set_view(m_movie, NULL, 0);
     for (int i = 0; i < 4; i++) renderer->key(MENU_RENDERER_KEY_LEFT); // Exposure page 1
+    renderer->key(MENU_RENDERER_KEY_DOWN);          // reveal first row, do not move yet
     for (int i = 0; i < 3; i++) renderer->key(MENU_RENDERER_KEY_DOWN); // Shutter fine-tuning
     frame(dir, "39_canon_shutter_finetune_off", 0, 0);
     if (host_shutter_finetune != 0)
@@ -1513,6 +1519,7 @@ int main(int argc, char **argv)
 
     renderer->key(MENU_RENDERER_KEY_RIGHT);        // Screen page3: Scopes
     frame(dir, "51_canon_scopes_initial", 0, 0);
+    renderer->key(MENU_RENDERER_KEY_DOWN);         // reveal first row, do not move yet
     renderer->key(MENU_RENDERER_KEY_DOWN);         // Histogram
     renderer->key(MENU_RENDERER_KEY_SET);          // ON -> type appears below
     frame(dir, "52_canon_histogram_expanded", 0, 0);
@@ -1620,6 +1627,7 @@ int main(int argc, char **argv)
     renderer->open();
     set_view(m_movie, NULL, 0);
     for (int i = 0; i < 4; i++) renderer->key(MENU_RENDERER_KEY_RIGHT); // Movie Tools
+    renderer->key(MENU_RENDERER_KEY_DOWN);         // reveal first row, do not move yet
     renderer->key(MENU_RENDERER_KEY_DOWN);         // REC/STBY notify
     frame(dir, "60_canon_recnotify_red_crossout", 0, 0);
     renderer->key(MENU_RENDERER_KEY_SET);          // open OFF / Red Crossout / REC/STBY

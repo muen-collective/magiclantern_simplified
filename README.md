@@ -68,8 +68,11 @@ Only one tab row looks active. Changing a top-level tab leaves the page
 numbers neutral, keeps a quiet grey underline under the current page, and
 makes the active icon an orange pill. Changing a page (shown in the Marker
 picker below) makes that number and underline orange and turns the parent
-icon into a grey pill. Focused setting rows use a pale neutral outline, not
-orange; orange belongs only to the active tab row.
+icon into a grey pill. On open, no item has a focus border yet — the first
+**Down** reveals the orange item outline. Changing tab or page returns to
+tab navigation with no item outline until **Down** is pressed again.
+
+![Item outline revealed by Down](docs/images/row-focus-after-down.png)
 
 ### Marker picker — LVGL host-test render
 
@@ -117,7 +120,8 @@ always-on camera HUD capture.
   both look active. Changing a top-level tab leaves page numbers neutral with
   a grey underline under the current page (orange icon pill); changing a page
   makes the number orange with underline and turns the parent icon grey.
-  Setting rows use a pale neutral focus outline instead of orange.
+  No item focus border appears on open or after changing tab/page. The first
+  Down reveals an orange outline around the current row.
 - **Real ML wiring** for:
   - Global Draw;
   - Zebras, over/under thresholds, colour space and when-recording;

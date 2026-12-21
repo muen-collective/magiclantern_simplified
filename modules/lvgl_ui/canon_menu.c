@@ -114,6 +114,7 @@ struct canon_ui
     int row_scroll;
     int guide_preview;
     int tab_row;                /* 0: top icon tabs active; 1: numbered pages active */
+    int content_active;         /* 0: tab navigation only, no item focus ring yet */
     char note[256];
     int note_warning;
 
@@ -816,10 +817,7 @@ static void fill_row(int slot, int row_index, int y, int focused)
     lv_obj_set_pos(box, ROW_X, y);
     set_bg(box, focused ? C_ROW_ACTIVE : C_ROW);
     lv_obj_set_style_border_width(box, focused ? 2 : 0, LV_PART_MAIN);
-    /* Orange is reserved for the active tab row.  The focused setting gets
-     * a neutral light outline so it cannot be mistaken for a second orange
-     * selection indicator. */
-    lv_obj_set_style_border_color(box, canon_colour(C_TEXT), LV_PART_MAIN);
+    lv_obj_set_style_border_color(box, canon_colour(C_ORANGE), LV_PART_MAIN);
     set_hidden(v.row_line[slot], focused ? 1 : 0);
 
     /* 28px is the camera-test scale.  Only the three long ML card-benchmark
@@ -972,7 +970,7 @@ static void update_standard_page(void)
             continue;
         }
         int ri = nth_visible_row(page, v.row_scroll + i);
-        fill_row(i, ri, ROW_Y + i * ROW_H, ri == v.focus);
+        fill_row(i, ri, ROW_Y + i * ROW_H, v.content_active && ri == v.focus);
     }
 }
 
@@ -993,7 +991,7 @@ static void update_open_choice(void)
     int shown = count < CANON_OPTION_SLOTS ? count : CANON_OPTION_SLOTS;
     lv_obj_set_size(v.panel, ACCORDION_W, 4 + shown * OPTION_H);
     lv_obj_set_style_border_width(v.panel, 2, LV_PART_MAIN);
-    lv_obj_set_style_border_color(v.panel, canon_colour(C_DIM), LV_PART_MAIN);
+    lv_obj_set_style_border_color(v.panel, canon_colour(C_ORANGE), LV_PART_MAIN);
     set_hidden(v.panel, 0);
 
     for (int i = 0; i < CANON_OPTION_SLOTS; i++)
@@ -1227,7 +1225,7 @@ void canon_menu_build(lv_obj_t *screen)
 
     v.panel = make_box(v.root, C_PANEL, ACCORDION_X, ROW_Y + ROW_H, ACCORDION_W, 4 + OPTION_H);
     lv_obj_set_style_border_width(v.panel, 2, LV_PART_MAIN);
-    lv_obj_set_style_border_color(v.panel, canon_colour(C_DIM), LV_PART_MAIN);
+    lv_obj_set_style_border_color(v.panel, canon_colour(C_ORANGE), LV_PART_MAIN);
     for (int i = 0; i < CANON_OPTION_SLOTS; i++)
     {
         lv_obj_t *option = v.option_box[i] = make_box(v.root, C_OPTION, OPTION_X, OPTION_Y + i * OPTION_H, OPTION_W, OPTION_H);
@@ -1297,6 +1295,7 @@ void canon_menu_close(void)
     v.tab = 2;
     v.page = 0;
     v.tab_row = 0;
+    v.content_active = 0;
     v.row_scroll = 0;
     v.focus = canon_pages[canon_tabs[2].page_start].row_start;
 }
@@ -1371,6 +1370,12 @@ int canon_menu_key(enum menu_renderer_key key)
     {
         case MENU_RENDERER_KEY_UP:
         case MENU_RENDERER_KEY_DOWN:
+            if (!v.content_active)
+            {
+                if (key == MENU_RENDERER_KEY_DOWN)
+                    v.content_active = 1;
+                return 1;
+            }
             v.focus = next_visible_row(page, v.focus,
                                        key == MENU_RENDERER_KEY_DOWN ? 1 : -1);
             v.note[0] = 0;
@@ -1381,7 +1386,7 @@ int canon_menu_key(enum menu_renderer_key key)
         case MENU_RENDERER_KEY_RIGHT:
         {
             const canon_row_t *focused_row = &canon_rows[v.focus];
-            if (focused_row->kind == CANON_KIND_STEPPER)
+            if (v.content_active && focused_row->kind == CANON_KIND_STEPPER)
             {
                 int old_value = shutter_fine_offset;
                 int value = old_value + (key == MENU_RENDERER_KEY_RIGHT ? 1 : -1);
@@ -1423,6 +1428,7 @@ int canon_menu_key(enum menu_renderer_key key)
                 v.tab_row = 0;
             else if (v.page != old_page)
                 v.tab_row = 1;
+            v.content_active = 0;
             page = &canon_pages[tab->page_start + v.page];
             v.focus = nth_visible_row(page, 0);
             v.row_scroll = 0;
@@ -1433,6 +1439,7 @@ int canon_menu_key(enum menu_renderer_key key)
 
         case MENU_RENDERER_KEY_SET:
         {
+            v.content_active = 1;
             const canon_row_t *row = &canon_rows[v.focus];
             if (row->kind == CANON_KIND_TOGGLE)
             {

@@ -298,10 +298,11 @@ actions were folded in during generation.
   row is active: the current page number and underline are orange and the
   parent icon keeps a muted grey pill instead of orange. Opening the menu
   starts with the top-level row active.
-  Orange is reserved for the active tab row only. The focused setting uses a
-  pale neutral outline (never orange), its open-choice panel has a grey
-  border, and ON states stay green. This follows the R5 C video-menu
-  hierarchy: one orange selection location, with neutral focus elsewhere.
+  On open, and after changing tab/page, **no item has a focus border yet**.
+  The first Down reveals the R5 C-style orange outline on the current item;
+  subsequent Up/Down moves it. Pressing Set on a row also activates its
+  outline. This reservation of the item border until the user enters the
+  list is deliberate. ON states remain green.
 - **Q / Back** closes an open choice; with no choice open it hands the screen
   back to the stock ML menu (Expo tab). Navigate to the Movie top-level tab
   to come back to the Canon screen. The stock RAW video rows carry ML's real
