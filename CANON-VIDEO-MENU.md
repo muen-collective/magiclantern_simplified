@@ -191,12 +191,17 @@ Time Indicator.
 
 ### Later camera trims: Shutter fine-tuning stepper, remove proxy/dolly
 
-- **Look → Shutter fine-tuning** is a numeric stepper, not a toggle. Left/Right
-  changes the value in ±1 unit steps over −500…+500;0 displays OFF. Each press
-  calls `menu_set_value_from_script("Image Fine-tuning", "Shutter fine-tuning",
-  value)` so the real ML shutter-timing trim moves. The help text tells the
-  shooter to trim until the shutter reads180°. This is timer fine-tuning, not
-  an angle readout: check the shutter speed on the Canon HUD while adjusting.
+- **Exposure → Shutter fine-tuning** is the numeric stepper directly under
+  Shutter, not a Look (CP) row and not a toggle. Left/Right changes the value
+  in ±1 unit steps over −500…+500. Each press calls
+  `menu_set_value_from_script("Image Fine-tuning", "Shutter fine-tuning",
+  value)` so the real ML shutter-timing trim moves. The row value is the
+  resulting shutter speed (for example 1/50.0 at rest on the 70D at 24p);
+  it is not the raw offset. At +2 steps on this camera the readout is 1/49.8;
+  about +27 steps reaches 1/48.0. This exists because the 70D has no exact
+  1/48 shutter at24p. The value is derived from the camera's base shutter
+  reciprocal plus the timer-tick delta, so it can show the actual result
+  instead of ML's mock/hidden offset.
 - **H.264 proxy** and **Digital dolly** were removed from Recording → AUX.
   Proxy is mainly a dual-card workflow (70D has one SD slot); Digital Dolly's
   joystick-window control is not part of the simple open-gate flow. AUX is now

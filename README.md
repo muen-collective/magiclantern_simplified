@@ -34,6 +34,16 @@ with no `.bmp` extension. The files behind them are still
 `Academy.bmp`, `Cinemascope.bmp`, `Square.bmp`, `Vertical.bmp` and
 `Widescreen.bmp`.
 
+### Shutter fine-tuning — LVGL host-test render
+
+![Shutter fine-tuning](docs/images/shutter-fine-tuning.png)
+
+Shutter fine-tuning now sits directly under **Shutter** on the Exposure tab.
+Left/Right changes the real ML timer trim; the value shows the resulting
+shutter speed instead of a raw offset. The host stub uses the 70D's 1/50
+base at 24p, so +2 steps reads 1/49.8 — toward the unavailable 1/48.
+**This is a host-test render; camera verification is still pending.**
+
 ### Screen overlays — LVGL host-test render
 
 ![Overlay controls](docs/images/screen-overlays.png)
@@ -62,6 +72,8 @@ always-on camera HUD capture.
   - Focus Peaking + threshold, Magic Zoom, Ghost image, Level Indicator and
     False color;
   - Histogram + type, Waveform + size, Vectorscope and Spotmeter;
+  - Shutter fine-tuning under Shutter (real ML timer trim; displays the
+    resulting shutter speed, e.g. 1/50.0 → 1/49.8 at 24p);
   - Cropmarks master, Marker choice, Show in photo mode and Show in PLAY mode;
   - REC/STBY notify (`OFF`, Red Crossout, REC/STBY).
 - **Five custom cropmark BMPs** in `data/cropmks_videoos/`:
@@ -89,6 +101,7 @@ opacity is approximated by a periodic red dither, not real alpha blending.
 - Screen overlay and scope settings.
 - Cropmark engine settings and the custom BMP pack.
 - REC/STBY notify setting.
+- Shutter fine-tuning timer trim, with resulting-shutter readout.
 - Premiere-style vectorscope code and its prototype design.
 - Host LVGL menu tests (`modules/lvgl_ui/host_test`), including cropmark
   picker names and settings writes.

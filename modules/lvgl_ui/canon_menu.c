@@ -22,6 +22,10 @@
 #include "canon_menu_data.h"
 #include "canon_i18n.h"
 
+/* fps-engio.c: base camera shutter and the timer-tick-to-time conversion. */
+extern int get_current_shutter_reciprocal_x1000(void);
+extern int get_shutter_speed_us_from_timer(int timer);
+
 LV_FONT_DECLARE(ml_font_sans_14)
 LV_FONT_DECLARE(ml_font_sans_16)
 LV_FONT_DECLARE(ml_font_sans_18)
@@ -95,6 +99,7 @@ static const char *const tab_icon[CANON_TAB_SLOTS] =
 static const char *values[CANON_VALUE_COUNT];
 static char resbuf[48];
 static char shutterbuf[24];
+static int shutter_fine_offset;
 
 struct canon_ui
 {
@@ -565,6 +570,9 @@ static void sync_overlay_values_from_camera(void)
     static const char *const rec_notify_text[] = { "OFF", "Red Crossout", "REC/STBY" };
     n = menu_get_value_from_script("Movie", "REC/STBY notify");
     if (n >= 0 && n <= 2) overlay_set_value("recNotify", rec_notify_text[n]);
+
+    n = menu_get_value_from_script("Image Fine-tuning", "Shutter fine-tuning");
+    if (n >= -500 && n <= 500) shutter_fine_offset = n;
 }
 
 static int row_visible(int row_index)
@@ -763,6 +771,44 @@ static uint32_t guide_colour(const char *value)
     return 0;
 }
 
+/*
+ * The 70D has no exact 1/48 shutter at 24p (1/50 is the nearest Canon step).
+ * Shutter fine-tuning offsets FRAME_SHUTTER_TIMER in ticks; show the
+ * resulting shutter speed, not the raw offset.  get_current_shutter_reciprocal
+ * is the camera base on 70D; add the fine-tune delta from its timer units.
+ */
+static const char *shutter_finetune_display(void)
+{
+    int base_x1000 = get_current_shutter_reciprocal_x1000();
+    if (base_x1000 <= 0)
+    {
+        snprintf(shutterbuf, sizeof(shutterbuf), "N/A");
+        return shutterbuf;
+    }
+
+    /* reciprocal_x1000 -> exposure time in microseconds */
+    long long base_us = 1000000000LL / base_x1000;
+    long long effective_us = base_us + get_shutter_speed_us_from_timer(shutter_fine_offset);
+    if (effective_us <= 0)
+    {
+        snprintf(shutterbuf, sizeof(shutterbuf), "N/A");
+        return shutterbuf;
+    }
+
+    long long effective_x1000 = (1000000000LL + effective_us / 2) / effective_us;
+    if (effective_x1000 > 24000)
+    {
+        long long tenths = (effective_x1000 + 50) / 100;
+        snprintf(shutterbuf, sizeof(shutterbuf), "1/%lld.%lld", tenths / 10, tenths % 10);
+    }
+    else
+    {
+        long long rounded = (effective_x1000 + 500) / 1000;
+        snprintf(shutterbuf, sizeof(shutterbuf), "1/%lld", rounded);
+    }
+    return shutterbuf;
+}
+
 /* Fill one widget row slot.  */
 static void fill_row(int slot, int row_index, int y, int focused)
 {
@@ -793,15 +839,22 @@ static void fill_row(int slot, int row_index, int y, int focused)
     char shutter_display[32];
     if (row->kind == CANON_KIND_STEPPER)
     {
-        int n = parse_signed_int(value);
-        if (n == 0)
+        if (strcmp(row->id, "shutterFineTune") == 0)
         {
-            shown_value = "OFF";
+            shown_value = shutter_finetune_display();
         }
         else
         {
-            snprintf(shutter_display, sizeof(shutter_display), "%s%d units", n > 0 ? "+" : "-", n < 0 ? -n : n);
-            shown_value = shutter_display;
+            int n = parse_signed_int(value);
+            if (n == 0)
+            {
+                shown_value = "OFF";
+            }
+            else
+            {
+                snprintf(shutter_display, sizeof(shutter_display), "%s%d units", n > 0 ? "+" : "-", n < 0 ? -n : n);
+                shown_value = shutter_display;
+            }
         }
     }
     set_text(v.row_value[slot], canon_i18n(shown_value));
@@ -1092,14 +1145,14 @@ void canon_menu_build(lv_obj_t *screen)
     v.page = 0;
     for (int i = 0; i < CANON_VALUE_COUNT; i++) values[i] = canon_value_initial[i];
     refresh_resolution_text();
+    apply_real_open_gate_defaults();
+    sync_overlay_values_from_camera();
     int sid = find_value_id("shutterFineTune");
     if (sid >= 0)
     {
-        snprintf(shutterbuf, sizeof(shutterbuf), "%d", parse_signed_int(values[sid]));
+        snprintf(shutterbuf, sizeof(shutterbuf), "%d", shutter_fine_offset);
         values[sid] = shutterbuf;
     }
-    apply_real_open_gate_defaults();
-    sync_overlay_values_from_camera();
 
     const lv_font_t *f20 = &ml_font_sans_20;
     const lv_font_t *f18 = &ml_font_sans_18;
@@ -1316,7 +1369,7 @@ int canon_menu_key(enum menu_renderer_key key)
             const canon_row_t *focused_row = &canon_rows[v.focus];
             if (focused_row->kind == CANON_KIND_STEPPER)
             {
-                int old_value = parse_signed_int(values[focused_row->value_id]);
+                int old_value = shutter_fine_offset;
                 int value = old_value + (key == MENU_RENDERER_KEY_RIGHT ? 1 : -1);
                 if (value < -500) value = -500;
                 if (value > 500) value = 500;
@@ -1327,6 +1380,7 @@ int canon_menu_key(enum menu_renderer_key key)
                     v.note_warning = 1;
                     return 1;
                 }
+                shutter_fine_offset = value;
                 snprintf(shutterbuf, sizeof(shutterbuf), "%d", value);
                 values[focused_row->value_id] = shutterbuf;
                 v.note[0] = 0;

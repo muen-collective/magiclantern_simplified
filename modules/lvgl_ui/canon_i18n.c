@@ -161,6 +161,7 @@ static const struct { const char *en; const char *ja; } ja_table[] = {
     { "Language", "言語" },
     { "Large", "大" },
     { "Last clip", "最後のクリップ" },
+    { "Left/Right trims shutter timing. Value is the resulting shutter speed. At 24p, nudge the 70D's 1/50 toward 1/48.", "左右でシャッタータイミングを微調整します。表示は結果のシャッター速度です。24p では 70D の 1/50 を 1/48 に近づけられます。" },
     { "Lens aperture used while recording.", "録画中に使用されるレンズの絞り。" },
     { "Level Indicator", "レベル表示" },
     { "LiveView", "ライブビュー" },

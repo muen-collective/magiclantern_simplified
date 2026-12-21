@@ -232,6 +232,7 @@ const canon_row_t canon_rows[CANON_ROW_COUNT] = {
     { "whiteBalance", "White Balance", "Video white balance - Auto, Kelvin or Canon preset.", 0, 0, 7, 0xffff, 1 },
     { "iso", "ISO", "Manual ISO or Auto ISO in movie mode.", 1, 7, 9, 0xffff, 1 },
     { "shutter", "Shutter", "Shutter angle; 180° is the normal movie starting point.", 2, 16, 5, 0xffff, 1 },
+    { "shutterFineTune", "Shutter fine-tuning", "Left/Right trims shutter timing. Value is the resulting shutter speed. At 24p, nudge the 70D's 1/50 toward 1/48.", 18, 0, 0, 0xffff, 4 },
     { "aperture", "Aperture", "Lens aperture used while recording.", 3, 21, 7, 0xffff, 1 },
     { "expoLock", "Expo. Lock", "Lock the exposure relationship in manual mode.", 4, 0, 0, 0xffff, 0 },
     { "expoPresets", "Expo. Presets", "Toggle between two exposure presets: ISO, shutter, aperture, Kelvin.", 5, 28, 3, 0xffff, 1 },
@@ -247,7 +248,6 @@ const canon_row_t canon_rows[CANON_ROW_COUNT] = {
     { "pictureStyle", "Picture Style", "Canon picture style applied to movie recording.", 15, 67, 7, 0xffff, 1 },
     { "vignetting", "Vignetting", "Vignetting correction or a stylistic vignette.", 16, 0, 0, 0xffff, 0 },
     { "blackLevel", "Black level", "Subtle DIGIC black-level fine-tuning; 0 is neutral.", 17, 74, 5, 0xffff, 1 },
-    { "shutterFineTune", "Shutter fine-tuning", "Use Left/Right to trim shutter timing in ±1 steps (range -500...+500). 0 is OFF. Adjust until the shutter reads 180°.", 18, 0, 0, 0xffff, 4 },
     { "rawVideo", "RAW video", "Enable MLV recording. Requires LiveView and Movie mode.", 19, 0, 0, 0xffff, 0 },
     { "fps", "Frame rate", "24p, 25p or 30p - native Canon movie-mode frame rates. The open-gate frame stays 3:2.", 24, 119, 3, 0xffff, 1 },
     { "captureInfo", "Frame", "Open gate 3:2 at maximum width - 1832×1222. No aspect is burned in; crop later in post.", 75, 0, 0, 0xffff, 3 },
@@ -314,10 +314,10 @@ const canon_row_t canon_rows[CANON_ROW_COUNT] = {
 };
 
 const canon_page_t canon_pages[CANON_PAGE_COUNT] = {
-    { "", 0, 6 },
-    { "", 6, 6 },
-    { "", 12, 3 },
-    { "", 15, 4 },
+    { "", 0, 7 },
+    { "", 7, 6 },
+    { "", 13, 3 },
+    { "", 16, 3 },
     { "", 19, 4 },
     { "", 23, 4 },
     { "", 27, 3 },

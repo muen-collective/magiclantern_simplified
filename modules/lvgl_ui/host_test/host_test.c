@@ -581,6 +581,7 @@ static int host_overlay_vectorscope = 0, host_overlay_spotmeter = 0;
 static int host_crop_enabled = 0, host_crop_photo = 0, host_crop_play = 0;
 static int host_crop_bitmap = 0;
 static int host_rec_notify = 1;
+static int host_shutter_finetune = 0;
 
 int menu_set_value_from_script(const char *menu, const char *entry, int value)
 {
@@ -610,6 +611,7 @@ int menu_set_value_from_script(const char *menu, const char *entry, int value)
     else if (strcmp(menu, "Cropmarks") == 0 && strcmp(entry, "Show in photo mode") == 0) host_crop_photo = value;
     else if (strcmp(menu, "Cropmarks") == 0 && strcmp(entry, "Show in PLAY mode") == 0) host_crop_play = value;
     else if (strcmp(menu, "Movie") == 0 && strcmp(entry, "REC/STBY notify") == 0) host_rec_notify = value;
+    else if (strcmp(menu, "Image Fine-tuning") == 0 && strcmp(entry, "Shutter fine-tuning") == 0) host_shutter_finetune = value;
     printf("  real menu.set(%s -> %s) = %d\n", menu, entry, value);
     return 1;
 }
@@ -658,7 +660,19 @@ int menu_get_value_from_script(const char *menu, const char *entry)
     if (strcmp(menu, "Cropmarks") == 0 && strcmp(entry, "Show in photo mode") == 0) return host_crop_photo;
     if (strcmp(menu, "Cropmarks") == 0 && strcmp(entry, "Show in PLAY mode") == 0) return host_crop_play;
     if (strcmp(menu, "Movie") == 0 && strcmp(entry, "REC/STBY notify") == 0) return host_rec_notify;
+    if (strcmp(menu, "Image Fine-tuning") == 0 && strcmp(entry, "Shutter fine-tuning") == 0) return host_shutter_finetune;
     return -1;
+}
+
+/* 70D sample: 1/50 base shutter at 24p; timer ticks are ~31.25 us. */
+int get_current_shutter_reciprocal_x1000(void)
+{
+    return 50000;
+}
+
+int get_shutter_speed_us_from_timer(int timer)
+{
+    return timer * 1000000 / 32000;
 }
 
 // ---- checks and output ----
@@ -1312,20 +1326,41 @@ int main(int argc, char **argv)
     canon_i18n_set_language("English");
     renderer->close();
 
-    // Shutter fine-tuning: D-pad Left/Right adjusts the numeric value, it is
-    // no longer a toggle. Values are mock units (-500...+500);0 displays OFF.
+    // Shutter fine-tuning lives directly under Shutter on the Exposure tab.
+    // D-pad Left/Right trims the real ML shutter timer; the row shows the
+    // resulting shutter speed rather than the raw offset.
     renderer->open();
     set_view(m_movie, NULL, 0);
-    renderer->key(MENU_RENDERER_KEY_LEFT);         // Look tab
+    for (int i = 0; i < 4; i++) renderer->key(MENU_RENDERER_KEY_LEFT); // Exposure page 1
     for (int i = 0; i < 3; i++) renderer->key(MENU_RENDERER_KEY_DOWN); // Shutter fine-tuning
     frame(dir, "39_canon_shutter_finetune_off", 0, 0);
+    if (host_shutter_finetune != 0)
+    {
+        printf("FAIL: shutter fine-tune starts at %d, expected 0\n", host_shutter_finetune);
+        failures++;
+    }
     renderer->key(MENU_RENDERER_KEY_RIGHT);        // 0 -> +1
     frame(dir, "40_canon_shutter_finetune_plus1", 0, 0);
+    if (host_shutter_finetune != 1)
+    {
+        printf("FAIL: shutter fine-tune step +1 stored %d, expected 1\n", host_shutter_finetune);
+        failures++;
+    }
     renderer->key(MENU_RENDERER_KEY_RIGHT);        // +1 -> +2
     frame(dir, "41_canon_shutter_finetune_plus2", 0, 0);
+    if (host_shutter_finetune != 2)
+    {
+        printf("FAIL: shutter fine-tune step +2 stored %d, expected 2\n", host_shutter_finetune);
+        failures++;
+    }
     renderer->key(MENU_RENDERER_KEY_LEFT);         // +2 -> +1
     renderer->key(MENU_RENDERER_KEY_LEFT);          // +1 -> 0 (OFF)
     frame(dir, "42_canon_shutter_finetune_back_off", 0, 0);
+    if (host_shutter_finetune != 0)
+    {
+        printf("FAIL: shutter fine-tune did not return to 0 (got %d)\n", host_shutter_finetune);
+        failures++;
+    }
     renderer->close();
 
     // Screen is back as the 7th tab.  Its Overlay and Scope rows drive the
