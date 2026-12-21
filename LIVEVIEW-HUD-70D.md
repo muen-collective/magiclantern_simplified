@@ -50,6 +50,24 @@ for the 70D.
 6. If the HUD is wrong or freezes the display, restore the previous core files
    from `backups/card-before-nativehud-20261221-0530/`.
 
+## First-camera feedback — revision 2
+
+The first camera photo showed two rendering defects:
+
+- The small VU scale text touched/crossed the top edge and looked cut off.
+  Revision 2 removes that text entirely; the green line remains the −12 dB
+  target. The two rows are taller (7 px), slightly wider (6 px blocks), start
+  lower in the strip, and use darker unlit blocks so lit segments stand out.
+- The timecode read `u:u:u:u`. ML's tiny printf implementation does not render
+  `%u`; revision 2 formats HH:MM:SS:FF with `%02d` signed integers instead.
+
+The bars were visibly responding, but the first screenshot did not let us
+judge attack/decay against stock ML or Canon meters. They still use ML's real
+`get_audio_levels()` `peak_fast` / `audio_level_to_db()` path. The bottom bar
+is still the stock ML bar; the accepted custom bottom rail is not in this
+revision. A second camera screenshot is needed to judge whether the 20-block
+quantisation and 10 Hz header refresh are responsive enough.
+
 ## Source map
 
 - `src/videoos_hud_70d.c/.h` — new native top strip and level/time logic.

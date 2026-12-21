@@ -27,11 +27,11 @@
 
 #define VO70_VU_COUNT 20
 #define VO70_VU_X 24
-#define VO70_VU_W 5
+#define VO70_VU_W 6
 #define VO70_VU_GAP 1
-#define VO70_VU_H 6
-#define VO70_VU_ROW1 12
-#define VO70_VU_ROW2 21
+#define VO70_VU_H 7
+#define VO70_VU_ROW1 9
+#define VO70_VU_ROW2 20
 #define VO70_VU_TARGET 14
 #define VO70_VU_HOLD_MS 1500
 
@@ -74,11 +74,12 @@ static void vo70_timecode(char *buf, size_t buf_size)
     uint32_t ff = frames % (uint32_t)fps;
     uint32_t seconds = frames / (uint32_t)fps;
 
-    snprintf(buf, buf_size, "%02u:%02u:%02u:%02u",
-             seconds / 3600,
-             (seconds / 60) % 60,
-             seconds % 60,
-             (unsigned)ff);
+    /* ML's tiny printf path does not render %u; use signed integers. */
+    int hh = (int)(seconds / 3600);
+    int mm = (int)((seconds / 60) % 60);
+    int ss = (int)(seconds % 60);
+    int fr = (int)ff;
+    snprintf(buf, buf_size, "%02d:%02d:%02d:%02d", hh, mm, ss, fr);
 }
 
 static void vo70_update_recording_clock(void)
@@ -91,15 +92,15 @@ static void vo70_update_recording_clock(void)
     vo70_prev_recording = recording;
 }
 
-/* Small 3x5 channel glyphs keep the two rows inside the 32 px strip. */
+/* Small 5x7 channel glyphs keep the two rows inside the 32 px strip. */
 static void vo70_draw_tiny_channel(int x, int y, int right)
 {
-    static const unsigned char glyph_l[5] = { 4, 4, 4, 4, 7 };
-    static const unsigned char glyph_r[5] = { 6, 5, 6, 5, 5 };
+    static const unsigned char glyph_l[7] = { 16, 16, 16, 16, 16, 16, 31 };
+    static const unsigned char glyph_r[7] = { 30, 17, 17, 30, 20, 18, 17 };
     const unsigned char *g = right ? glyph_r : glyph_l;
-    for (int row = 0; row < 5; row++)
-        for (int col = 0; col < 3; col++)
-            if (g[row] & (4 >> col))
+    for (int row = 0; row < 7; row++)
+        for (int col = 0; col < 5; col++)
+            if (g[row] & (16 >> col))
                 bmp_fill(COLOR_WHITE, x + col, y + row, 1, 1);
 }
 
@@ -131,7 +132,7 @@ static void vo70_draw_vu_row(int channel, int row_y, int blocks, uint32_t now)
     for (int i = 0; i < VO70_VU_COUNT; i++)
     {
         int x = VO70_VU_X + i * (VO70_VU_W + VO70_VU_GAP);
-        int colour = COLOR_GRAY(22);
+        int colour = COLOR_GRAY(12);
         if (i < blocks)
             colour = i >= VO70_VU_COUNT - 1 ? COLOR_RED :
                      i >= VO70_VU_TARGET     ? COLOR_YELLOW : COLOR_WHITE;
@@ -159,16 +160,9 @@ static void vo70_draw_vu(int bar_y)
     uint32_t now = get_ms_clock();
     int blocks[2] = { vo70_db_to_blocks(db[0]), vo70_db_to_blocks(db[1]) };
 
-    uint32_t scale_font = FONT(FONT_SMALL, COLOR_WHITE, COLOR_BLACK);
-    bmp_printf(scale_font, 2, bar_y, "-40");
-    char target[8];
-    snprintf(target, sizeof(target), "-12");
+    /* No tiny scale text: it was unreadable and touched the top edge on
+     * the camera.  The green line is the -12 dB target. */
     int target_x = VO70_VU_X + VO70_VU_TARGET * (VO70_VU_W + VO70_VU_GAP) - 1;
-    bmp_printf(scale_font, target_x - bmp_string_width(scale_font, target) / 2,
-               bar_y, "%s", target);
-    bmp_printf(scale_font,
-               VO70_VU_X + VO70_VU_COUNT * (VO70_VU_W + VO70_VU_GAP) - 4,
-               bar_y, "0");
 
     vo70_draw_vu_row(0, bar_y + VO70_VU_ROW1, blocks[0], now);
     vo70_draw_vu_row(1, bar_y + VO70_VU_ROW2, blocks[1], now);
