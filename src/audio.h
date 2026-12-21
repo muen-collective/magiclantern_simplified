@@ -644,10 +644,10 @@ audio_read_level( int channel )
 
 struct audio_level *get_audio_levels(void);
 
-/* Compact Canon-style HUD meter: 12 white segments per channel driven by
- * ML's peak_fast, plus a solid peak-hold square (orange, red above -12 dB).
- * x and width must be multiples of four pixels; the header call uses 152 px. */
-void audio_draw_hud_meter(int x, int y, int width, int meter_height, int row_gap);
+/* The stock ML stereo meter (labels, dB readout, peak bars and ticks),
+ * drawn in white for the Video OS header.  x and width must be multiples
+ * of four pixels; the header uses x=4, width=160. */
+void audio_draw_hud_meters(int x, int y, unsigned width);
 
 //horiz shift of audio meters to allow for label and numerical dB readout
 #define AUDIO_METER_OFFSET 20

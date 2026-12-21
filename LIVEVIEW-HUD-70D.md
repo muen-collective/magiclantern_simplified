@@ -11,10 +11,10 @@ for the 70D.
   70D by `FEATURE_VIDEOOS_HUD_70D`.
 - A dark 720 × 32 top strip replacing the stock ML top bar in Movie LiveView.
   It respects Global Draw and menu state: the stock bar remains in the ML menu.
-- Two real audio VU rows styled after Canon's native meter: readable white
-  `L` and `R` labels from the mono bitmap font, twelve white dashes per row
-  driven by ML's `peak_fast`, and a solid 8×8 square peak-hold marker. The
-  marker is orange normally and red once the held peak reaches −12 dB.
+- Two real audio VU rows using **ML's stock `draw_meter()` and `draw_ticks()`**
+  unchanged in geometry and ballistics: `LEFT` / `RIGHT` labels, numeric dB,
+  `peak_fast` bar, decayed `peak` marker and tick marks. The Video OS entry
+  point only forces the stock bar and peak palette entries to white.
 - Centre state: green `STBY` in standby, or red dot + `REC` while recording.
 - White `HH:MM:SS` timecode. It derives whole seconds from the real
   `RECORDING` transition and `get_ms_clock()`; the earlier frame field was
@@ -148,6 +148,18 @@ The square is orange normally and red once the held peak reaches −12 dB,
 with colour hysteresis before returning to orange. Drawing compares each
 32-bit framebuffer word with its desired colour and writes only differences;
 unchanged segments and gaps are left untouched on the single-buffered LCD.
+
+## Revision 9 — revert to stock ML meter, white only
+
+The segmented meter and custom one-second hold were still not right on the
+camera. They are removed. `audio_draw_hud_meters()` now calls ML's existing
+`draw_meter()` twice and `draw_ticks()` between them; `draw_meter` gained one
+palette argument so its normal `draw_meters()` path keeps its original colors
+while the HUD passes white for both bar and peak. Labels, numeric dB, width
+160 px, 10 px rows, 2 px ticks and the stock peak/peak_fast handling are all
+the existing ML implementation, at x=4 / y=header+4. No custom hold timer,
+hysteresis, quantisation or pixel diff code remains. The 50 ms audio tick,
+partial top-strip repaint and `HH:MM:SS` from revisions 5/7 remain.
 
 ## Source map
 

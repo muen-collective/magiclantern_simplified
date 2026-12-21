@@ -240,7 +240,8 @@ draw_meter(
            int          meter_height,
            struct       audio_level *   level,
            char *       label,
-           unsigned int width
+           unsigned int width,
+           int          white_only
            )
 {
     const uint32_t pitch = BMPPITCH;
@@ -260,8 +261,8 @@ draw_meter(
     const int32_t x_db_peak_fast = ((int32_t)width + db_peak_fast * (int32_t)width / 40) / 4;
     const int32_t x_db_peak = ((int32_t)width + db_peak * (int32_t)width / 40) / 4;
     
-    const uint8_t bar_color = db_to_color( db_peak_fast );
-    const uint8_t peak_color = db_peak_to_color( db_peak );
+    const uint8_t bar_color = white_only ? COLOR_WHITE : db_to_color( db_peak_fast );
+    const uint8_t peak_color = white_only ? COLOR_WHITE : db_peak_to_color( db_peak );
     
     const uint32_t bar_color_word = color_word( bar_color );
     const uint32_t peak_color_word = color_word( peak_color );
@@ -298,91 +299,6 @@ draw_meter(
     bmp_printf( FONT(FONT_SMALL, COLOR_WHITE, COLOR_BLACK), x_origin, y_origin, "%s %02d", label, MIN(db_peak, -1) );
 }
 
-/* Canon-style compact HUD meter: two rows of small white segments and one
- * solid square peak marker.  ML still supplies the live audio levels; the bar
- * uses peak_fast, while the marker has its own short hold so it steps and
- * drops calmly instead of flickering with every noisy sample.  Only pixels
- * whose desired colour changed are written. */
-#define AUDIO_HUD_WARN_DB (-12)
-#define AUDIO_HUD_SEGMENTS 12
-#define AUDIO_HUD_SEG_W 8
-#define AUDIO_HUD_SEG_GAP 4
-#define AUDIO_HUD_SEG_H 6
-#define AUDIO_HUD_MARK_PX 8
-#define AUDIO_HUD_PEAK_HOLD_MS 1000
-
-static int audio_hud_held_segments[2];
-static uint32_t audio_hud_hold_until[2];
-static int audio_hud_peak_red[2];
-
-void audio_draw_hud_meter(int x, int y, int width, int meter_height, int row_gap)
-{
-    const uint32_t pitch = BMPPITCH;
-    uint32_t *base = (uint32_t *) bmp_vram();
-    /* 12 slots: 8 px lit + 4 px gap = three 32-bit words each.  The final
-     * two words (8 px) hold the square marker at full scale. */
-    const int words_per_row = width / 4;
-    if (!base || width < 152 || width % 4 || x < 0 || (x & 3) || meter_height < 12)
-        return;
-
-    uint32_t now = get_ms_clock();
-    for (int channel = 0; channel < 2; channel++)
-    {
-        struct audio_level *level = &audio_levels[channel];
-        uint32_t *row = base + (pitch / 4) * (y + channel * (meter_height + row_gap))
-                      + x / 4;
-
-        int db = audio_level_to_db(level->peak_fast);
-        int lit = (db + 40) * AUDIO_HUD_SEGMENTS / 40;
-        if (lit < 0) lit = 0;
-        if (lit > AUDIO_HUD_SEGMENTS) lit = AUDIO_HUD_SEGMENTS;
-
-        int held = audio_hud_held_segments[channel];
-        if (lit >= held)
-        {
-            held = lit;
-            audio_hud_hold_until[channel] = now + AUDIO_HUD_PEAK_HOLD_MS;
-        }
-        else if ((int32_t)(now - audio_hud_hold_until[channel]) >= 0)
-        {
-            held = lit;     /* hold expired: drop directly to the current level */
-        }
-        audio_hud_held_segments[channel] = held;
-
-        /* Orange square normally; red when the held peak reaches -12 dB.
-         * Keep the colour through a short dB hysteresis band. */
-        int seg_warn = (AUDIO_HUD_WARN_DB + 40) * AUDIO_HUD_SEGMENTS / 40;
-        if (!audio_hud_peak_red[channel] && held >= seg_warn)
-            audio_hud_peak_red[channel] = 1;
-        else if (audio_hud_peak_red[channel] && held < seg_warn - 2)
-            audio_hud_peak_red[channel] = 0;
-
-        uint32_t white_word = color_word(COLOR_WHITE);
-        uint32_t black_word = color_word(COLOR_BLACK);
-        uint32_t marker_word = color_word(audio_hud_peak_red[channel] ? COLOR_RED : COLOR_ORANGE);
-        int seg_top = (meter_height - AUDIO_HUD_SEG_H) / 2;
-        int marker_top = (meter_height - AUDIO_HUD_MARK_PX) / 2;
-
-        for (int row_i = 0; row_i < meter_height; row_i++)
-        {
-            for (int xw = 0; xw < words_per_row; xw++)
-            {
-                uint32_t wanted = black_word;
-                if (row_i >= seg_top && row_i < seg_top + AUDIO_HUD_SEG_H && xw < lit * 3)
-                {
-                    if ((xw % 3) < 2) wanted = white_word; /* 8 px block, 4 px gap */
-                }
-                if (held > 0 && row_i >= marker_top && row_i < marker_top + AUDIO_HUD_MARK_PX
-                    && xw >= held * 3 && xw < held * 3 + 2)
-                    wanted = marker_word;
-                if (row[xw] != wanted) row[xw] = wanted;
-            }
-            row += pitch / 4;
-        }
-    }
-}
-
-
 static void
 draw_ticks(
    int x_origin,
@@ -412,6 +328,15 @@ draw_ticks(
             row[x_db/2] = white_word;
         }
     }
+}
+
+/* Video OS header: the stock ML meter, its labels/dB readout, peak marker
+ * and ticks, drawn with both bar and peak colours forced to white. */
+void audio_draw_hud_meters(int x, int y, unsigned width)
+{
+    draw_meter(x, y, 10, &audio_levels[0], left_label, width, 1);
+    draw_ticks(x, y + 10, 2, width);
+    draw_meter(x, y + 12, 10, &audio_levels[1], right_label, width, 1);
 }
 
 static int audio_cmd_to_gain_x1000(int cmd);
@@ -462,10 +387,10 @@ static void draw_meters(void)
         return;
     }
     
-    draw_meter( x0, y0 + 0, 10, &audio_levels[0], left_label, width);
+    draw_meter( x0, y0 + 0, 10, &audio_levels[0], left_label, width, 0);
     draw_ticks( x0, y0 + 10, 2, width);
 #if !(defined(CONFIG_500D) || defined(CONFIG_1100D))         // mono mic on 500d and 1100d
-    draw_meter( x0, y0 + 12, 10, &audio_levels[1], right_label, width);
+    draw_meter( x0, y0 + 12, 10, &audio_levels[1], right_label, width, 0);
 #endif
 
         if (gui_menu_shown() && alc_enable)
