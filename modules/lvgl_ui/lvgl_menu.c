@@ -25,6 +25,7 @@
 #include "lvgl_font.h"
 #include "lvgl_prof.h"
 #include "canon_menu.h"
+#include "canon_i18n.h"
 
 LV_FONT_DECLARE(ml_font_sans_24) // the menu font on low resolution LCDs
 LV_FONT_DECLARE(ml_font_sans_28)
@@ -798,7 +799,7 @@ static void update_help(struct menu_view_state *state, struct menu_entry *entry,
     set_help_line(HELP_LINE_HELP2, help2, THEME_TEXT_DIM);
     if (state->customize_mode)
         set_help_line(HELP_LINE_HELP2,
-                      "SET: toggle My Menu / hidden. Q: back. Exit Customize Menus when done.",
+                      canon_i18n("SET: toggle My Menu / hidden. Q: back. Exit Customize Menus when done."),
                       THEME_WARN);
 }
 
@@ -980,7 +981,8 @@ static int update_rows(struct menu_view_state *state)
         set_hidden(row->rinfo, info.rinfo[0] == '\0');
         if (state->customize_mode)
         {
-            const char *mark = e->starred ? "My Menu" : e->hidden ? "Hidden" : "";
+            const char *mark = e->starred ? canon_i18n("My Menu") :
+                               e->hidden  ? canon_i18n("Hidden") : "";
             uint32_t mark_colour = e->starred ? THEME_ON :
                                    e->hidden  ? THEME_CUSTOM_HIDE : THEME_TEXT_DIM;
             set_text_if_changed(row->rinfo, mark);

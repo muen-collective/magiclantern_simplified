@@ -456,9 +456,25 @@ unsupported language (if added to the picker later) falls back to English.
   each needs its own reviewed table and script-specific font subset. The
   framework itself is language-agnostic.
 
-The new RAW labels have Japanese entries; `Open gate 3:2` stays in
-English in the Japanese UI so its width doesn't overlap the gray dimensions.
-Host test frames35–38 cover My Menu → Language → 日本語 and the English fallback.
+Localization progress (2026-12-21): the sorted table now has **329 entries**.
+All **73 menu labels, 73 help lines and 7 tab titles** have Japanese entries,
+as do the shared option names. Added in this pass: the current 24p/30p help,
+locked Open Gate 3:2 help, HDR ISO entries, REC/STBY help, shutter
+fine-tuning help, and the Customize Menus tags/instruction (`My Menu` →
+`マイメニュー`, `Hidden` → `非表示`). The translations use only glyphs already
+in the 363-character NotoSansJP subset, so no new font would be missing on
+camera. Numeric choices/angles/ranges, aspect ratios, card guide proper names
+and language names remain untranslated by design; `3:2 Open Gate` stays
+English so it fits beside its gray dimensions. Japanese is still a provisional
+machine translation; all other 23 stock 70D languages remain future work.
+The HUD itself is not localized — `STBY`, `REC`, `RAW`, `MB/s` and `°C` are
+abbreviations/symbols shared by both languages.
+Host test frames35–38 cover My Menu → Language → 日本語 and the English fallback;
+the test also asserts the new `Hidden` and shutter-help translations.
+
+![Japanese My Menu with translated tabs, labels and help](docs/images/japanese-mymenu.png)
+
+![Japanese RAW VIDEO page](docs/images/japanese-record.png)
 
 ## Known limits
 

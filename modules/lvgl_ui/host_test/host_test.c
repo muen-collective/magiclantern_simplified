@@ -1449,7 +1449,10 @@ int main(int argc, char **argv)
     renderer->key(MENU_RENDERER_KEY_SET);          // apply 日本語
     frame(dir, "37_canon_japanese_mymenu", 0, 0);
     if (strcmp(canon_i18n("Resolution"), "解像度") != 0
-        || strcmp(canon_i18n("Aspect ratio"), "アスペクト比") != 0)
+        || strcmp(canon_i18n("Aspect ratio"), "アスペクト比") != 0
+        || strcmp(canon_i18n("Hidden"), "非表示") != 0
+        || strcmp(canon_i18n("Use Left/Right to trim shutter timing in ±1 steps (range -500...+500). 0 is OFF. Adjust until the shutter reads 180°."),
+                  "L/R キーでシャッタータイミングを ±1 ステップで調整します（範囲 -500...+500）。0 は OFF。シャッターが 180° になるまで調整します。") != 0)
     {
         printf("FAIL: Japanese lookup\n");
         failures++;

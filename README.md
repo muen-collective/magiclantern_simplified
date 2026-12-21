@@ -226,6 +226,10 @@ opacity is approximated by a periodic red dither, not real alpha blending.
   dropping to the old ML/orange renderer. The card carries only the current
   `sd_clock.mo` overclock module (old `sd_uhs.mo` removed, configuration kept
   at `sd.sd_overclock = 1`).
+- **Localization:** English and 日本語 switch at runtime on the Canon-style
+  menu. All 73 labels, 73 help lines and 7 tab titles currently have Japanese
+  entries; numeric options and proper names stay as-is. The HUD status tokens
+  are language-independent symbols/abbreviations.
 - External-monitor/HDMI cropmark geometry has not been validated.
 - No ready-to-flash installer or release archive is attached to this repo.
 
