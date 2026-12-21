@@ -2,6 +2,13 @@
 
 Branch: `video-os-canon-menu` (based on `video-os-ui` at `e112954af`).
 
+**Pause state — 2026-12-20.** This branch is committed as a work-in-progress
+snapshot, not release-ready. The 70D menu and cropmark engine work, but the
+last camera trial still showed intermittent cropmark presentation: a
+half-press is sometimes needed before the first complete draw, and sometimes
+not all rectangle/safe-frame lines are painted. Do not continue UI polish
+until that display-layer issue is isolated.
+
 This branch draws the VIDEO MENU React design with LVGL so it can be tried on
 the 70D. The camera build has **7 tabs**, including the restored Screen tab:
 Exposure, Look, Recording / Media Setup, Audio, Screen, Media & Playback and

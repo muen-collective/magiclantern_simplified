@@ -1,16 +1,19 @@
 Magic Lantern
 =============
 
-> **Canon-style video menu LVGL preview:** branch `video-os-canon-menu` adds
-> the VIDEO MENU design as an LVGL screen for camera testing. It is a mock,
-> presentation-only pass — see [CANON-VIDEO-MENU.md](CANON-VIDEO-MENU.md).
+> **EOS 70D Video OS fork — branch `video-os-canon-menu`**
 >
-> **Video OS settings redesign — `muen-collective` fork**
+> This is a work-in-progress Magic Lantern fork for the Canon EOS 70D. It adds
+> the seven-tab Canon-style LVGL menu and wires the overlays, scopes, cropmark
+> engine and REC/STBY notify to real ML settings. It also includes the five
+> Video OS cropmark BMPs and their generator. See
+> [CANON-VIDEO-MENU.md](CANON-VIDEO-MENU.md) for the full build/status notes.
 >
-> This branch (`video-os-ui`) starts from anibarro's `lvgl_ui` renderer branch.
-> The goal is a friendlier video-settings surface over ML's existing menu model.
-> The first visual pass moves the selection accent to blue and warnings to
-> orange. See [VIDEOOS.md](VIDEOOS.md). The actual settings IA redesign is next.
+> **Paused 2026-12-20 (not release-ready).** The installed cropmark build still
+> has an intermittent LiveView presentation problem: a half-press is sometimes
+> needed before the first draw, and occasionally not all rectangle/safe-frame
+> lines are painted. The menu wiring and pixels are otherwise in place; this
+> needs a follow-up display-layer fix before calling it stable.
 
 Magic Lantern (ML) is a software enhancement that offers increased
 functionality to the excellent Canon DSLR cameras.
