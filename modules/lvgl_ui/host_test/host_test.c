@@ -23,6 +23,7 @@
 #include <menu.h>
 #include <module.h>
 #include "../lvgl_prof.h"
+#include "../canon_menu.h"
 #include "canon_menu_data.h"
 #include "canon_i18n.h"
 
@@ -1328,9 +1329,36 @@ int main(int argc, char **argv)
     canon_focus_row_from_top(0, 2);                // Access Mode is now the last row
     frame(dir, "28b_canon_media_last_row", 0, 0);
     renderer->key(MENU_RENDERER_KEY_BACK);          // leave Canon -> stock ML (Expo)
+    if (canon_menu_is_active(&view))
+    {
+        printf("FAIL: Back did not leave the Video OS home screen\n");
+        failures++;
+    }
     frame(dir, "31_stock_ml_menu", 0, 0);
-    select_menu_by_name("Movie", NULL);             // Movie tab returns to Canon
-    frame(dir, "32_canon_returned", 1, 0);
+    // The simplified menu must stay browsable through every stock tab,
+    // including Movie and the Modules tab needed to manage benchmark modules.
+    select_menu_by_name("Movie", NULL);
+    if (canon_menu_is_active(&view))
+    {
+        printf("FAIL: simplified Movie tab snapped back to Video OS\n");
+        failures++;
+    }
+    frame(dir, "32_simplified_movie_tab", 1, 0);
+    select_menu_by_name("Modules", NULL);
+    if (canon_menu_is_active(&view))
+    {
+        printf("FAIL: simplified Modules tab opened Video OS\n");
+        failures++;
+    }
+    frame(dir, "32b_simplified_modules_tab", 0, 0);
+    renderer->close();
+    renderer->open();
+    set_view(m_movie, NULL, 0);
+    if (!canon_menu_is_active(&view))
+    {
+        printf("FAIL: reopening the menu did not return to Video OS home\n");
+        failures++;
+    }
     renderer->close();
 
     // White Balance: Auto must be the first item, before 5600 K and presets.

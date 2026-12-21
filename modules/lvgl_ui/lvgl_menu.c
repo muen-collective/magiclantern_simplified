@@ -1120,6 +1120,7 @@ static int lvgl_ui_open(void)
     give_semaphore(lvgl_ui_sem);
     // The Canon-style video menu is the home screen of this branch's ML
     // menu.  This runs from menu_task before the first frame.
+    canon_menu_enter_home();
     select_menu_by_name("Movie", NULL);
     return 0;
 }

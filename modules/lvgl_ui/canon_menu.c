@@ -153,6 +153,7 @@ struct canon_ui
 };
 
 static struct canon_ui v;
+static int home_active = 0;
 
 static lv_color_t canon_colour(uint32_t rgb)
 {
@@ -1270,11 +1271,18 @@ void canon_menu_build(lv_obj_t *screen)
 
 int canon_menu_is_active(const struct menu_view_state *state)
 {
+    if (!home_active)
+        return 0;
     if (state == NULL || state->selected_menu == NULL || state->submenu != NULL)
         return 0;
     if (state->edit_mode || state->help_active || state->page != NULL)
         return 0;
     return strcmp(state->selected_menu->name, "Movie") == 0;
+}
+
+void canon_menu_enter_home(void)
+{
+    home_active = 1;
 }
 
 void canon_menu_set_visible(int visible)
@@ -1285,6 +1293,7 @@ void canon_menu_set_visible(int visible)
 
 void canon_menu_close(void)
 {
+    home_active = 0;
     v.open = -1;
     if (v.guide_preview) set_guide_preview_mode(0);
     v.guide_preview = 0;
@@ -1513,8 +1522,11 @@ int canon_menu_key(enum menu_renderer_key key)
             /* Hand the screen back to ML's own menu.  Selecting Expo makes
              * canon_menu_is_active() false, so the stock LVGL/ML settings are
              * drawn; the real RAW Video rows there carry ML's crop-factor
-             * readout (e.g. 1.60x).  The Movie top-level tab returns here. */
+             * readout (e.g. 1.60x).  Drop the home latch too: selecting the
+             * stock Movie or Modules tab must stay in the simplified menu,
+             * not snap back to Video OS. */
             close_options();
+            home_active = 0;
             select_menu_by_name("Expo", NULL);
             return 1;
 

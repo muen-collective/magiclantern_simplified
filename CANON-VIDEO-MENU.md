@@ -311,15 +311,20 @@ shows only Playback, SD Frequency and Access Mode.
   orange outline on the current item. Subsequent Up/Down moves it. Pressing
   Set on a row also activates its outline. ON states remain green.
 - **Q / Back** closes an open choice; with no choice open it hands the screen
-  back to the stock ML menu (Expo tab). Navigate to the Movie top-level tab
-  to come back to the Canon screen. The stock RAW video rows carry ML's real
-  crop-factor readout (e.g. `1.60x`) and actual camera settings.
+  back to the simplified LVGL ML menu (Expo tab). That menu is now fully
+  browsable: selecting its **Movie**, **Modules** or any later top-level tab
+  stays in the simplified menu instead of snapping back to Video OS. To
+  return to Video OS, close the menu with Back/Q and press the camera's
+  MENU button again. The stock RAW video rows carry ML's real crop-factor
+  readout (e.g. `1.60x`) and actual camera settings.
   On the **simplified LVGL ML menu**, Q / Back at a top-level page now closes
   the whole menu.  The 70D touchscreen still sends a tap through the legacy
   Q mapping (renderer coordinate hit-testing is EOS-M-only), so the
   simplified menu's top-right X now exits instead of opening the first row.
   Submenu, pick-list and help BACK presses keep ML's normal one-level-back
-  behaviour.
+  behaviour. The Video OS home entry is latched only for a fresh menu open;
+  after Back hands over to the simplified menu, the latch is cleared so its
+  Movie and Modules tabs remain reachable.
 - Rows: 28px primary type (was 20), 48px tall, 7 visible at a time. Eight-row
   pages (merged RAW VIDEO, Movie Tools) scroll vertically to keep the focused
   row visible. Long labels fall to 22px so the full names fit; details are 18px.
@@ -340,8 +345,9 @@ make -C modules/lvgl_ui/host_test && modules/lvgl_ui/host_test/build/host_test o
 The host test drives the Canon screen: frames20,20a,20b cover icon-row ->
 page-row -> first-item focus;21–22b cover the24p/25p/30p picker, selected30p
 and scrolling the merged eight-row RAW page;23–26 cover AUX, MLV Advanced and
-Movie Tools. Frame28/28b cover Media with Benchmarks removed;31–34 cover Back
-and White Balance Auto;35–38 cover Japanese/fallback;39–42 cover Shutter
+Movie Tools. Frame28/28b cover Media with Benchmarks removed;31 covers Back to
+the stock simplified menu,32/32b verify its Movie and Modules tabs stay
+stock, and33–34 cover White Balance Auto;35–38 cover Japanese/fallback;39–42 cover Shutter
 fine-tuning. Frames43–54 cover Screen Scopes/Overlays, Global Draw enum
 round-trip, Zebras plus its thresholds/colour/record choice, Focus Peak plus
 threshold, Magic Zoom/Ghost/Level, Histogram/type and Waveform/size expansion

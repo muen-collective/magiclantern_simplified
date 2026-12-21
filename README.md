@@ -93,6 +93,17 @@ The Benchmarks toggle and its three actions were removed. That module is not
 available in this build and was never wired, so Media shows only Playback, SD
 Frequency and Access Mode.
 
+### Simplified ML menu — every stock tab stays reachable
+
+![Stock Movie tab rendered by the simplified LVGL menu](docs/images/simplified-movie-tab.png)
+
+![Stock Modules tab rendered by the simplified LVGL menu](docs/images/simplified-modules-tab.png)
+
+After Back hands over from Video OS, the simplified menu is fully browsable.
+Its Movie, Modules and later tabs remain stock ML instead of snapping back
+to Video OS. Close the settings menu and press MENU again to reopen Video OS.
+This lets you inspect module load state on the Modules tab.
+
 ### Marker picker — LVGL host-test render
 
 ![Marker picker](docs/images/marker-picker.png)
@@ -230,6 +241,10 @@ cropmarks as experimental until this is fixed.
 - The simplified LVGL ML menu's top-right X sent the 70D touch tap through
   Q/BACK into the first row instead of exiting. Q/BACK at its top level now
   calls `gui_stop_menu()`; submenus and help still go back one level.
+- Selecting the simplified menu's stock **Movie** or **Modules** tab no
+  longer snaps back into Video OS. The home screen is latched only on a
+  fresh menu open; Back hands over fully, so benchmark/module settings can
+  be inspected. Close and reopen the menu to return to Video OS.
 - Conditional child rows (Marker, Zebra tuning, etc.) no longer get an
   extra 16px label indent. All page labels now share the same left edge and
   the value column stays aligned.
