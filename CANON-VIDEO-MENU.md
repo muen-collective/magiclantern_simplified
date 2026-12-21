@@ -115,12 +115,18 @@ ending `.bmp` / `.BMP` (not leading dot/underscore).
 
 **Our five Video OS cropmarks** are transparent guides, not opaque bars:
 
-- `Academy.bmp` — **Academy 1.37:1**, 659×480 at the centre (x31..689), full height;
-- `Cinemascope.bmp` — **2.39:1**, 720×301 at the centre (y89..390), full width;
-- `Square.bmp` — **1:1**, 480×480 at the centre (x120..599), full height;
-- `Vertical.bmp` — **9:16 portrait**, 270×480 at the centre (x225..494), for
+- `Academy.bmp` — **Academy 1.37:1**, 527×384 at the centre (x96..622, y48..431);
+- `Cinemascope.bmp` — **2.39:1**, 720×301 at the centre (y90..390), full width;
+- `Square.bmp` — **1:1**, 384×384 at the centre (x168..551, y48..431);
+- `Vertical.bmp` — **9:16 portrait**, 216×384 at the centre (x252..467, y48..431), for
   TikTok / social phone vertical video;
-- `Widescreen.bmp` — **HD widescreen 16:9 / 1.78:1**, 720×405 (y38..442).
+- `Widescreen.bmp` — **HD widescreen 16:9 / 1.78:1**, 683×384 (x18..700, y48..431).
+
+The guides were originally full-frame but their top/bottom lines landed behind
+ML's top status strip and bottom info strip on the 70D LCD. All five are now
+fitted inside the centred HUD-safe band **y48..431**, keeping their ratios so
+the complete red rectangle and its 90% safe frame remain visible. These are
+display-only framing guides, not the actual recorded pixel extent.
 
 Each BMP is now a plain pro-monitor guide: a solid red 2px rectangle for the
 active picture frame, with no centre crosshair, edge nubs or baked-in text.

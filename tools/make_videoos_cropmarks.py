@@ -75,12 +75,17 @@ def to_ml_palette(rgba):
 
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
+    # Fit every guide in the HUD-safe centre band y48..431.  The outer top and
+    # bottom lines of the old full-frame rectangles landed behind ML's top
+    # status strip and bottom info strip on the 70D LCD.  These rectangles stay
+    # centred on the sensor, keep their ratios, and leave the whole red frame
+    # plus its safe frame visible between the HUD bars.
     specs = [
-        ("Academy", (31, 0, 689, 479)),
-        ("Cinemascope", (0, 89, 719, 390)),
-        ("Square", (120, 0, 599, 479)),
-        ("Vertical", (225, 0, 494, 479)),
-        ("Widescreen", (0, 38, 719, 442)),
+        ("Academy", (96, 48, 622, 431)),
+        ("Cinemascope", (0, 90, 719, 390)),
+        ("Square", (168, 48, 551, 431)),
+        ("Vertical", (252, 48, 467, 431)),
+        ("Widescreen", (18, 48, 700, 431)),
     ]
     for name, rect in specs:
         image = to_ml_palette(cropmarks(rect))
