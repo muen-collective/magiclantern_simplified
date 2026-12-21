@@ -113,8 +113,8 @@ ending `.bmp` / `.BMP` (not leading dot/underscore).
 
 Each BMP is now a plain pro-monitor guide: a solid red 2px rectangle for the
 active picture frame, with no centre crosshair, edge nubs or baked-in text.
-Inside it are two standard safe frames: 90% action-safe and 80% title-safe.
-They use ML palette index 8 (`COLOR_RED`) like the picture frame.
+Inside it is the standard 90% action-safe frame. It uses ML palette index 8
+(`COLOR_RED`) like the picture frame.
 
 ML's 8-bit BMP path has binary transparency only; it cannot actually
 alpha-blend a palette colour. The safe frames therefore approximate **25%

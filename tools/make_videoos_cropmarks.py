@@ -3,7 +3,7 @@
 
 The 720x480 BMPs use ML palette indices directly: index 0 is transparent and
 index 8 is COLOR_RED. The active picture frame is a plain solid red rectangle.
-Standard 90% action-safe and 80% title-safe frames sit inside it.
+The standard 90% action-safe frame sits inside it.
 
 ML's 8-bit BMP path has only binary transparency; it cannot alpha-blend a
 palette colour. The safe frames therefore approximate 25% opacity with a
@@ -26,7 +26,7 @@ W, H = 720, 480
 RED = (233, 39, 0, 255)  # ML palette index 8, COLOR_RED
 MASK_INDEX = 0
 RED_INDEX = 8
-SAFE_PERCENTAGES = (90, 80)  # action-safe, title-safe
+SAFE_PERCENTAGES = (90,)  # action-safe
 
 
 def safe_rect(rect, percent):
