@@ -115,6 +115,8 @@ static void layout_init(const lv_font_t *font)
 #define THEME_OFF         0x525252
 #define THEME_WARN        0xe76d00 // COLOR_ORANGE: warm warning / risk text
 #define THEME_INFO        0x009900 // COLOR_GREEN1
+#define THEME_CUSTOM_SEL  0x4b2a00 // dark warm selection bar in Customize Menus
+#define THEME_CUSTOM_HIDE 0xd7191c // red marker for hidden entries in customize mode
 // Not a colour: palette index 0, LiveView shows through (transparent mode)
 #define THEME_CLEAR       0x1000000
 // On, but can't work right now; classic uses a dark green that lives in
@@ -559,7 +561,7 @@ static void update_tabs(struct menu_view_state *state)
         lv_obj_t *tab = ui.tabs[slot++];
         int sel = (m == state->selected_menu);
         set_hidden(tab, 0);
-        set_bg_if_changed(tab, sel ? THEME_ACCENT : THEME_PANEL);
+        set_bg_if_changed(tab, sel ? (state->customize_mode ? THEME_WARN : THEME_ACCENT) : THEME_PANEL);
         lv_obj_t *label = lv_obj_get_child(tab, 0);
         set_text_colour_if_changed(label, sel ? THEME_TEXT : THEME_TEXT_DIM);
         set_text_if_changed(label, m->name);
@@ -794,6 +796,10 @@ static void update_help(struct menu_view_state *state, struct menu_entry *entry,
     set_help_line(HELP_LINE_HELP, help1, THEME_TEXT_DIM);
     set_help_line(HELP_LINE_WARNING, info->warning, warning_colour(info));
     set_help_line(HELP_LINE_HELP2, help2, THEME_TEXT_DIM);
+    if (state->customize_mode)
+        set_help_line(HELP_LINE_HELP2,
+                      "SET: toggle My Menu / hidden. Q: back. Exit Customize Menus when done.",
+                      THEME_WARN);
 }
 
 // LiveView transparent mode: the selected entry's warning below it
@@ -948,7 +954,13 @@ static int update_rows(struct menu_view_state *state)
         // transparent mode: only the selected entry, at its place
         struct menu_row *row = &ui.rows[row_i++];
         set_hidden(row->obj, lv && !e->selected);
-        set_bg_if_changed(row->indicator, indicator_colour(&info));
+        uint32_t indicator = indicator_colour(&info);
+        if (state->customize_mode)
+        {
+            indicator = e->starred ? THEME_ON :
+                        e->hidden  ? THEME_CUSTOM_HIDE : THEME_OFF;
+        }
+        set_bg_if_changed(row->indicator, indicator);
         set_text_if_changed(row->name, info.name);
 
         // Like classic, entries that can't work right now are dimmed.
@@ -966,6 +978,15 @@ static int update_rows(struct menu_view_state *state)
         set_hidden(row->value, info.value[0] == '\0');
         set_text_if_changed(row->rinfo, info.rinfo);
         set_hidden(row->rinfo, info.rinfo[0] == '\0');
+        if (state->customize_mode)
+        {
+            const char *mark = e->starred ? "My Menu" : e->hidden ? "Hidden" : "";
+            uint32_t mark_colour = e->starred ? THEME_ON :
+                                   e->hidden  ? THEME_CUSTOM_HIDE : THEME_TEXT_DIM;
+            set_text_if_changed(row->rinfo, mark);
+            set_text_colour_if_changed(row->rinfo, mark_colour);
+            set_hidden(row->rinfo, mark[0] == '\0');
+        }
 
         // Classic marks entries with a submenu (opened with Q or the
         // cam's equivalent) with an icon at the right; we use an arrow,
@@ -1003,6 +1024,7 @@ static int update_rows(struct menu_view_state *state)
 
     // Slide the bar only when moving within the same view; if the
     // menu changed or the list scrolled, the rows moved under it.
+    set_bg_if_changed(ui.highlight, state->customize_mode ? THEME_CUSTOM_SEL : THEME_ROW_SEL);
     static struct menu *last_menu = NULL;
     static int last_first = -1;
     int jump = (menu != last_menu || first != last_first || lv);

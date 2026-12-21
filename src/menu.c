@@ -4840,8 +4840,6 @@ static void menu_lv_draw_bars()
 // overlays under and over it, as for classic.  Other tasks draw too
 // (zebras, focus peaking: menu_active_but_hidden()).
 //
-// Customize mode stays classic for now.
-//
 // Upside down and external monitors are handled by the classic
 // DOUBLE_BUFFERING copy (bmp_flip(), bmp_zoom()), which renderers skip.
 //
@@ -4851,8 +4849,6 @@ static int menu_renderer_draws_frame(int drew_last)
 {
     int drew = 0;
     if (menu_renderer == NULL || menu_renderer_refused)
-        goto out;
-    if (customize_mode)
         goto out;
     if (menu_upside_down || EXT_MONITOR_CONNECTED)
         goto out;

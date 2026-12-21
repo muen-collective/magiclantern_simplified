@@ -332,6 +332,13 @@ Playback, SD Frequency and Access Mode.
   behaviour. The Video OS home entry is latched only for a fresh menu open;
   after Back hands over to the simplified menu, the latch is cleared so its
   Movie and Modules tabs remain reachable.
+- **Prefs → Customize Menus** stays in this LVGL renderer. The selected tab
+  turns orange for customization mode; each row shows a green `My Menu` tag
+  for a starred entry or a red `Hidden` tag for a hidden one. SET advances
+  normal → starred → hidden → normal exactly as in classic ML. The bottom help
+  bar carries the customization instruction. Other explicitly unsupported
+  modes (Junkie, the bitmap help browser, upside-down/external-monitor copy)
+  still use the classic renderer.
 - Rows: 28px primary type (was 20), 48px tall, 7 visible at a time. Pages with
   more than seven visible rows (My Menu, expanded overlay tuning) scroll
   vertically to keep the focused row visible. Long labels fall to 22px so the
@@ -340,6 +347,18 @@ Playback, SD Frequency and Access Mode.
 - Options per picker: 6 visible at once (46px rows), scrolled to keep the
   cursor visible.  The 28px labels align with the value column; detail text
   is clipped/ellipsized to the picker width.
+
+![Customize Menus in the LVGL renderer: green My Menu tag and red Hidden tag](docs/images/customize-menus.png)
+
+## SD overclock module cleanup
+
+The card previously carried both `sd_uhs.mo` (old, enabled by `sd_uhs.en`) and
+`sd_clock.mo` (new, installed but not enabled). Both patch the same SD clock
+registers, so only one may be installed. The card now has only `sd_clock.mo`
+with an empty `ML/SETTINGS/sd_clock.en`. Its new `ML/SETTINGS/sd_clock.cfg`
+uses the same persisted key as before, `sd.sd_overclock = 1`, which maps to
+the 70D's working 160MHz setting. The old module and its `.en/.cfg` are kept
+in `backups/card-before-sdclock-customize-20261221-0105/`.
 
 ## Build / verification
 

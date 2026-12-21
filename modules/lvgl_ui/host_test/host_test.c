@@ -1834,6 +1834,19 @@ int main(int argc, char **argv)
     check_palette_ex("18_ml_text", 1);
     save_ppm(dir, "18_ml_text");
 
+    // Customize Menus now stays in the LVGL renderer.  The fake menu mirrors
+    // core's visible-but-marked hidden/starred entries; star wins like classic.
+    renderer->open();
+    set_view(m_debug, NULL, 0);
+    view.customize_mode = 1;
+    m_debug->entries[0].starred = 1;
+    m_debug->entries[1].hidden = 1;
+    frame(dir, "19_canon_customize_menus", 1, 0);
+    m_debug->entries[0].starred = 0;
+    m_debug->entries[1].hidden = 0;
+    view.customize_mode = 0;
+    renderer->close();
+
     host_module_info.deinit();
     if (renderer != NULL)
     {

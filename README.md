@@ -221,6 +221,11 @@ opacity is approximated by a periodic red dither, not real alpha blending.
   and RAW. The stock bottom bar remains; the touch gear, bottom strip and
   on-camera validation are still outstanding. See
   [LIVEVIEW-HUD-70D.md](LIVEVIEW-HUD-70D.md).
+- **Customize Menus stays in the LVGL renderer.** Prefs → Customize Menus uses
+  the same dark menu with green `My Menu` and red `Hidden` tags instead of
+  dropping to the old ML/orange renderer. The card carries only the current
+  `sd_clock.mo` overclock module (old `sd_uhs.mo` removed, configuration kept
+  at `sd.sd_overclock = 1`).
 - External-monitor/HDMI cropmark geometry has not been validated.
 - No ready-to-flash installer or release archive is attached to this repo.
 

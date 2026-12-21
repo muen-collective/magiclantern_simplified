@@ -6,7 +6,7 @@ graphics library, for a more modern look.  Menus, navigation and
 buttons are unchanged.  Delete ML/SETTINGS/lvgl_ui.en (or disable
 the module) to get the classic menu back.
 
-Classic look remains for: junkie menu, help browser, customize mode,
+Classic look remains for: junkie menu, help browser,
 HDMI / RCA and upside down output, pages that draw themselves.
 
 Runs on EOS M, 6D and M50.  Needs autoexec.bin and the .sym from the
