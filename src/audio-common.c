@@ -298,70 +298,84 @@ draw_meter(
     bmp_printf( FONT(FONT_SMALL, COLOR_WHITE, COLOR_BLACK), x_origin, y_origin, "%s %02d", label, MIN(db_peak, -1) );
 }
 
-/* Same peak_fast bar + decaying peak marker as draw_meter(), but sized for
- * the Video OS header.  This deliberately shares ML's audio level/peak state
- * instead of reimplementing the ballistics with a second hold timer.
- * The bars are white.  The peak marker is an 8x8 square, orange normally and
- * red once the peak passes -12 dB. */
+/* Canon-style compact HUD meter: two rows of small white segments and one
+ * solid square peak marker.  ML still supplies the live audio levels; the bar
+ * uses peak_fast, while the marker has its own short hold so it steps and
+ * drops calmly instead of flickering with every noisy sample.  Only pixels
+ * whose desired colour changed are written. */
 #define AUDIO_HUD_WARN_DB (-12)
-#define AUDIO_HUD_PEAK_PX 8
+#define AUDIO_HUD_SEGMENTS 12
+#define AUDIO_HUD_SEG_W 8
+#define AUDIO_HUD_SEG_GAP 4
+#define AUDIO_HUD_SEG_H 6
+#define AUDIO_HUD_MARK_PX 8
+#define AUDIO_HUD_PEAK_HOLD_MS 1000
 
-/* Pure threshold tests flicker when a noisy peak hovers on the boundary:
- * orange/red alternate around -12 dB, and the square blinks in/out at the
- * -40 dB floor.  Keep a little hysteresis per channel. */
-static int audio_hud_peak_visible[2];
+static int audio_hud_held_segments[2];
+static uint32_t audio_hud_hold_until[2];
 static int audio_hud_peak_red[2];
 
 void audio_draw_hud_meter(int x, int y, int width, int meter_height, int row_gap)
 {
     const uint32_t pitch = BMPPITCH;
     uint32_t *base = (uint32_t *) bmp_vram();
-    if (!base || width < 4 || x < 0 || (x & 3) || (width & 3)) return;
+    /* 12 slots: 8 px lit + 4 px gap = three 32-bit words each.  The final
+     * two words (8 px) hold the square marker at full scale. */
+    const int words_per_row = width / 4;
+    if (!base || width < 152 || width % 4 || x < 0 || (x & 3) || meter_height < 12)
+        return;
 
+    uint32_t now = get_ms_clock();
     for (int channel = 0; channel < 2; channel++)
     {
         struct audio_level *level = &audio_levels[channel];
         uint32_t *row = base + (pitch / 4) * (y + channel * (meter_height + row_gap))
                       + x / 4;
 
-        int db_fast = audio_level_to_db(level->peak_fast);
-        int db_peak = audio_level_to_db(level->peak);
-        int x_fast = (width + db_fast * width / 40) / 4;
-        int x_peak = (width + db_peak * width / 40) / 4;
+        int db = audio_level_to_db(level->peak_fast);
+        int lit = (db + 40) * AUDIO_HUD_SEGMENTS / 40;
+        if (lit < 0) lit = 0;
+        if (lit > AUDIO_HUD_SEGMENTS) lit = AUDIO_HUD_SEGMENTS;
 
-        if (!audio_hud_peak_red[channel] && db_peak > AUDIO_HUD_WARN_DB)
+        int held = audio_hud_held_segments[channel];
+        if (lit >= held)
+        {
+            held = lit;
+            audio_hud_hold_until[channel] = now + AUDIO_HUD_PEAK_HOLD_MS;
+        }
+        else if ((int32_t)(now - audio_hud_hold_until[channel]) >= 0)
+        {
+            held = lit;     /* hold expired: drop directly to the current level */
+        }
+        audio_hud_held_segments[channel] = held;
+
+        /* Orange square normally; red when the held peak reaches -12 dB.
+         * Keep the colour through a short dB hysteresis band. */
+        int seg_warn = (AUDIO_HUD_WARN_DB + 40) * AUDIO_HUD_SEGMENTS / 40;
+        if (!audio_hud_peak_red[channel] && held >= seg_warn)
             audio_hud_peak_red[channel] = 1;
-        else if (audio_hud_peak_red[channel] && db_peak < -15)
+        else if (audio_hud_peak_red[channel] && held < seg_warn - 2)
             audio_hud_peak_red[channel] = 0;
-        if (!audio_hud_peak_visible[channel] && db_peak > -38)
-            audio_hud_peak_visible[channel] = 1;
-        else if (audio_hud_peak_visible[channel] && db_peak <= -40)
-            audio_hud_peak_visible[channel] = 0;
 
-        uint32_t bar_word = color_word(COLOR_WHITE);
-        uint32_t peak_word = color_word(audio_hud_peak_red[channel] ? COLOR_RED : COLOR_ORANGE);
-        uint32_t bg_word = color_word(COLOR_BLACK);
-        int peak_words = AUDIO_HUD_PEAK_PX / 4;
-        int peak_top = (meter_height - AUDIO_HUD_PEAK_PX) / 2;
-        int peak_right = width / 4 - peak_words;
-        if (x_peak < 0) x_peak = 0;
-        if (x_peak > peak_right) x_peak = peak_right;
-        /* Hide only once the peak reaches the -40 dB floor (see hysteresis). */
-        int show_peak = audio_hud_peak_visible[channel];
+        uint32_t white_word = color_word(COLOR_WHITE);
+        uint32_t black_word = color_word(COLOR_BLACK);
+        uint32_t marker_word = color_word(audio_hud_peak_red[channel] ? COLOR_RED : COLOR_ORANGE);
+        int seg_top = (meter_height - AUDIO_HUD_SEG_H) / 2;
+        int marker_top = (meter_height - AUDIO_HUD_MARK_PX) / 2;
 
         for (int row_i = 0; row_i < meter_height; row_i++)
         {
-            for (int xw = 0; xw < width / 4; xw++)
+            for (int xw = 0; xw < words_per_row; xw++)
             {
-                int in_peak_square = show_peak
-                    && row_i >= peak_top && row_i < peak_top + AUDIO_HUD_PEAK_PX
-                    && xw >= x_peak && xw < x_peak + peak_words;
-                if (in_peak_square)
-                    row[xw] = peak_word;
-                else if (xw < x_fast)
-                    row[xw] = bar_word;
-                else
-                    row[xw] = bg_word;
+                uint32_t wanted = black_word;
+                if (row_i >= seg_top && row_i < seg_top + AUDIO_HUD_SEG_H && xw < lit * 3)
+                {
+                    if ((xw % 3) < 2) wanted = white_word; /* 8 px block, 4 px gap */
+                }
+                if (held > 0 && row_i >= marker_top && row_i < marker_top + AUDIO_HUD_MARK_PX
+                    && xw >= held * 3 && xw < held * 3 + 2)
+                    wanted = marker_word;
+                if (row[xw] != wanted) row[xw] = wanted;
             }
             row += pitch / 4;
         }

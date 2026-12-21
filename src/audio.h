@@ -644,10 +644,9 @@ audio_read_level( int channel )
 
 struct audio_level *get_audio_levels(void);
 
-/* Draw ML's real peak/peak_fast VU bars in a compact HUD rectangle.
- * x and width must be multiples of four pixels.  This is the same scanline
- * meter math as draw_meters(), with the Video OS palette: green below -12 dB,
- * yellow from -12 dB, red from -3 dB and an orange peak marker. */
+/* Compact Canon-style HUD meter: 12 white segments per channel driven by
+ * ML's peak_fast, plus a solid peak-hold square (orange, red above -12 dB).
+ * x and width must be multiples of four pixels; the header call uses 152 px. */
 void audio_draw_hud_meter(int x, int y, int width, int meter_height, int row_gap);
 
 //horiz shift of audio meters to allow for label and numerical dB readout

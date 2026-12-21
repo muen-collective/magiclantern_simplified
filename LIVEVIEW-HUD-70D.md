@@ -11,10 +11,10 @@ for the 70D.
   70D by `FEATURE_VIDEOOS_HUD_70D`.
 - A dark 720 × 32 top strip replacing the stock ML top bar in Movie LiveView.
   It respects Global Draw and menu state: the stock bar remains in the ML menu.
-- Two real audio VU rows using ML's own `peak_fast` bar and `peak` marker
-  ballistics from `audio-common.c`. The continuous scanline bars are white.
-  The 8×8 peak square is orange below −12 dB and turns red once the peak
-  exceeds −12 dB. The tiny channel-letter labels were removed.
+- Two real audio VU rows styled after Canon's native meter: readable white
+  `L` and `R` labels from the mono bitmap font, twelve white dashes per row
+  driven by ML's `peak_fast`, and a solid 8×8 square peak-hold marker. The
+  marker is orange normally and red once the held peak reaches −12 dB.
 - Centre state: green `STBY` in standby, or red dot + `REC` while recording.
 - White `HH:MM:SS` timecode. It derives whole seconds from the real
   `RECORDING` transition and `get_ms_clock()`; the earlier frame field was
@@ -131,6 +131,23 @@ refresh. It appears once the peak rises above −38 dB and is hidden only when
 it reaches the −40 dB floor, preventing the square from blinking at the floor.
 Bar length and peak position still come directly from ML's `peak_fast` and
 `peak` values at the normal 50 ms cadence.
+
+## Revision 8 — Canon-style simplified segmented meter
+
+Revision 7 still had the continuous bar and moved the square with ML's noisy
+`peak` value; on the camera the marker still visibly flickered. The HUD now
+uses a simpler layout matching the Canon HUD reference: readable `L` / `R`
+mono-font labels at the left, twelve small white blocks with a 4 px gap in
+each 12 px row, and one solid 8×8 square marker after the lit blocks.
+
+Bar length uses ML `peak_fast`, quantised to twelve segments. The marker has
+its own one-second peak hold on that quantised value: it only rises to a new
+segment, then after the hold drops directly to the current level. It is not
+driven by the fast-moving ML `peak` value, so it does not jitter or blink.
+The square is orange normally and red once the held peak reaches −12 dB,
+with colour hysteresis before returning to orange. Drawing compares each
+32-bit framebuffer word with its desired colour and writes only differences;
+unchanged segments and gaps are left untouched on the single-buffered LCD.
 
 ## Source map
 

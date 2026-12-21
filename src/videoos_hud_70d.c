@@ -26,10 +26,10 @@
 #define VO70_BAR_H 32
 
 #define VO70_VU_X 24
-#define VO70_VU_W 140
-#define VO70_VU_H 10
-#define VO70_VU_GAP 2
-#define VO70_VU_ROW1 5
+#define VO70_VU_W 152
+#define VO70_VU_H 12
+#define VO70_VU_GAP 1
+#define VO70_VU_ROW1 3
 
 /* FULL is the default for this first proof so the meters can be inspected
  * immediately.  RED ONLY follows the accepted automatic-reveal behaviour. */
@@ -45,6 +45,7 @@ static int vo70_status_x;
 static int vo70_status_w;
 static volatile int vo70_write_speed_x100 = -1;
 static volatile int vo70_write_speed_fits;
+static int vo70_vu_drawn;
 
 void videoos_hud_70d_write_speed_update(int speed_x100, int fits)
 {
@@ -95,15 +96,30 @@ static void vo70_update_recording_clock(void)
 
 static void vo70_draw_vu(int bar_y)
 {
-    if (!sound_recording_enabled())
-        return;
+    int quiet = 0;
+    if (sound_recording_enabled())
+    {
+        struct audio_level *levels = get_audio_levels();
+        int db0 = audio_level_to_db(levels[0].peak_fast);
+        int db1 = audio_level_to_db(levels[1].peak_fast);
+        quiet = videoos_hud_vu_mode == 0 && db0 < -3 && db1 < -3;
+    }
 
-    struct audio_level *levels = get_audio_levels();
-    int db0 = audio_level_to_db(levels[0].peak_fast);
-    int db1 = audio_level_to_db(levels[1].peak_fast);
-    if (videoos_hud_vu_mode == 0 && db0 < -3 && db1 < -3)
+    if (!sound_recording_enabled() || quiet)
+    {
+        if (vo70_vu_drawn)
+        {
+            bmp_fill(COLOR_BLACK, 10, bar_y + VO70_VU_ROW1, 174,
+                     VO70_VU_H * 2 + VO70_VU_GAP);
+            vo70_vu_drawn = 0;
+        }
         return;
+    }
 
+    vo70_vu_drawn = 1;
+    uint32_t label_font = FONT(FONT_SMALL, COLOR_WHITE, COLOR_BLACK);
+    bmp_printf(label_font, 10, bar_y + VO70_VU_ROW1, "L");
+    bmp_printf(label_font, 10, bar_y + VO70_VU_ROW1 + VO70_VU_H + VO70_VU_GAP, "R");
     audio_draw_hud_meter(VO70_VU_X, bar_y + VO70_VU_ROW1,
                          VO70_VU_W, VO70_VU_H, VO70_VU_GAP);
 }
