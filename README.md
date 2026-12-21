@@ -214,18 +214,20 @@ opacity is approximated by a periodic red dither, not real alpha blending.
 
 ### Not implemented
 
-- **Native always-on 70D HUD — first proof only.** The new
+- **Native always-on 70D HUD.** The new
   `src/videoos_hud_70d.c` is now linked into the candidate autoexec: a real
-  top strip with L/R VU blocks, orange peak-hold, STBY/REC + derived timecode
-  and RAW, live EFIC Celsius, and MLV Lite's predicted write rate with its
-  green/amber fit colour. The stock bottom bar remains; the touch gear, bottom
-  strip and on-camera validation are still outstanding. See
+  top strip with continuous white ML VU bars and an orange/red square peak
+  marker, STBY/REC + `HH:MM:SS`, RAW, live EFIC Celsius, and MLV Lite's
+  predicted write rate with its green/amber fit colour. The stock bottom bar
+  remains; the touch gear and bottom strip are still outstanding. See
   [LIVEVIEW-HUD-70D.md](LIVEVIEW-HUD-70D.md).
 - **Customize Menus stays in the LVGL renderer.** Prefs → Customize Menus uses
   the same dark menu with green `My Menu` and red `Hidden` tags instead of
   dropping to the old ML/orange renderer. The card carries only the current
-  `sd_clock.mo` overclock module (old `sd_uhs.mo` removed, configuration kept
-  at `sd.sd_overclock = 1`).
+  `sd_clock.mo` overclock module (old `sd_uhs.mo` removed). The Video OS
+  Media page's SD Frequency and Access Mode rows write the real module
+  settings; restart the camera to apply them. The stock `sd_clock` menu shows
+  the frequency applied at boot, restart-pending state, or safe mode.
 - **Localization:** English and 日本語 switch at runtime on the Canon-style
   menu. All 73 labels, 73 help lines and 7 tab titles currently have Japanese
   entries; numeric options and proper names stay as-is. The HUD status tokens

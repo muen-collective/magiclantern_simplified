@@ -352,15 +352,32 @@ Playback, SD Frequency and Access Mode.
 
 ![Customize Menus in the LVGL renderer: green My Menu tag and red Hidden tag](docs/images/customize-menus.png)
 
-## SD overclock module cleanup
+## SD overclock controls and diagnostics
 
 The card previously carried both `sd_uhs.mo` (old, enabled by `sd_uhs.en`) and
-`sd_clock.mo` (new, installed but not enabled). Both patch the same SD clock
-registers, so only one may be installed. The card now has only `sd_clock.mo`
+`sd_clock.mo` (new). Both patch the same SD clock registers, so only one may
+be installed. The card now has only `sd_clock.mo`, enabled by `sd_clock.en`
 with an empty `ML/SETTINGS/sd_clock.en`. Its new `ML/SETTINGS/sd_clock.cfg`
 uses the same persisted key as before, `sd.sd_overclock = 1`, which maps to
 the 70D's working 160MHz setting. The old module and its `.en/.cfg` are kept
 in `backups/card-before-sdclock-customize-20261221-0105/`.
+
+The custom Media page's **SD Frequency** and **Access Mode** rows now call
+the core config API to write `sd.sd_overclock` / `sd.sd_access_mode` in the
+real module config and save immediately. Previously they only changed local
+display state, so the module kept using the last boot-time `.cfg` value.
+Both rows display a confirmation that a camera restart is required; values
+also refresh from the module config whenever the menu opens.
+
+![SD Frequency really saved as 240MHz; restart notice shown](docs/images/media-sd240-saved.png)
+
+The actual `sd_clock` module's stock **Prefs → SD Overclock** parent now shows
+the frequency applied at boot, `… > restart` when the saved choice differs,
+and `… SAFE MODE` when Canon has fallen back to 48 MHz. It does not claim that
+a faster benchmark is guaranteed: 70D's 160/192/240 presets change bus-clock
+registers, but a card or benchmark path may already be the limiting factor.
+Source comparison shows the old `sd_uhs` and newer `sd_clock` use the same
+70D `sdr_160MHz2` values and hooks.
 
 ## Build / verification
 

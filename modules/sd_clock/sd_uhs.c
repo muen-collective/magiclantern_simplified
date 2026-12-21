@@ -42,6 +42,7 @@ static uint32_t uhs_vals[COUNT(uhs_regs)]; /* current values */
 static int sd_setup_mode_enable = 0;
 static int turned_on = 0;
 static CONFIG_INT("sd.sd_overclock", sd_overclock, 0);
+static int sd_frequency_applied = 0;
 static CONFIG_INT("sd.sd_access_mode", access_mode, 1);
 CONFIG_INT("sd.SD_PLL_clock_choice", SD_PLL_clock_choice, 0);
 CONFIG_INT("SD.enable_autotune_on_boot", is_autotune_enabled, 0);
@@ -223,6 +224,10 @@ static void sd_reset(struct cf_device *const dev)
 static int GPIO_patch_on = 0;
 static void sd_overclock_task()
 {
+    /* This runs only at module init: remember which preset actually reached
+     * the hardware, so the menu can distinguish a saved change awaiting a
+     * restart from the frequency currently in use. */
+    sd_frequency_applied = sd_overclock;
     if (is_camera("5D3", "1.1.3") || is_camera("5D3", "1.2.3"))
     {
         overclock_task_in_progress = 1; // Enable SD Overclocking task flag
@@ -481,6 +486,35 @@ static MENU_UPDATE_FUNC(sd_uhs_update)
     }
 }
 
+/* Parent status: this is the frequency applied at boot, not merely the
+ * config value that may be waiting for a restart.  Safe mode is Canon having
+ * dropped the card back to 48 MHz after an unusable overclock. */
+static MENU_UPDATE_FUNC(sd_uhs_parent_update)
+{
+    static const char *const frequencies[] = { "OFF", "160MHz", "192MHz", "240MHz" };
+    int requested = sd_overclock & 3;
+    int applied = sd_frequency_applied & 3;
+    if (requested != applied)
+    {
+        MENU_SET_VALUE("%s > restart", frequencies[requested]);
+        MENU_SET_WARNING(MENU_WARN_ADVICE, "Restart the camera to apply the saved SD Frequency.");
+    }
+    else if (!turned_on)
+    {
+        MENU_SET_VALUE("OFF");
+    }
+    else if (*(uint32_t *)0xC0400614 == 0x1d000601 && !is_camera("5D3", "*"))
+    {
+        MENU_SET_VALUE("%s SAFE MODE", frequencies[applied]);
+        MENU_SET_WARNING(MENU_WARN_NOT_WORKING, "Canon fell back to 48 MHz. Try a lower frequency or SDR50.");
+    }
+    else
+    {
+        MENU_SET_VALUE("%s", frequencies[applied]);
+        MENU_SET_WARNING(MENU_WARN_INFO, "Preset applied at boot; no Canon safe-mode fallback detected.");
+    }
+}
+
 static MENU_UPDATE_FUNC(MID_display)
 {
     MENU_SET_VALUE("%#02x", MID);
@@ -587,6 +621,7 @@ static struct menu_entry sd_uhs_menu[] =
     {
         .name = "SD Overclock",
         .select = menu_open_submenu,
+        .update = sd_uhs_parent_update,
         .children = (struct menu_entry[]){
             {
                 .priv = &sd_overclock,

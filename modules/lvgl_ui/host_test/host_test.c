@@ -622,6 +622,36 @@ static int host_crop_enabled = 0, host_crop_photo = 0, host_crop_play = 0;
 static int host_crop_bitmap = 0;
 static int host_rec_notify = 1;
 static int host_shutter_finetune = 0;
+static int host_sd_overclock = 1;       /* persisted sd_clock setting: 160 MHz */
+static int host_sd_access_mode = 1;      /* SDR104 */
+static int host_config_saves = 0;
+
+int get_config_var(const char *name)
+{
+    if (strcmp(name, "sd.sd_overclock") == 0) return host_sd_overclock;
+    if (strcmp(name, "sd.sd_access_mode") == 0) return host_sd_access_mode;
+    return 0;
+}
+
+int set_config_var(const char *name, int value)
+{
+    if (strcmp(name, "sd.sd_overclock") == 0 && value >= 0 && value <= 3)
+    {
+        host_sd_overclock = value;
+        return 1;
+    }
+    if (strcmp(name, "sd.sd_access_mode") == 0 && value >= 0 && value <= 1)
+    {
+        host_sd_access_mode = value;
+        return 1;
+    }
+    return 0;
+}
+
+void config_save(void)
+{
+    host_config_saves++;
+}
 
 int menu_set_value_from_script(const char *menu, const char *entry, int value)
 {
@@ -1380,6 +1410,30 @@ int main(int argc, char **argv)
     frame(dir, "28_canon_media", 0, 0);
     canon_focus_row_from_top(0, 2);                // Access Mode is now the last row
     frame(dir, "28b_canon_media_last_row", 0, 0);
+    // The SD rows must write the real sd_clock module config, not just repaint.
+    renderer->key(MENU_RENDERER_KEY_UP);           // SD Frequency (saved: 160MHz)
+    renderer->key(MENU_RENDERER_KEY_SET);
+    press_key_n(MENU_RENDERER_KEY_DOWN, 2);         // 160 -> 192 -> 240MHz
+    int saves_before_sd = host_config_saves;
+    renderer->key(MENU_RENDERER_KEY_SET);
+    if (host_sd_overclock != 3 || host_config_saves != saves_before_sd + 1)
+    {
+        printf("FAIL: SD Frequency did not persist 240MHz (got %d, saves %d)\n",
+               host_sd_overclock, host_config_saves - saves_before_sd);
+        failures++;
+    }
+    frame(dir, "28c_canon_media_sd240_saved", 0, 0);
+    renderer->key(MENU_RENDERER_KEY_DOWN);         // Access Mode (saved: SDR104)
+    renderer->key(MENU_RENDERER_KEY_SET);
+    renderer->key(MENU_RENDERER_KEY_UP);           // SDR104 -> SDR50
+    renderer->key(MENU_RENDERER_KEY_SET);
+    if (host_sd_access_mode != 0 || host_config_saves != saves_before_sd + 2)
+    {
+        printf("FAIL: Access Mode did not persist SDR50 (got %d, saves %d)\n",
+               host_sd_access_mode, host_config_saves - saves_before_sd);
+        failures++;
+    }
+    frame(dir, "28d_canon_media_sdr50_saved", 0, 0);
     renderer->key(MENU_RENDERER_KEY_BACK);          // leave Canon -> stock ML (Expo)
     if (canon_menu_is_active(&view))
     {

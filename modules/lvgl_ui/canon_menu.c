@@ -33,6 +33,11 @@ extern int shutter_finetune_get_adjusted_timer(void);
 extern int __recording;
 extern int __recording_custom;
 
+/* Core config API: the Video OS SD rows control the real sd_clock module. */
+extern int get_config_var(const char *name);
+extern int set_config_var(const char *name, int new_value);
+extern void config_save(void);
+
 LV_FONT_DECLARE(ml_font_sans_14)
 LV_FONT_DECLARE(ml_font_sans_16)
 LV_FONT_DECLARE(ml_font_sans_18)
@@ -636,6 +641,12 @@ static void sync_overlay_values_from_camera(void)
 
     n = menu_get_value_from_script("Image Fine-tuning", "Shutter fine-tuning");
     if (n >= -500 && n <= 500) shutter_fine_offset = n;
+
+    static const char *const sd_frequency_text[] = { "OFF", "160MHz", "192MHz", "240MHz" };
+    n = get_config_var("sd.sd_overclock");
+    if (n >= 0 && n <= 3) overlay_set_value("sdFrequency", sd_frequency_text[n]);
+    n = get_config_var("sd.sd_access_mode");
+    if (n == 0 || n == 1) overlay_set_value("accessMode", n ? "SDR104" : "SDR50");
 }
 
 static int row_visible(int row_index)
@@ -789,6 +800,35 @@ static void apply_option(const canon_option_t *option)
         {
             values[row->value_id] = previous_value;
             apply_warning = "Could not change Canon movie frame rate. Stop recording and try again.";
+        }
+    }
+    else if (strcmp(row->id, "sdFrequency") == 0 || strcmp(row->id, "accessMode") == 0)
+    {
+        const char *key = strcmp(row->id, "sdFrequency") == 0
+                        ? "sd.sd_overclock" : "sd.sd_access_mode";
+        int value = option_index;
+        if (get_config_var(key) == value)
+        {
+            close_options();
+            v.focus = (int)(row - canon_rows);
+            snprintf(v.note, sizeof(v.note),
+                     "Already selected. A restart is required for an applied change.");
+            return;
+        }
+        if (!set_config_var(key, value))
+        {
+            values[row->value_id] = previous_value;
+            apply_warning = "Could not save the SD setting. Is sd_clock.mo enabled?";
+        }
+        else
+        {
+            config_save();
+            close_options();
+            v.focus = (int)(row - canon_rows);
+            snprintf(v.note, sizeof(v.note),
+                     "Saved %s. Restart the camera to apply it.", option->label);
+            v.note_warning = 0;
+            return;
         }
     }
     else
