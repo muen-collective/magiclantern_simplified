@@ -106,8 +106,8 @@ ending `.bmp` / `.BMP` (not leading dot/underscore).
 - `Academy.bmp` — **Academy 1.37:1**, 659×480 at the centre (x31..689), full height;
 - `Cinemascope.bmp` — **2.39:1**, 720×301 at the centre (y89..390), full width;
 - `Square.bmp` — **1:1**, 480×480 at the centre (x120..599), full height;
-- `Vertical.bmp` — **2:3 portrait**, 320×480 at the centre (x200..519), for
-  social/phone vertical video;
+- `Vertical.bmp` — **9:16 portrait**, 270×480 at the centre (x225..494), for
+  TikTok / social phone vertical video;
 - `Widescreen.bmp` — **HD widescreen 16:9 / 1.78:1**, 720×405 (y38..442).
 
 Each uses the standard pro-monitor guide layout: a thin white frame hairline
@@ -116,7 +116,7 @@ white nubs at the midpoint of the top/bottom/left/right frame edges. The
 label has the **name in white** and the **ratio in gray** (palette index 62),
 both with a black halo. There are no orange accents on the BMPs.
 In the camera menu the Bitmap row and picker use the same presentation:
-`Academy 1.37:1`, `Cinemascope 2.39:1`, `Square 1:1`, `Vertical 2:3`,
+`Academy 1.37:1`, `Cinemascope 2.39:1`, `Square 1:1`, `Vertical 9:16`,
 `Widescreen 16:9`,
 with the ratio in the dim gray column and no `.bmp` text. Internally the
 picker still selects the corresponding `Academy.bmp` / `Cinemascope.bmp` /

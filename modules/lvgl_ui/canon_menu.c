@@ -338,7 +338,7 @@ static const char *const crop_bitmap_names[] =
     { "Academy", "Cinemascope", "Square", "Vertical", "Widescreen" };
 static const char *const crop_bitmap_files[] =
     { "Academy.bmp", "Cinemascope.bmp", "Square.bmp", "Vertical.bmp", "Widescreen.bmp" };
-static const char *const crop_bitmap_ratios[] = { "1.37:1", "2.39:1", "1:1", "2:3", "16:9" };
+static const char *const crop_bitmap_ratios[] = { "1.37:1", "2.39:1", "1:1", "9:16", "16:9" };
 
 static int crop_bitmap_index(const char *name)
 {

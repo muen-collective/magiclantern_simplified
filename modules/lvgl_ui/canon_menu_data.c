@@ -224,7 +224,7 @@ const canon_option_t canon_options[CANON_OPTION_COUNT] = {
     { "Academy", "1.37:1", 0 },
     { "Cinemascope", "2.39:1", 0 },
     { "Square", "1:1", 0 },
-    { "Vertical", "2:3", 0 },
+    { "Vertical", "9:16", 0 },
     { "Widescreen", "16:9", 0 },
 };
 
