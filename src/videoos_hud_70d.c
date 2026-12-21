@@ -215,15 +215,17 @@ static void vo70_draw_top(void)
 
     #ifdef EFIC_CELSIUS
     int temp = EFIC_CELSIUS;
-    if (temp >= 50)
-    {
-        char tbuf[8];
-        snprintf(tbuf, sizeof(tbuf), "%d"SYM_DEGREE"C", temp);
-        uint32_t tf = FONT(FONT_MED, temp >= 60 ? COLOR_RED : COLOR_ORANGE, COLOR_BLACK);
-        bmp_printf(tf, raw_x - 12 - bmp_string_width(tf, tbuf),
-                   y + (VO70_BAR_H - fontspec_font(tf)->height) / 2,
-                   "%s", tbuf);
-    }
+    /* Always show the live EFIC temperature left of RAW.  It is useful for
+     * monitoring heat even below the original 50 C warning threshold. */
+    char tbuf[8];
+    snprintf(tbuf, sizeof(tbuf), "%d"SYM_DEGREE"C", temp);
+    uint32_t tf = FONT(FONT_MED,
+                       temp >= 60 ? COLOR_RED :
+                       temp >= 50 ? COLOR_ORANGE : COLOR_WHITE,
+                       COLOR_BLACK);
+    bmp_printf(tf, raw_x - 12 - bmp_string_width(tf, tbuf),
+               y + (VO70_BAR_H - fontspec_font(tf)->height) / 2,
+               "%s", tbuf);
     #endif
 
     vo70_drawn = 1;

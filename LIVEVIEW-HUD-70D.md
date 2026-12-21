@@ -19,8 +19,9 @@ for the 70D.
 - White `HH:MM:SS:FF` timecode. This first proof derives it from the real
   `RECORDING` transition, `video_mode_fps` and `get_ms_clock()`; it is not read
   back from the MLV file's frame counter.
-- White `RAW` at top right, and the temperature warning only at 50 °C (orange)
-  or 60 °C (red).
+- White `RAW` at top right, with live EFIC temperature immediately to its left:
+  white normally, orange at 50 °C, red at 60 °C. Revision 3 makes it always
+  visible for heat monitoring instead of only appearing at the warning level.
 - Persisted config value `videoos.hud.vu`: `1` = FULL (default for this first
   proof so the meters can be inspected), `0` = RED ONLY / quiet-hide.
 
@@ -67,6 +68,13 @@ judge attack/decay against stock ML or Canon meters. They still use ML's real
 is still the stock ML bar; the accepted custom bottom rail is not in this
 revision. A second camera screenshot is needed to judge whether the 20-block
 quantisation and 10 Hz header refresh are responsive enough.
+
+## Revision 3 — always-visible temperature
+
+The live `EFIC_CELSIUS` reading now sits directly left of `RAW` at all times.
+It is white below 50 °C, orange from 50 °C and red from 60 °C. This is the
+same temperature source the stock ML temperature item uses; it is deliberately
+not a mock value or a fixed warning token.
 
 ## Source map
 
