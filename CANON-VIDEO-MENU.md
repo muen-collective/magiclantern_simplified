@@ -3,12 +3,22 @@
 Branch: `video-os-canon-menu` (based on `video-os-ui` at `e112954af`).
 
 **Concept.** Inspired by the Canon EOS R5 C's hybrid split, this project keeps
-stills on **stock Canon firmware** and uses **Magic Lantern RAW Video** for
-movie capture. The EOS 70D is the first test camera because its RAW mode works
-with phase-detect autofocus (PDAF / Dual Pixel CMOS AF). ML RAW's limitations
+movie capture. The EOS 70D is the first test camera because it was the only
+established Magic Lantern RAW-video camera with built-in phase-detect
+autofocus (PDAF / Dual Pixel CMOS AF) during recording. ML RAW's limitations
 are handled deliberately: video is fixed to open-gate **3:2, 1832×1222,
 14-bit lossless** — the thoroughly tested, stable production mode for B/C
 camera work — rather than offering every experimental RAW resolution.
+
+**Autofocus uniqueness check (2026-12-20).** EOSHD's 2015 70D report confirms
+Dual Pixel CMOS AF works during RAW recording, and its 2017 RAW camera survey
+calls the 70D the only one with Dual Pixel AF. That remains the distinction:
+built-in *phase-detect* AF in the established ML RAW path. It is not literally
+the only ML camera with autofocus in RAW now: a 2026 experimental EOS M
+Crop-mood fork drives contrast AF (including during RAW recording), and a
+separate experimental 5D Mark III autofocus module runs during RAW video.
+Both are unfinished third-party work, not stock ML or part of this project's
+baseline.
 
 **Pause state — 2026-12-20.** This branch is committed as a work-in-progress
 snapshot, not release-ready. The 70D menu and cropmark engine work, but the

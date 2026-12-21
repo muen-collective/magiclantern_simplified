@@ -10,9 +10,12 @@ connects the monitoring controls to real Magic Lantern settings.
 stay on **stock Canon firmware**, while video uses **Magic Lantern RAW Video
 (MLV)**. It does not replace Canon's still capture or firmware.
 
-The **EOS 70D** was chosen as the first test camera because it is one of the
-Magic Lantern cameras where RAW video works with **phase-detect autofocus
-(PDAF / Dual Pixel CMOS AF)** — a strong basis for a compact hybrid rig.
+The **EOS 70D** was chosen as the first test camera because it was the only
+established Magic Lantern RAW-video camera with **phase-detect autofocus
+(PDAF / Dual Pixel CMOS AF) during recording** — a strong basis for a compact
+hybrid rig. It is not the only ML camera with *any* autofocus in RAW today:
+2026 experimental projects add contrast AF to the 5D Mark III and EOS M, but
+those are unfinished third-party modules/forks outside this stable baseline.
 To work around Magic Lantern RAW's limitations, video mode is **intentionally
 fixed to open-gate 3:2 at maximum width (1832×1222), 14-bit lossless**. That
 mode was thoroughly tested for stability and production shooting as a **B or
