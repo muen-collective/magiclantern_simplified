@@ -25,6 +25,15 @@ preview, not a camera capture.** Academy, Cinemascope, Square, Vertical and
 Widescreen all use a plain 2px red frame plus a 90% safe frame rendered as a
 25% red dither.
 
+### Tab-row focus — LVGL host-test render
+
+![Top-level tab row active](docs/images/tab-focus-top.png)
+
+Only one tab row looks active. Changing a top-level tab leaves the page
+numbers neutral and makes the active icon an orange pill. Changing a page
+(shown in the Marker picker below) highlights that page number and turns the
+parent icon into a grey pill.
+
 ### Marker picker — LVGL host-test render
 
 ![Marker picker](docs/images/marker-picker.png)
@@ -66,6 +75,10 @@ always-on camera HUD capture.
 
 - **Canon-style LVGL menu** with seven tabs: Exposure, Look, Recording /
   Media Setup, Audio, Screen, Media & Playback, and My Menu.
+- **Two-level tab focus**: the top icon row and the numbered page row never
+  both look active. Changing a top-level tab leaves page numbers neutral
+  (orange icon pill); changing a page makes the number orange with underline
+  and turns the parent icon grey.
 - **Real ML wiring** for:
   - Global Draw;
   - Zebras, over/under thresholds, colour space and when-recording;

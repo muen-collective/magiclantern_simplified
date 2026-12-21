@@ -232,6 +232,13 @@ actions were folded in during generation.
   action note. Locked prototype modes show an amber note and do not apply.
 - **Left / Right**: previous / next page. At the first/last page of a tab it
   wraps to the previous/next tab (so all 7 tabs are reachable without touch).
+- **Active tab row**: the two navigation rows never both look selected.
+  When an arrow changes the top-level tab, the icon row is active: that icon
+  is an orange pill and all page numbers are neutral with no underline.
+  When an arrow changes only the page within the current tab, the numbered
+  row is active: the current page number and underline are orange and the
+  parent icon keeps a muted grey pill instead of orange. Opening the menu
+  starts with the top-level row active.
 - **Q / Back** closes an open choice; with no choice open it hands the screen
   back to the stock ML menu (Expo tab). Navigate to the Movie top-level tab
   to come back to the Canon screen. The stock RAW video rows carry ML's real

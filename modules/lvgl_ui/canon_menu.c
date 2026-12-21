@@ -112,6 +112,7 @@ struct canon_ui
     int option_scroll;
     int row_scroll;
     int guide_preview;
+    int tab_row;                /* 0: top icon tabs active; 1: numbered pages active */
     char note[256];
     int note_warning;
 
@@ -925,17 +926,23 @@ static void update_standard_page(void)
     for (int i = 0; i < CANON_TAB_SLOTS; i++)
     {
         int active = i == v.tab;
-        set_bg(v.tab_box[i], active ? C_ORANGE : C_TOPBAR);
-        set_text_colour(v.tab_text[i], active ? 0x111111 : 0xa6a6a6);
+        int top_row = v.tab_row == 0;
+        set_bg(v.tab_box[i], active ? (top_row ? C_ORANGE : C_SWITCH_OFF) : C_TOPBAR);
+        set_text_colour(v.tab_text[i], active ? (top_row ? 0x111111 : C_TEXT) : 0xa6a6a6);
     }
 
-    /* page numbers + title */
+    /* page numbers + title: only the currently active tab row is highlighted */
     for (int i = 0; i < CANON_PAGE_SLOTS; i++)
     {
         int exists = i < tab->page_count;
         set_hidden(v.page_text[i], !exists);
-        set_hidden(v.page_line[i], !exists || i != v.page);
-        if (exists) set_text_colour(v.page_text[i], i == v.page ? 0xffffff : 0xa4a4a4);
+        set_hidden(v.page_line[i], !exists || v.tab_row == 0 || i != v.page);
+        if (exists)
+        {
+            set_text_colour(v.page_text[i],
+                            v.tab_row == 1 ? (i == v.page ? C_ORANGE_LIGHT : C_DIM)
+                                           : C_DIM);
+        }
     }
     set_text(v.title, canon_i18n(tab->title));
 
@@ -1143,6 +1150,7 @@ void canon_menu_build(lv_obj_t *screen)
     v.open = -1;
     v.tab = 2;  /* Recording / Media Setup */
     v.page = 0;
+    v.tab_row = 0;
     for (int i = 0; i < CANON_VALUE_COUNT; i++) values[i] = canon_value_initial[i];
     refresh_resolution_text();
     apply_real_open_gate_defaults();
@@ -1283,6 +1291,7 @@ void canon_menu_close(void)
      * prototype's default.  Values are kept for the module lifetime. */
     v.tab = 2;
     v.page = 0;
+    v.tab_row = 0;
     v.row_scroll = 0;
     v.focus = canon_pages[canon_tabs[2].page_start].row_start;
 }
@@ -1389,6 +1398,8 @@ int canon_menu_key(enum menu_renderer_key key)
             }
             int tab_count = CANON_TAB_COUNT;
             int step = key == MENU_RENDERER_KEY_RIGHT ? 1 : -1;
+            int old_tab = v.tab;
+            int old_page = v.page;
             if (step > 0 && v.page + 1 < tab->page_count)
             {
                 v.page++;
@@ -1403,6 +1414,10 @@ int canon_menu_key(enum menu_renderer_key key)
                 tab = &canon_tabs[v.tab];
                 v.page = step > 0 ? 0 : tab->page_count - 1;
             }
+            if (v.tab != old_tab)
+                v.tab_row = 0;
+            else if (v.page != old_page)
+                v.tab_row = 1;
             page = &canon_pages[tab->page_start + v.page];
             v.focus = nth_visible_row(page, 0);
             v.row_scroll = 0;
