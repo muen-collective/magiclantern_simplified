@@ -22,6 +22,7 @@
 #include <bmp.h>
 #include <menu.h>
 #include <module.h>
+#include <property.h>
 #include "../lvgl_prof.h"
 #include "../canon_menu.h"
 #include "canon_menu_data.h"
@@ -247,6 +248,21 @@ struct fake_info
 static struct menu_renderer *renderer = NULL;
 static struct menu_view_state view;
 static int gui_stop_menu_calls;
+int video_mode_fps = 24;
+int __recording = 0;
+int __recording_custom = 0;
+static unsigned char host_video_mode[20] = { 0, 0, 24 };
+void canon_menu_video_mode_update(const void *buf, unsigned len);
+
+int prop_request_change_wait(unsigned property, const void *addr, size_t len, int timeout)
+{
+    if (property != PROP_VIDEO_MODE || addr == NULL || len < 3 || len > sizeof(host_video_mode))
+        return 0;
+    memcpy(host_video_mode, addr, len);
+    video_mode_fps = host_video_mode[2];
+    canon_menu_video_mode_update(host_video_mode, sizeof(host_video_mode));
+    return 1;
+}
 
 void gui_stop_menu(void)
 {
@@ -876,6 +892,7 @@ int main(int argc, char **argv)
     // 0xee marks "never written"; it's not a valid index for us
     memset(vram, 0xee, sizeof(vram));
 
+    canon_menu_video_mode_update(host_video_mode, sizeof(host_video_mode));
     build_menus();
     if (host_module_info.init() != 0 || renderer == NULL)
     {
@@ -1273,7 +1290,7 @@ int main(int argc, char **argv)
     // ---- Canon-style video menu: redesigned RAW + Screen guides ----
     // Recording has one merged RAW page; the unwired custom Benchmark rows
     // are gone. The real bench.mo is managed from stock ML's Modules tab.
-    if (canon_tabs[2].page_count != 4 || canon_pages[4].row_count != 6)
+    if (canon_tabs[2].page_count != 4 || canon_pages[4].row_count != 4)
     {
         printf("FAIL: Recording RAW pages were not merged\n");
         failures++;
@@ -1301,15 +1318,47 @@ int main(int argc, char **argv)
     frame(dir, "20a_canon_page_row_focus", 0, 0);
     renderer->key(MENU_RENDERER_KEY_DOWN);          // page row -> RAW video row focus
     frame(dir, "20b_canon_row_focus", 0, 0);
-    renderer->key(MENU_RENDERER_KEY_DOWN);          // RAW video -> Frame rate
-    renderer->key(MENU_RENDERER_KEY_SET);            // open 24p/25p/30p
+    renderer->key(MENU_RENDERER_KEY_DOWN);          // locked 3:2 -> Frame rate
+    renderer->key(MENU_RENDERER_KEY_SET);            // open 24p/30p
     frame(dir, "21_canon_fps_choices", 0, 0);
-    renderer->key(MENU_RENDERER_KEY_DOWN);          // 24p -> 25p
-    renderer->key(MENU_RENDERER_KEY_DOWN);          // 25p -> 30p
+    renderer->key(MENU_RENDERER_KEY_DOWN);          // 24p -> 30p
     renderer->key(MENU_RENDERER_KEY_SET);            // apply 30p
     frame(dir, "22_canon_raw_30p", 0, 0);
-    press_key_n(MENU_RENDERER_KEY_DOWN, 4);          // Frame rate -> Data format (merged page bottom)
+    if (video_mode_fps != 30 || host_video_mode[2] != 30)
+    {
+        printf("FAIL: selecting 30p did not write PROP_VIDEO_MODE (fps=%d byte=%d)\n",
+               video_mode_fps, host_video_mode[2]);
+        failures++;
+    }
+    renderer->key(MENU_RENDERER_KEY_DOWN);          // Frame rate -> Data format
     frame(dir, "22b_canon_raw_merged_bottom", 0, 0);
+    renderer->key(MENU_RENDERER_KEY_UP);            // Data format -> Frame rate
+    renderer->key(MENU_RENDERER_KEY_SET);
+    renderer->key(MENU_RENDERER_KEY_UP);            // 30p -> 24p
+    renderer->key(MENU_RENDERER_KEY_SET);
+    if (video_mode_fps != 24 || host_video_mode[2] != 24)
+    {
+        printf("FAIL: selecting 24p did not write PROP_VIDEO_MODE (fps=%d byte=%d)\n",
+               video_mode_fps, host_video_mode[2]);
+        failures++;
+    }
+    renderer->key(MENU_RENDERER_KEY_DOWN);          // Frame rate -> Data format
+    renderer->key(MENU_RENDERER_KEY_SET);           // current: 14-bit lossless (index 3)
+    renderer->key(MENU_RENDERER_KEY_DOWN);          // -> 12-bit lossless (index 4)
+    renderer->key(MENU_RENDERER_KEY_SET);
+    if (host_real_format != 4)
+    {
+        printf("FAIL: Data format 12-bit lossless wrote index %d, expected 4\n", host_real_format);
+        failures++;
+    }
+    renderer->key(MENU_RENDERER_KEY_SET);
+    renderer->key(MENU_RENDERER_KEY_UP);            // back to 14-bit lossless
+    renderer->key(MENU_RENDERER_KEY_SET);
+    if (host_real_format != 3)
+    {
+        printf("FAIL: Data format 14-bit lossless wrote index %d, expected 3\n", host_real_format);
+        failures++;
+    }
     renderer->key(MENU_RENDERER_KEY_RIGHT);          // page 1: AUX
     frame(dir, "23_canon_aux_page", 0, 0);
     renderer->key(MENU_RENDERER_KEY_RIGHT);          // page 2: MLV ADVANCED

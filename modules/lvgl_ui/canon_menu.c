@@ -12,6 +12,10 @@
  */
 #include <dryos.h>
 #include <menu.h>
+#include <property.h>
+#ifdef MODULE
+#include <module.h>
+#endif
 #include <stdio.h>
 #include <string.h>
 
@@ -26,6 +30,8 @@
 extern int get_current_shutter_reciprocal_x1000(void);
 extern int get_shutter_speed_us_from_timer(int timer);
 extern int shutter_finetune_get_adjusted_timer(void);
+extern int __recording;
+extern int __recording_custom;
 
 LV_FONT_DECLARE(ml_font_sans_14)
 LV_FONT_DECLARE(ml_font_sans_16)
@@ -237,6 +243,54 @@ static int find_value_id(const char *id)
         if (strcmp(canon_rows[i].id, id) == 0)
             return canon_rows[i].value_id;
     return -1;
+}
+
+/* Snapshot of PROP_VIDEO_MODE supplied by the module property handler.
+ * prop_get_value() is not exported to modules on the 70D. */
+static unsigned char movie_mode_cache[32];
+static unsigned movie_mode_cache_len;
+
+void canon_menu_video_mode_update(const void *buf, unsigned len)
+{
+    if (buf && len > 0 && len <= sizeof(movie_mode_cache))
+    {
+        memcpy(movie_mode_cache, buf, len);
+        movie_mode_cache_len = len;
+    }
+}
+
+#ifdef MODULE
+PROP_HANDLER(PROP_VIDEO_MODE)
+{
+    canon_menu_video_mode_update(buf, len);
+}
+#endif
+
+/* Canon's movie-mode property: buf[2] is fps on DIGIC V.  Change only that
+ * byte, preserving crop/resolution/GOP etc.  This is the same property the
+ * camera's own Movie menu writes.  Do not touch it during any recording. */
+static int set_movie_fps(int fps)
+{
+    if (fps != 24 && fps != 30) return 0;
+    if (__recording || __recording_custom) return 0;
+    if (movie_mode_cache_len < 3) return 0;
+
+    unsigned char buf[32];
+    size_t len = movie_mode_cache_len;
+    memcpy(buf, movie_mode_cache, len);
+    buf[2] = (unsigned char)fps;
+    if (!prop_request_change_wait(PROP_VIDEO_MODE, buf, len, 1000)) return 0;
+    memcpy(movie_mode_cache, buf, len);
+    return 1;
+}
+
+static void sync_fps_value_from_camera(void)
+{
+    int fid = find_value_id("fps");
+    if (fid < 0) return;
+    if (video_mode_fps == 24) values[fid] = "24p";
+    else if (video_mode_fps == 25) values[fid] = "25p";
+    else if (video_mode_fps == 30) values[fid] = "30p";
 }
 
 static int parse_int_prefix(const char *s)
@@ -729,6 +783,14 @@ static void apply_option(const canon_option_t *option)
         if (real_raw_set("Preview", actual) != 1)
             apply_warning = "Could not apply Preview mode to the camera.";
     }
+    else if (strcmp(row->id, "fps") == 0)
+    {
+        if (!set_movie_fps(parse_int_prefix(option->label)))
+        {
+            values[row->value_id] = previous_value;
+            apply_warning = "Could not change Canon movie frame rate. Stop recording and try again.";
+        }
+    }
     else
     {
         int overlay_result = overlay_choice_write(row->id, option->label, option_index);
@@ -842,6 +904,8 @@ static void fill_row(int slot, int row_index, int y, int focused)
     int on = row->kind == CANON_KIND_TOGGLE && strcmp(value, "ON") == 0;
     const char *shown_value = value ? value : "";
     char shutter_display[32];
+    if (strcmp(row->id, "aspect") == 0)
+        shown_value = "3:2";
     if (row->kind == CANON_KIND_STEPPER)
     {
         if (strcmp(row->id, "shutterFineTune") == 0)
@@ -871,17 +935,21 @@ static void fill_row(int slot, int row_index, int y, int focused)
     }
     set_text_colour(v.row_value[slot], value_colour);
 
+    lv_obj_set_pos(v.row_meta[slot], 510, 14);
+    lv_obj_set_width(v.row_meta[slot], 170);
     if (strcmp(row->id, "aspect") == 0)
     {
-        /* The dimensions belong to the aspect row now.  Keep the chosen
-         * ratio as the white value and show the resulting raster in gray. */
+        /* Locked Open Gate 3:2: show readout mode and resulting raster in
+         * the gray hint beside the white 3:2 value. */
         int rid = find_value_id("resolution");
         if (rid >= 0)
         {
-            char meta[64];
-            snprintf(meta, sizeof(meta), "%s px", values[rid]);
+            char meta[80];
+            snprintf(meta, sizeof(meta), "Open Gate · 3×3 · %s", values[rid]);
             set_text(v.row_meta[slot], meta);
             set_text_colour(v.row_meta[slot], C_DIM);
+            lv_obj_set_pos(v.row_meta[slot], 400, 14);
+            lv_obj_set_width(v.row_meta[slot], 280);
             set_hidden(v.row_meta[slot], 0);
         }
     }
@@ -1171,6 +1239,7 @@ void canon_menu_build(lv_obj_t *screen)
     v.page = 0;
     v.tab_row = 0;
     for (int i = 0; i < CANON_VALUE_COUNT; i++) values[i] = canon_value_initial[i];
+    sync_fps_value_from_camera();
     refresh_resolution_text();
     apply_real_open_gate_defaults();
     sync_overlay_values_from_camera();
@@ -1549,3 +1618,9 @@ int canon_menu_key(enum menu_renderer_key key)
             return 1;
     }
 }
+
+#ifdef MODULE
+MODULE_PROPHANDLERS_START()
+    MODULE_PROPHANDLER(PROP_VIDEO_MODE)
+MODULE_PROPHANDLERS_END()
+#endif

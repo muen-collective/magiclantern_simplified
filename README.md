@@ -17,10 +17,11 @@ established Magic Lantern RAW-video camera with **phase-detect autofocus
 hybrid rig. It is not the only ML camera with *any* autofocus in RAW today:
 2026 experimental projects add contrast AF to the 5D Mark III and EOS M, but
 those are unfinished third-party modules/forks outside this stable baseline.
-To work around Magic Lantern RAW's limitations, video mode is **intentionally
-fixed to open-gate 3:2 at maximum width (1832×1222), 14-bit lossless** as the
-chosen production target for **B or C camera** work, rather than exposing
-every unstable RAW resolution experiment. **Sustained-recording stability is
+To work around Magic Lantern RAW's limitations, the readout is **locked to
+native 3×3 full-width Open Gate 3:2 at 1832×1222**. **14-bit lossless** is the
+recommended production target for **B or C camera** work; the Data format
+selector remains available for experiments. Unstable alternative readouts and
+resolution experiments are not exposed. **Sustained-recording stability is
 not yet verified** — no sufficiently long full-resolution take has been
 recorded. The ML menu's green/amber write-speed colour is only a predictive
 estimate, not proof of stable recording.
@@ -83,11 +84,11 @@ the icon row and pages on the numbered row.
 
 ![Merged RAW page compact layout](docs/images/raw-video-merged-bottom.png)
 
-Recording now has one compact six-row RAW VIDEO page instead of separate
-simple and ADVANCED RAW pages. It shows RAW video, Frame rate, fixed Quality,
-Sensor Mode (**FULL WIDTH** with gray **3×3** tag), Aspect ratio (**3:2** with
-gray **1832 × 1222 px** dimensions), and Data format. The redundant Frame and
-Resolution rows were removed.
+Recording now has one compact four-row RAW VIDEO page: locked **Aspect
+ratio 3:2** with gray **Open Gate · 3×3 · 1832 × 1222** at the top,
+**Frame rate** with 24p/30p choices, **Data format**, and the RAW video
+enable switch at the bottom. The separate Frame, Resolution, Quality and
+Sensor Mode rows were removed.
 
 ### Media — unwired custom Benchmark rows removed
 
@@ -208,8 +209,9 @@ opacity is approximated by a periodic red dither, not real alpha blending.
 - Exposure, Look, Audio, Media & Playback and Movie Tools rows outside the
   listed monitoring controls remain prototype/presentation state. Use the
   stock ML menus for those settings.
-- The Sensor Mode row on the merged RAW page is a mock override; Aspect ratio
-  and Data format make real ML writes. Resolution is no longer a visible row.
+- Data format makes real MLV Lite writes. Frame rate writes Canon
+  `PROP_VIDEO_MODE` for 24p/30p and is host-tested but awaits camera
+  verification. Aspect ratio is locked read-only to Open Gate 3:2.
 
 ### Not implemented
 

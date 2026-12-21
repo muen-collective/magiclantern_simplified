@@ -8,12 +8,14 @@ movie capture. The R5 C's video menu is the interaction and visual reference.
 The EOS 70D is the first test camera because it was the only
 established Magic Lantern RAW-video camera with built-in phase-detect
 autofocus (PDAF / Dual Pixel CMOS AF) during recording. ML RAW's limitations
-are handled deliberately: video is fixed to open-gate **3:2, 1832×1222,
-14-bit lossless** as the chosen production target for B/C camera work, rather
-than offering every experimental RAW resolution. **Sustained stability is not
-yet verified:** no sufficiently long full-resolution take has been recorded,
-and ML's green/amber write-speed indicator only predicts fit from measured
-throughput and compression estimates. It is not a recording endurance test.
+are handled deliberately: the readout is locked to native 3×3 full-width
+**Open Gate 3:2 at 1832×1222**. **14-bit lossless** is the recommended
+production target for B/C camera work; Data format remains selectable for
+experiments. Alternative readouts and unstable resolution experiments are
+not exposed. **Sustained stability is not yet verified:** no sufficiently long
+full-resolution take has been recorded, and ML's green/amber write-speed
+indicator only predicts fit from measured throughput and compression
+estimates. It is not a recording endurance test.
 
 **SD cards used on the test 70D:** SanDisk Extreme Pro, Lexar Professional
 1067X (UHS; tested and confirmed working), Samsung EVO and Samsung PRO Plus. These are the owner-tested cards for
@@ -51,15 +53,13 @@ presentation state. Use the stock ML menus for those unwired settings.
 
 ## Simplified RAW + Screen cropmarks
 
-**Recording → RAW VIDEO** is now one compact merged page (page1) with six rows:
-RAW video toggle; **Frame rate** 24p/25p/30p; read-only **Quality = 14-bit
-lossless**; **Sensor Mode = FULL WIDTH** with gray **3×3** binning tag;
-**Aspect ratio = 3:2** with the resulting `1832 × 1222 px` dimensions in gray;
-and **Data format**. The separate read-only **Frame** row and the redundant
-**Resolution** choice are gone — the computed raster now lives on Aspect
-ratio. The readout uses ML's height formula and data-format alignment. There
-is no separate ADVANCED RAW page. Recording has four pages: RAW VIDEO, AUX,
-MLV Advanced and Movie Tools.
+**Recording → RAW VIDEO** is now a compact four-row page in this order:
+**Aspect ratio** (top, read-only: `3:2` with gray `Open Gate · 3×3 · 1832 ×
+1222`), **Frame rate** (select 24p or 30p), **Data format** (selectable), and
+**RAW video** enable/disable at the bottom. The separate Frame, Resolution,
+Quality and Sensor Mode rows are gone. The readout uses ML's height formula
+and data-format alignment. There is no separate ADVANCED RAW page. Recording
+has four pages: RAW VIDEO, AUX, MLV Advanced and Movie Tools.
 
 **Screen** (monitor icon; previously titled Monitoring) has three pages.
 Page1 is **CROPMARKS** and mirrors stock ML: a **Cropmarks** master toggle,
@@ -351,8 +351,8 @@ make -C modules/lvgl_ui/host_test && modules/lvgl_ui/host_test/build/host_test o
 ```
 
 The host test drives the Canon screen: frames20,20a,20b cover icon-row ->
-page-row -> first-item focus;21–22b cover the24p/25p/30p picker, selected30p
-and the merged six-row RAW page;23–26 cover AUX, MLV Advanced and
+page-row -> first-item focus;21–22b cover the24p/30p picker, selected30p
+and the compact four-row RAW page;23–26 cover AUX, MLV Advanced and
 Movie Tools. Frame28/28b cover Media with Benchmarks removed;31 covers Back to
 the stock simplified menu,32/32b verify its Movie and Modules tabs stay
 stock, and33–34 cover White Balance Auto;35–38 cover Japanese/fallback;39–42 cover Shutter
@@ -379,9 +379,11 @@ The RAW video choices are no longer all mock:
 - Toggling **RAW video** calls `menu_set_value_from_script("Movie", "RAW video",
   1/0)`.
 - Resolution/fine-tune remains whatever the camera already has (on this card:
-  preset 1920 with fine −88 = 1832). Sensor mode is still mock. **Frame rate is
-  still chosen by Canon's camera movie mode**; the 24/25/30 selector does not
-  change Canon's FPS.
+  preset 1920 with fine −88 = 1832). Sensor mode and aspect are fixed at the
+  locked Open Gate values. The **Frame rate** choice writes `PROP_VIDEO_MODE`
+  byte 2 through `prop_request_change_wait`, for 24p or 30p only and only
+  while no recording is active. Host tests verify the property bytes; real
+  camera switching is still pending.
 - The card's saved `ML/SETTINGS/mlv_lite.cfg` was backed up and now contains
   `raw.aspect.ratio = 12`, `raw.preview = 1`, `raw.output_format = 3`
   (alongside the existing enabled=1, fine=−88). This fixes the old 2.67:1
