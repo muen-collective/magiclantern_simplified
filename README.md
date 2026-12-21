@@ -21,6 +21,19 @@ fixed to open-gate 3:2 at maximum width (1832×1222), 14-bit lossless**. That
 mode was thoroughly tested for stability and production shooting as a **B or
 C camera**, rather than exposing every unstable RAW resolution experiment.
 
+## SD cards tested on the 70D
+
+The project's test camera has been used with these cards:
+
+- **SanDisk Extreme Pro**
+- **Lexar Professional 1667x**
+- **Samsung EVO**
+- **Samsung PRO Plus**
+
+This is the card set exercised during on-camera testing, not a guarantee for
+every capacity, revision or seller variant. Exact capacities and separate
+throughput results are not recorded here yet.
+
 > **Paused WIP snapshot — 2026-12-20.** This is not release-ready.
 > The menu works, but LiveView cropmark drawing is still intermittent.
 > See [Known bugs](#known-bugs).

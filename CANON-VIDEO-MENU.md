@@ -10,6 +10,11 @@ are handled deliberately: video is fixed to open-gate **3:2, 1832×1222,
 14-bit lossless** — the thoroughly tested, stable production mode for B/C
 camera work — rather than offering every experimental RAW resolution.
 
+**SD cards used on the test 70D:** SanDisk Extreme Pro, Lexar Professional
+1667x, Samsung EVO and Samsung PRO Plus. These are the owner-tested cards for
+the project; exact capacities/model suffixes and separate throughput results
+are not recorded yet. This is not a universal compatibility guarantee.
+
 **Autofocus uniqueness check (2026-12-20).** EOSHD's 2015 70D report confirms
 Dual Pixel CMOS AF works during RAW recording, and its 2017 RAW camera survey
 calls the 70D the only one with Dual Pixel AF. That remains the distinction:
