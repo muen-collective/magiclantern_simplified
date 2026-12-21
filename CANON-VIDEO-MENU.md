@@ -11,7 +11,7 @@ are handled deliberately: video is fixed to open-gate **3:2, 1832×1222,
 camera work — rather than offering every experimental RAW resolution.
 
 **SD cards used on the test 70D:** SanDisk Extreme Pro, Lexar Professional
-1667x, Samsung EVO and Samsung PRO Plus. These are the owner-tested cards for
+1066x (confirmed working), Samsung EVO and Samsung PRO Plus. These are the owner-tested cards for
 the project; exact capacities/model suffixes and separate throughput results
 are not recorded yet. This is not a universal compatibility guarantee.
 

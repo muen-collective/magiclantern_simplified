@@ -26,7 +26,7 @@ C camera**, rather than exposing every unstable RAW resolution experiment.
 The project's test camera has been used with these cards:
 
 - **SanDisk Extreme Pro**
-- **Lexar Professional 1667x**
+- **Lexar Professional 1066x** — confirmed working
 - **Samsung EVO**
 - **Samsung PRO Plus**
 
