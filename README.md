@@ -50,7 +50,8 @@ with no `.bmp` extension. The files behind them are still
 Shutter fine-tuning now sits directly under **Shutter** on the Exposure tab.
 Left/Right changes the real ML timer trim; the value shows the resulting
 shutter speed instead of a raw offset. The host stub uses the 70D's 1/50
-base at 24p, so +2 steps reads 1/49.8 — toward the unavailable 1/48.
+timer at 24p: +2 steps reads 1/49.9 (shown), +3 reads 1/49.8, and about +37
+steps reaches 1/48.0 — the shutter the 70D cannot select directly.
 **This is a host-test render; camera verification is still pending.**
 
 ### Screen overlays — LVGL host-test render
@@ -86,7 +87,7 @@ always-on camera HUD capture.
     False color;
   - Histogram + type, Waveform + size, Vectorscope and Spotmeter;
   - Shutter fine-tuning under Shutter (real ML timer trim; displays the
-    resulting shutter speed, e.g. 1/50.0 → 1/49.8 at 24p);
+    resulting shutter speed, e.g. 1/50.0 → 1/49.9 at +2 steps on 24p);
   - Cropmarks master, Marker choice, Show in photo mode and Show in PLAY mode;
   - REC/STBY notify (`OFF`, Red Crossout, REC/STBY).
 - **Five custom cropmark BMPs** in `data/cropmks_videoos/`:

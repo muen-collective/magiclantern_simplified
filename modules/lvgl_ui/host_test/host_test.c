@@ -664,15 +664,24 @@ int menu_get_value_from_script(const char *menu, const char *entry)
     return -1;
 }
 
-/* 70D sample: 1/50 base shutter at 24p; timer ticks are ~31.25 us. */
+/*
+ * 70D 24p sample from stock fps-engio.c: timer A = 0x2bb -> TG_FREQ_SHUTTER
+ * = 45,779,685 Hz.  A 1/50 shutter is timer 916 (20,009 us in stock's integer
+ * conversion).  Fine-tuning adds the offset to that FRAME_SHUTTER_TIMER.
+ */
 int get_current_shutter_reciprocal_x1000(void)
 {
-    return 50000;
+    return 48194; /* stock 70D APEX fallback for raw_shutter 101 (1/50) */
+}
+
+int shutter_finetune_get_adjusted_timer(void)
+{
+    return 916 + host_shutter_finetune;
 }
 
 int get_shutter_speed_us_from_timer(int timer)
 {
-    return timer * 1000000 / 32000;
+    return timer * 1000000 / 45779;
 }
 
 // ---- checks and output ----

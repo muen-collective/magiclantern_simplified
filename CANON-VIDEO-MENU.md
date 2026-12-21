@@ -197,11 +197,37 @@ Time Indicator.
   `menu_set_value_from_script("Image Fine-tuning", "Shutter fine-tuning",
   value)` so the real ML shutter-timing trim moves. The row value is the
   resulting shutter speed (for example 1/50.0 at rest on the 70D at 24p);
-  it is not the raw offset. At +2 steps on this camera the readout is 1/49.8;
-  about +27 steps reaches 1/48.0. This exists because the 70D has no exact
-  1/48 shutter at24p. The value is derived from the camera's base shutter
-  reciprocal plus the timer-tick delta, so it can show the actual result
-  instead of ML's mock/hidden offset.
+  it is not the raw offset. The readout uses stock ML's adjusted
+  `FRAME_SHUTTER_TIMER` and `get_shutter_speed_us_from_timer()` path: at24p
+  timer A is699, giving a ~45.78 MHz shutter timebase (one fine-tune unit is
+  ~21.84 µs). +1 step reads1/49.9; +3 reads1/49.8; about +37–38 steps reaches
+  1/48.0. This exists because the 70D has no exact1/48 shutter at24p.
+  Stock ML's 70D `get_current_shutter_reciprocal_x1000()` fallback ignores
+  this timer, so the custom row deliberately reads the active timer instead.
+
+**Stock ML shutter source audit (2026-12-20):**
+
+- `src/lv-img-engio.c` → `shutter_finetune_step()` (movie mode): saves the
+  camera's `FRAME_SHUTTER_TIMER`, writes `orig + shutter_finetune` back to it,
+  clamped to `MIN_SHUTTER_TIMER..65535`; `shutter_finetune_get_adjusted_timer()`
+  returns that adjusted timer when the trim is nonzero, otherwise the current
+  `FRAME_SHUTTER_TIMER`.
+- `src/fps-engio.c` → `get_shutter_speed_us_from_timer(timer)` converts timer
+  ticks to microseconds with `TG_FREQ_SHUTTER / timer`. For 70D 24p, timer A is
+  `0x2bb` (699) per the stock comment, giving ~45.78 MHz and ~21.84 µs per
+  fine-tune unit — not a fixed 1 ms step.
+- Stock `shutter_finetune_display()` shows the signed millisecond delta and
+  tries to show original → adjusted shutter through
+  `get_current_shutter_reciprocal_x1000()`. On 70D that function's timer branch
+  is explicitly disabled (`#elif defined(FRAME_SHUTTER_TIMER) && !defined(CONFIG_70D)`);
+  its APEX fallback reads `lens_info.raw_shutter` and does **not** include the
+  fine-tune timer. So the custom row reads `shutter_finetune_get_adjusted_timer()`
+  + `get_shutter_speed_us_from_timer()` directly, matching how stock's timer
+  path computes a shutter.
+- At the stock 24p timer value for a 1/50 shutter (timer 916), the readout is
+  1/50.0. +1 gives 1/49.9, +3 gives 1/49.8, and about +37–38 reaches 1/48.0.
+  These numeric examples are from stock's integer timer math; the final real
+  timer value still needs a camera reading.
 - **H.264 proxy** and **Digital dolly** were removed from Recording → AUX.
   Proxy is mainly a dual-card workflow (70D has one SD slot); Digital Dolly's
   joystick-window control is not part of the simple open-gate flow. AUX is now

@@ -25,6 +25,7 @@
 /* fps-engio.c: base camera shutter and the timer-tick-to-time conversion. */
 extern int get_current_shutter_reciprocal_x1000(void);
 extern int get_shutter_speed_us_from_timer(int timer);
+extern int shutter_finetune_get_adjusted_timer(void);
 
 LV_FONT_DECLARE(ml_font_sans_14)
 LV_FONT_DECLARE(ml_font_sans_16)
@@ -774,38 +775,32 @@ static uint32_t guide_colour(const char *value)
 
 /*
  * The 70D has no exact 1/48 shutter at 24p (1/50 is the nearest Canon step).
- * Shutter fine-tuning offsets FRAME_SHUTTER_TIMER in ticks; show the
- * resulting shutter speed, not the raw offset.  get_current_shutter_reciprocal
- * is the camera base on 70D; add the fine-tune delta from its timer units.
+ * Stock ML fine-tuning offsets FRAME_SHUTTER_TIMER in timer ticks.  Follow
+ * stock's timer-based readout: shutter_finetune_get_adjusted_timer() returns
+ * the timer actually applied to the sensor; get_shutter_speed_us_from_timer()
+ * converts it.  Do NOT use get_current_shutter_reciprocal_x1000() here on
+ * 70D: its fallback path ignores the fine-tune timer (and rounds the APEX
+ * estimate).
  */
 static const char *shutter_finetune_display(void)
 {
-    int base_x1000 = get_current_shutter_reciprocal_x1000();
-    if (base_x1000 <= 0)
+    int us = get_shutter_speed_us_from_timer(shutter_finetune_get_adjusted_timer());
+    int reciprocal_x1000 = us > 0
+        ? (int)((1000000000LL + us / 2) / us)
+        : get_current_shutter_reciprocal_x1000();
+    if (reciprocal_x1000 <= 0)
     {
         snprintf(shutterbuf, sizeof(shutterbuf), "N/A");
-        return shutterbuf;
     }
-
-    /* reciprocal_x1000 -> exposure time in microseconds */
-    long long base_us = 1000000000LL / base_x1000;
-    long long effective_us = base_us + get_shutter_speed_us_from_timer(shutter_fine_offset);
-    if (effective_us <= 0)
+    else if (reciprocal_x1000 > 24000)
     {
-        snprintf(shutterbuf, sizeof(shutterbuf), "N/A");
-        return shutterbuf;
-    }
-
-    long long effective_x1000 = (1000000000LL + effective_us / 2) / effective_us;
-    if (effective_x1000 > 24000)
-    {
-        long long tenths = (effective_x1000 + 50) / 100;
-        snprintf(shutterbuf, sizeof(shutterbuf), "1/%lld.%lld", tenths / 10, tenths % 10);
+        int tenths = (reciprocal_x1000 + 50) / 100;
+        snprintf(shutterbuf, sizeof(shutterbuf), "1/%d.%d", tenths / 10, tenths % 10);
     }
     else
     {
-        long long rounded = (effective_x1000 + 500) / 1000;
-        snprintf(shutterbuf, sizeof(shutterbuf), "1/%lld", rounded);
+        int rounded = (reciprocal_x1000 + 500) / 1000;
+        snprintf(shutterbuf, sizeof(shutterbuf), "1/%d", rounded);
     }
     return shutterbuf;
 }
