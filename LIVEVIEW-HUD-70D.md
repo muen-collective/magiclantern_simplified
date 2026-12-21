@@ -12,8 +12,9 @@ for the 70D.
 - A dark 720 × 32 top strip replacing the stock ML top bar in Movie LiveView.
   It respects Global Draw and menu state: the stock bar remains in the ML menu.
 - Two real audio VU rows using ML's own `peak_fast` bar and `peak` marker
-  ballistics from `audio-common.c`. The continuous scanline meter is green
-  below −12 dB, yellow from −12 dB, red from −3 dB, with an orange peak marker.
+  ballistics from `audio-common.c`. The continuous scanline bars are white.
+  The 8×8 peak square is orange below −12 dB and turns red once the peak
+  exceeds −12 dB. The tiny channel-letter labels were removed.
 - Centre state: green `STBY` in standby, or red dot + `REC` while recording.
 - White `HH:MM:SS` timecode. It derives whole seconds from the real
   `RECORDING` transition and `get_ms_clock()`; the earlier frame field was
@@ -110,6 +111,16 @@ animation at 10 Hz.
 The centre clock is `HH:MM:SS` (`%02d:%02d:%02d`) only. It no longer displays
 frames, because this HUD does not have the MLV frame counter; the prior FF
 field was derived from a coarse timer and was not trustworthy.
+
+## Revision 6 — white bars and square peak marker
+
+The bars are now plain white rather than a level-dependent palette. The peak
+marker is an **8×8 px square** centred vertically in each 10 px row instead
+of the stock 16 px-wide rectangle. It is orange normally and turns red when
+`peak` is above −12 dB. At the −40 dB floor it is not drawn, and it is clamped
+inside the right edge so it cannot disappear at full scale. Removed the small
+hand-drawn L/R glyphs, including the stray mark visible at the start of row 1.
+Bar length and peak movement remain ML's real `peak_fast` / `peak` values.
 
 ## Source map
 

@@ -300,13 +300,11 @@ draw_meter(
 
 /* Same peak_fast bar + decaying peak marker as draw_meter(), but sized for
  * the Video OS header.  This deliberately shares ML's audio level/peak state
- * instead of reimplementing the ballistics with a second hold timer. */
-static uint8_t audio_hud_bar_colour(int db)
-{
-    if (db < -12) return COLOR_GREEN1;
-    if (db < -3)  return COLOR_YELLOW;
-    return COLOR_RED;
-}
+ * instead of reimplementing the ballistics with a second hold timer.
+ * The bars are white.  The peak marker is an 8x8 square, orange normally and
+ * red once the peak passes -12 dB. */
+#define AUDIO_HUD_WARN_DB (-12)
+#define AUDIO_HUD_PEAK_PX 8
 
 void audio_draw_hud_meter(int x, int y, int width, int meter_height, int row_gap)
 {
@@ -325,20 +323,28 @@ void audio_draw_hud_meter(int x, int y, int width, int meter_height, int row_gap
         int x_fast = (width + db_fast * width / 40) / 4;
         int x_peak = (width + db_peak * width / 40) / 4;
 
-        uint32_t bar_word = color_word(audio_hud_bar_colour(db_fast));
-        uint32_t peak_word = color_word(COLOR_ORANGE);
+        uint32_t bar_word = color_word(COLOR_WHITE);
+        uint32_t peak_word = color_word(db_peak > AUDIO_HUD_WARN_DB ? COLOR_RED : COLOR_ORANGE);
         uint32_t bg_word = color_word(COLOR_BLACK);
+        int peak_words = AUDIO_HUD_PEAK_PX / 4;
+        int peak_top = (meter_height - AUDIO_HUD_PEAK_PX) / 2;
+        int peak_right = width / 4 - peak_words;
+        if (x_peak < 0) x_peak = 0;
+        if (x_peak > peak_right) x_peak = peak_right;
+        /* At the -40 dB floor there is no meaningful peak to mark. */
+        int show_peak = db_peak > -40;
 
         for (int row_i = 0; row_i < meter_height; row_i++)
         {
             for (int xw = 0; xw < width / 4; xw++)
             {
-                if (xw < x_fast)
-                    row[xw] = bar_word;
-                else if (xw < x_peak)
-                    row[xw] = bg_word;
-                else if (xw < x_peak + 4)
+                int in_peak_square = show_peak
+                    && row_i >= peak_top && row_i < peak_top + AUDIO_HUD_PEAK_PX
+                    && xw >= x_peak && xw < x_peak + peak_words;
+                if (in_peak_square)
                     row[xw] = peak_word;
+                else if (xw < x_fast)
+                    row[xw] = bar_word;
                 else
                     row[xw] = bg_word;
             }

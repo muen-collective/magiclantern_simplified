@@ -93,18 +93,6 @@ static void vo70_update_recording_clock(void)
     vo70_prev_recording = recording;
 }
 
-/* Small 5x7 channel glyphs keep the two rows inside the 32 px strip. */
-static void vo70_draw_tiny_channel(int x, int y, int right)
-{
-    static const unsigned char glyph_l[7] = { 16, 16, 16, 16, 16, 16, 31 };
-    static const unsigned char glyph_r[7] = { 30, 17, 17, 30, 20, 18, 17 };
-    const unsigned char *g = right ? glyph_r : glyph_l;
-    for (int row = 0; row < 7; row++)
-        for (int col = 0; col < 5; col++)
-            if (g[row] & (16 >> col))
-                bmp_fill(COLOR_WHITE, x + col, y + row, 1, 1);
-}
-
 static void vo70_draw_vu(int bar_y)
 {
     if (!sound_recording_enabled())
@@ -116,8 +104,6 @@ static void vo70_draw_vu(int bar_y)
     if (videoos_hud_vu_mode == 0 && db0 < -3 && db1 < -3)
         return;
 
-    vo70_draw_tiny_channel(10, bar_y + VO70_VU_ROW1 + 2, 0);
-    vo70_draw_tiny_channel(10, bar_y + VO70_VU_ROW1 + VO70_VU_H + VO70_VU_GAP + 2, 1);
     audio_draw_hud_meter(VO70_VU_X, bar_y + VO70_VU_ROW1,
                          VO70_VU_W, VO70_VU_H, VO70_VU_GAP);
 }
